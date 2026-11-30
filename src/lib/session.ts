@@ -104,6 +104,40 @@ export interface Bilan {
   taux_reussite_qcm: number | null
   nuage: { mot: string; nombre: number }[]
   mentions: Mention[]
+  /** Mode compétition seulement : les 5 premières places avec leurs scores. */
+  podium?: LigneClassement[]
+}
+
+// --- Mode compétition (voir docs/SPEC-PRECEDENTE-COMPETITION.md) ---
+export interface LigneClassement {
+  rang: number
+  pseudo: string
+  score: number
+}
+
+/** Présent seulement si le quiz est en mode compétition. Jamais la liste complète ni les derniers. */
+export interface EtatCompetition {
+  affichage: 'resultats' | 'classement'
+  top: LigneClassement[] // 5 places au plus
+  nb_classes: number
+}
+
+/** Participant, mode compétition. `points_derniere_question` : null pendant la question. */
+export interface MonClassement {
+  score: number
+  rang: number
+  nb_classes: number
+  points_derniere_question: number | null
+}
+
+/** « 2 340 » : espace insécable comme séparateur de milliers. */
+export function formaterScore(n: number): string {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
+}
+
+/** « 1re », « 4e » */
+export function formaterRang(rang: number): string {
+  return rang === 1 ? '1re' : `${rang}e`
 }
 
 /** Parcours personnel, côté participant uniquement, en état « bilan » ou « terminee ». Jamais affiché sur l'écran projeté. */
@@ -142,6 +176,12 @@ export interface EtatSession {
   /** Participant, question ouverte en cours : mes textes déjà envoyés, dans l'ordre. */
   mes_reponses?: string[]
   resultats?: ResultatsQuestion
+  /** Formateur : une question fermée précède la question affichée (bouton « Question précédente »). */
+  a_question_precedente?: boolean
+  /** Mode compétition seulement. */
+  competition?: EtatCompetition
+  /** Participant, mode compétition seulement. */
+  mon_classement?: MonClassement
   /** Message de célébration à afficher (état « résultats », question choisie par le formateur), sinon null. */
   celebration?: string | null
   bilan?: Bilan

@@ -186,7 +186,7 @@ function OngletQuiz({
   const charger = useCallback(async () => {
     const { data, error } = await supabase
       .from('quiz')
-      .select('id, titre, description, code, formateur_id, modifie_le, cree_le, questions(type, image_question, ordre)')
+      .select('id, titre, description, code, mode_competition, formateur_id, modifie_le, cree_le, questions(type, image_question, ordre)')
       .order('modifie_le', { ascending: false, nullsFirst: false })
     if (error) {
       setErreur(messageErreur(error))
@@ -199,6 +199,7 @@ function OngletQuiz({
           titre: string
           description: string | null
           code?: string | null
+          mode_competition?: boolean | null
           formateur_id: string
           modifie_le: string | null
           cree_le: string
@@ -208,6 +209,7 @@ function OngletQuiz({
           titre: q.titre,
           description: q.description,
           code: q.code ?? null,
+          mode_competition: Boolean(q.mode_competition),
           formateur_id: q.formateur_id,
           modifie_le: q.modifie_le,
           cree_le: q.cree_le,

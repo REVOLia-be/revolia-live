@@ -103,7 +103,7 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
     setChargement('en_cours')
     const { data: q, error } = await supabase
       .from('quiz')
-      .select('id, titre, description, code, celebrations, formateur_id')
+      .select('id, titre, description, code, celebrations, formateur_id, mode_competition')
       .eq('id', quizId)
       .maybeSingle()
     if (error) {
@@ -154,6 +154,7 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
       description: q.description ?? '',
       code: (q.code as string | null) ?? '',
       celebrations: celebrationsDepuisBase(q.celebrations),
+      modeCompetition: Boolean(q.mode_competition),
       questions: lignesQ.map((l) => depuisLigne(l, (parAtelier.get(l.id) ?? []).map(etapeDepuisLigne))),
     }
     idsEtapesEnBase.current = new Set([...parAtelier.values()].flat().map((e) => e.id))
@@ -263,6 +264,7 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
           description: aEnregistrer.description.trim() || null,
           ...(aEnregistrer.code ? { code: aEnregistrer.code } : {}),
           celebrations: celebrationsVersBase(aEnregistrer.celebrations),
+          mode_competition: aEnregistrer.modeCompetition,
           modifie_le: new Date().toISOString(),
         })
         .eq('id', quizId)
@@ -399,6 +401,25 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
               {valid.description}
             </p>
           )}
+        </div>
+      </Carte>
+
+      <Carte className="flex items-start gap-4">
+        <input
+          id="mode-competition"
+          type="checkbox"
+          role="switch"
+          checked={courant.modeCompetition}
+          onChange={(e) => changer({ modeCompetition: e.target.checked })}
+          className="mt-1 h-7 w-7 shrink-0 accent-vert"
+        />
+        <div>
+          <label htmlFor="mode-competition" className="block cursor-pointer text-lg font-semibold">
+            Mode compétition (points + classement)
+          </label>
+          <p className="mt-1 text-base">
+            Les participants gagnent des points (bonne réponse + rapidité). Le top 5 est projeté ; chacun voit son score et son rang sur son téléphone. Désactivé, le quiz reste 100 % coopératif.
+          </p>
         </div>
       </Carte>
 

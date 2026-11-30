@@ -16,6 +16,7 @@ interface Props {
   erreur: string | null
   onSuivante: () => void
   onBilan: () => void
+  onClassement: () => void
   onAction: (fonction: 'basculer_coup_de_coeur' | 'masquer_reponse', idReponse: string) => void
 }
 
@@ -49,7 +50,7 @@ function BlocPourquoiProjete({ texte, dessous }: { texte: string; dessous: boole
   )
 }
 
-export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBilan, onAction }: Props) {
+export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBilan, onClassement, onAction }: Props) {
   const question = etat.question!
   const resultats = etat.resultats
   const dernier = question.ordre >= etat.nb_questions
@@ -80,13 +81,21 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
   const nbExacts = multiple ? Math.round(((resultats?.taux_reussite ?? 0) * total) / 100) : 0
   const nbBonnesChoix = multiple ? (resultats?.bonnes_reponses ?? []).length : 0
 
-  const bouton = dernier ? (
-    <Bouton type="button" data-commande="suivant" onClick={onBilan} disabled={enCours}>
-      Voir le bilan
-    </Bouton>
+  // Mode compétition : « Classement » vient d'abord (touche « suivant »), puis la question suivante.
+  const competition = Boolean(etat.competition)
+  const libelleSuite = dernier ? 'Voir le bilan' : 'Question suivante'
+  const bouton = competition ? (
+    <div className="flex flex-col gap-[1vh]">
+      <Bouton type="button" data-commande="suivant" onClick={onClassement} disabled={enCours}>
+        Classement
+      </Bouton>
+      <Bouton type="button" variante="secondaire" onClick={dernier ? onBilan : onSuivante} disabled={enCours}>
+        {libelleSuite}
+      </Bouton>
+    </div>
   ) : (
-    <Bouton type="button" data-commande="suivant" onClick={onSuivante} disabled={enCours}>
-      Question suivante
+    <Bouton type="button" data-commande="suivant" onClick={dernier ? onBilan : onSuivante} disabled={enCours}>
+      {libelleSuite}
     </Bouton>
   )
 

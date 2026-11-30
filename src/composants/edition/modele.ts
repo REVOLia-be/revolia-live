@@ -179,6 +179,8 @@ export interface QuizEdition {
   /** Code permanent du quiz (majuscules et chiffres). Vide seulement si la base n'en a pas encore donné. */
   code: string
   celebrations: CelebrationEdition[]
+  /** Mode compétition : points + classement (éteint par défaut, quiz 100 % coopératif). */
+  modeCompetition: boolean
   questions: QuestionEdition[]
 }
 

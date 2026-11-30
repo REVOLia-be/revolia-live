@@ -7,6 +7,9 @@ import { QRCodeSVG } from 'qrcode.react'
 // Fourni par la page présentateur : vrai si le réseau est coupé.
 export const ConnexionPerdueContext = createContext(false)
 
+// Fourni par la page présentateur quand « ← Question précédente » est possible (état question ou résultats).
+export const RetourQuestionContext = createContext<{ onRevenir: () => void; enCours: boolean } | null>(null)
+
 interface Props {
   children: ReactNode
   /** Bouton(s) de pilotage. */
@@ -19,6 +22,7 @@ interface Props {
 
 export default function ZonesEcran({ children, pied, erreur, code }: Props) {
   const connexionPerdue = useContext(ConnexionPerdueContext)
+  const retour = useContext(RetourQuestionContext)
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-[2vh]">
       <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-[2vh] overflow-hidden">{children}</div>
@@ -36,6 +40,18 @@ export default function ZonesEcran({ children, pied, erreur, code }: Props) {
             </p>
           )}
           {pied}
+          {retour && (
+            <button
+              type="button"
+              data-commande="question-precedente"
+              title="Touche ← ou « précédent » de la télécommande"
+              onClick={retour.onRevenir}
+              disabled={retour.enCours}
+              className="min-h-[56px] w-full rounded-pilule border-2 border-blanc bg-transparent px-8 text-[0.85em] font-semibold text-blanc transition-colors hover:bg-voile disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              ← Question précédente
+            </button>
+          )}
         </div>
       </footer>
     </div>

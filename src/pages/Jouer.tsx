@@ -15,7 +15,7 @@ import { usePrechargement } from '../lib/photos'
 import EncartRapport from '../composants/rapport/EncartRapport'
 import EcranAtelierParticipant from '../composants/atelier/EcranAtelierParticipant'
 import { GrilleChoixPhotos, PhotoQuestion, TuileResultat } from '../composants/PhotosParticipant'
-import { lettre, useEtatSession, type EtatSession, type MonScore, type NomMention } from '../lib/session'
+import { formaterRang, formaterScore, lettre, useEtatSession, type EtatSession, type MonClassement, type MonScore, type NomMention } from '../lib/session'
 
 // Étape 1 : s'assurer qu'on est connecté et retrouver la session ACTUELLE du code.
 // On interroge toujours le serveur : si la session mémorisée dans le navigateur n'est plus la session actuelle
@@ -203,8 +203,14 @@ function Ecran({
         </>
       )
     }
-    if (etat.question.type === 'qcm_multiple') return <EcranResultatsMultiple etat={etat} />
-    return etat.question.type === 'qcm' ? <EcranResultats etat={etat} /> : <EcranResultatsLibre etat={etat} />
+    const resultatsQuestion =
+      etat.question.type === 'qcm_multiple' ? <EcranResultatsMultiple etat={etat} /> : etat.question.type === 'qcm' ? <EcranResultats etat={etat} /> : <EcranResultatsLibre etat={etat} />
+    return (
+      <>
+        {resultatsQuestion}
+        <BlocCompetition etat={etat} />
+      </>
+    )
   }
 
   if (etat.etat === 'bilan' || etat.etat === 'terminee') {
@@ -974,6 +980,71 @@ function Parcours({ score }: { score: MonScore }) {
   )
 }
 
+// --- Mode compétition (téléphone) : toujours bienveillant, aucune couleur d'alerte --------------
+
+function phraseRang(c: MonClassement): string {
+  return `Tu es ${formaterRang(c.rang)} sur ${c.nb_classes}`
+}
+
+// En résultats : points gagnés à cette question, score et rang ; le top 5 quand le formateur projette le classement.
+function BlocCompetition({ etat }: { etat: EtatSession }) {
+  const c = etat.mon_classement
+  if (!c) return null
+  const points = c.points_derniere_question
+  const top = etat.competition?.affichage === 'classement' ? etat.competition.top : null
+  const monPseudo = etat.moi?.pseudo
+  const dansLeTop = top?.some((l) => l.pseudo === monPseudo && l.rang === c.rang) ?? false
+  return (
+    <section aria-label="Tes points" className="flex flex-col gap-3 rounded-carte border-2 border-vert px-[18px] py-4">
+      {points !== null && (
+        <p className="text-2xl font-bold text-vert" data-testid="points-question">
+          {points > 0 ? `+${formaterScore(points)} point${points > 1 ? 's' : ''}` : '0 point cette fois — la prochaine sera la bonne !'}
+        </p>
+      )}
+      <p className="text-lg">
+        Ton score : <strong>{formaterScore(c.score)}</strong> · {phraseRang(c)}
+      </p>
+      {top && top.length > 0 && (
+        <div className="flex flex-col gap-2 border-t border-trait pt-3">
+          <h2 className="text-xl">Le top 5</h2>
+          <ol className="flex flex-col gap-2">
+            {top.map((l) => {
+              const moi = l.pseudo === monPseudo && l.rang === c.rang
+              return (
+                <li
+                  key={`${l.rang}-${l.pseudo}`}
+                  className={`flex min-h-[44px] items-center gap-3 rounded-champ px-3 py-1.5 text-lg ${moi ? 'border-2 border-vert bg-doux font-bold' : 'border border-trait'}`}
+                >
+                  <span className="w-7 shrink-0 text-center font-titre">{l.rang}</span>
+                  <span className="min-w-0 flex-1 truncate">{l.pseudo}{moi && ' (toi)'}</span>
+                  <span className="shrink-0 tabular-nums">{formaterScore(l.score)}</span>
+                </li>
+              )
+            })}
+          </ol>
+          {!dansLeTop && (
+            <p className="flex min-h-[44px] items-center gap-3 rounded-champ border-2 border-vert bg-doux px-3 py-1.5 text-lg font-bold">
+              <span className="w-7 shrink-0 text-center font-titre">{c.rang}</span>
+              <span className="min-w-0 flex-1 truncate">{monPseudo} (toi)</span>
+              <span className="shrink-0 tabular-nums">{formaterScore(c.score)}</span>
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function ScoreFinal({ classement }: { classement: MonClassement }) {
+  return (
+    <section aria-labelledby="titre-score-final" className="rounded-carte border-2 border-vert px-[18px] py-4">
+      <h2 id="titre-score-final" className="text-xl">Ton score final</h2>
+      <p className="mt-1 text-3xl font-bold text-vert">{formaterScore(classement.score)} points</p>
+      <p className="mt-1 text-lg">{phraseRang(classement)}. Bravo d'avoir joué le jeu !</p>
+    </section>
+  )
+}
+
 function EcranBilanParticipant({ etat }: { etat: EtatSession }) {
   const pseudo = (etat.moi?.pseudo ?? '').replace(/-/g, '\u2011')
   const mes = (etat.bilan?.mentions ?? []).filter((m) => m.pseudo === etat.moi?.pseudo)
@@ -1012,6 +1083,8 @@ function EcranBilanParticipant({ etat }: { etat: EtatSession }) {
           <div className="h-full rounded-pilule bg-vert" style={{ width: `${part}%` }} />
         </div>
       </section>
+
+      {etat.mon_classement && <ScoreFinal classement={etat.mon_classement} />}
 
       {etat.mon_score && <Parcours score={etat.mon_score} />}
 

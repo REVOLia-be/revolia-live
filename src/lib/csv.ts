@@ -12,6 +12,8 @@ export interface LigneExport {
   est_correcte: boolean | null
   temps_secondes: number | string | null
   repondu_le: string
+  /** Mode compétition : points gagnés par cette réponse (absent sinon). */
+  points?: number | null
 }
 
 // Propositions d'une question QCM par numéro d'ordre : sert à nommer « Photo A », « Photo B »… les propositions
@@ -93,6 +95,8 @@ export function reponsePhoto(reponse: string | null, type: LigneExport['question
 }
 
 export function construireCsv(lignes: LigneExport[], photos: Map<number, PropositionsPhotos> = new Map()): string {
+  // Colonne « Points » seulement si la base en a envoyé (quiz en mode compétition) : sinon l'export reste identique.
+  const avecPoints = lignes.some((l) => l.points !== undefined && l.points !== null)
   const corps = lignes.map((l) =>
     [
       String(l.question_ordre),
@@ -104,11 +108,12 @@ export function construireCsv(lignes: LigneExport[], photos: Map<number, Proposi
       l.est_correcte === null || l.est_correcte === undefined ? '' : l.est_correcte ? 'Oui' : 'Non',
       formaterTemps(l.temps_secondes),
       formaterDateCsv(l.repondu_le),
+      ...(avecPoints ? [String(l.points ?? 0)] : []),
     ]
       .map((v) => (v === '' ? '' : cellule(v)))
       .join(';'),
   )
-  const entete = EN_TETES.map(cellule).join(';')
+  const entete = (avecPoints ? [...EN_TETES, 'Points'] : EN_TETES).map(cellule).join(';')
   return '﻿' + [entete, ...corps].join('\r\n') + '\r\n'
 }
 

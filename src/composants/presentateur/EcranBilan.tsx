@@ -6,11 +6,12 @@ import Bouton from '../Bouton'
 import JaugeCollective from '../JaugeCollective'
 import Confettis from './Confettis'
 import ZonesEcran from './ZonesEcran'
+import { Podium } from './Classement'
 import NuageDeMots from './NuageDeMots'
 import type { Bilan, EtatSession, NomMention } from '../../lib/session'
 
-// Bilan de salle festif. AUCUN classement, aucun chiffre individuel :
-// on célèbre ce que la salle a fait ensemble, puis les mentions positives.
+// Bilan de salle festif. Hors mode compétition : AUCUN classement, aucun chiffre individuel.
+// En mode compétition seulement, le podium (5 premières places) ouvre le bilan. Ensuite, on célèbre ce que la salle a fait ensemble, puis les mentions positives.
 
 const LIBELLES: Record<NomMention, string> = {
   a_repondu_a_tout: 'Ont répondu à tout',
@@ -18,11 +19,11 @@ const LIBELLES: Record<NomMention, string> = {
   coup_de_coeur: 'Réponse coup de cœur',
 }
 
-type Section = 'jauge' | 'chiffres' | 'nuage' | 'coeurs' | 'mentions'
+type Section = 'podium' | 'jauge' | 'chiffres' | 'nuage' | 'coeurs' | 'mentions'
 
 // Seules les sections qui ont du contenu sont présentées.
 function sectionsDuBilan(bilan: Bilan): Section[] {
-  const sections: Section[] = ['jauge', 'chiffres']
+  const sections: Section[] = bilan.podium && bilan.podium.length > 0 ? ['podium', 'jauge', 'chiffres'] : ['jauge', 'chiffres']
   if (bilan.nuage.length > 0) sections.push('nuage')
   if (bilan.mentions.some((m) => m.type === 'coup_de_coeur' && m.texte)) sections.push('coeurs')
   if (bilan.mentions.length > 0) sections.push('mentions')
@@ -105,6 +106,7 @@ export default function EcranBilan({ etat, enCours, erreur, onTerminer }: Props)
       <h1 className="shrink-0 text-[1.2em] leading-tight">{etat.etat === 'terminee' ? 'Quiz terminé. Merci à tous !' : 'Bilan de la salle'}</h1>
 
       <div key={section} className="animation-apparition min-h-0 flex-1 overflow-hidden">
+        {section === 'podium' && bilan.podium && <Podium podium={bilan.podium} />}
         {section === 'jauge' && <SectionJauge bilan={bilan} />}
         {section === 'chiffres' && <SectionChiffres bilan={bilan} />}
         {section === 'nuage' && (

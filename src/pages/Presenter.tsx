@@ -5,13 +5,14 @@ import JaugeCollective from '../composants/JaugeCollective'
 import LogoMarque from '../composants/LogoMarque'
 import MiseEnPagePresentateur from '../composants/MiseEnPagePresentateur'
 import EcranAttente from '../composants/presentateur/EcranAttente'
+import EcranClassement from '../composants/presentateur/EcranClassement'
 import EcranBilan from '../composants/presentateur/EcranBilan'
 import EcranQuestion from '../composants/presentateur/EcranQuestion'
 import EcranResultats from '../composants/presentateur/EcranResultats'
 import EcranAtelier from '../composants/presentateur/EcranAtelier'
 import EcranResultatsAtelier from '../composants/presentateur/EcranResultatsAtelier'
 import MenuModeration from '../composants/presentateur/MenuModeration'
-import { ConnexionPerdueContext } from '../composants/presentateur/ZonesEcran'
+import { ConnexionPerdueContext, RetourQuestionContext } from '../composants/presentateur/ZonesEcran'
 import { appelerRpc } from '../lib/api'
 import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
@@ -116,6 +117,40 @@ function PresenterConnecte({ sessionId }: { sessionId: string }) {
     }
   }
 
+  // « ← Question précédente » : en question, annule la question ouverte (ses réponses sont effacées).
+  async function revenirQuestionPrecedente(confirmer: boolean) {
+    const courantEtat = courant.current.etat
+    if (!courantEtat?.a_question_precedente || courant.current.enCours) return
+    const n = courantEtat.etat === 'question' ? (courantEtat.question?.nb_reponses ?? 0) : 0
+    if (confirmer && n > 0) {
+      const texte = `${n} personne${n > 1 ? 's ont' : ' a'} déjà répondu à cette question. Revenir en arrière efface ces réponses ; tu pourras la reposer ensuite. Continuer ?`
+      if (!window.confirm(texte)) return
+    }
+    setEnCours(true)
+    setErreurAction(null)
+    try {
+      await appelerRpc('revenir_question_precedente', { p_session: sessionId })
+      recharger()
+    } catch (e) {
+      setErreurAction(messageErreur(e))
+    } finally {
+      setEnCours(false)
+    }
+  }
+
+  async function afficherClassement(afficher: boolean) {
+    setEnCours(true)
+    setErreurAction(null)
+    try {
+      await appelerRpc('afficher_classement', { p_session: sessionId, p_afficher: afficher })
+      recharger()
+    } catch (e) {
+      setErreurAction(messageErreur(e))
+    } finally {
+      setEnCours(false)
+    }
+  }
+
   // Modération : exclure un pseudo déplacé (avec confirmation) ou agir sur une réponse.
   async function exclure(p: ParticipantListe) {
     if (!window.confirm(`Exclure « ${p.pseudo} » de la salle ?`)) return
@@ -137,16 +172,16 @@ function PresenterConnecte({ sessionId }: { sessionId: string }) {
   // --- Télécommande de présentation : elle envoie des touches du clavier -----------------------
   const [noir, setNoir] = useState(false) // voile « écran noir »
   const [conseil, setConseil] = useState<string | null>(null)
-  const armee = useRef<{ action: 'arreter' | 'terminer'; jusqua: number } | null>(null)
+  const armee = useRef<{ action: 'arreter' | 'terminer' | 'precedente'; jusqua: number } | null>(null)
   const dernierGeste = useRef(0)
-  const courant = useRef({ etat, enCours, secondes, noir, fermerQuestion })
-  courant.current = { etat, enCours, secondes, noir, fermerQuestion }
+  const courant = useRef({ etat, enCours, secondes, noir, fermerQuestion, revenir: revenirQuestionPrecedente })
+  courant.current = { etat, enCours, secondes, noir, fermerQuestion, revenir: revenirQuestionPrecedente }
 
   useEffect(() => {
     const SUIVANT = ['PageDown', 'ArrowRight', 'ArrowDown', ' ', 'Enter']
     const PRECEDENT = ['PageUp', 'ArrowLeft', 'ArrowUp']
     const ECRAN_NOIR = ['b', 'B', '.']
-    function demander(action: 'arreter' | 'terminer', message: string): boolean {
+    function demander(action: 'arreter' | 'terminer' | 'precedente', message: string): boolean {
       const maintenant = Date.now()
       if (armee.current?.action === action && maintenant < armee.current.jusqua) {
         armee.current = null
@@ -200,6 +235,18 @@ function PresenterConnecte({ sessionId }: { sessionId: string }) {
       if (maintenant - dernierGeste.current < 700 || c.enCours) return
       dernierGeste.current = maintenant
 
+      // « Précédent » : question précédente quand elle existe (question ou résultats), sinon « Précédent » du bilan.
+      if (precedent && c.etat?.a_question_precedente && (c.etat.etat === 'question' || c.etat.etat === 'resultats')) {
+        // Question ouverte : double pression (ses réponses seront effacées). Résultats : une seule pression.
+        if (
+          c.etat.etat === 'question' &&
+          !demander('precedente', 'Appuie encore pour revenir à la question précédente (les réponses à celle-ci seront effacées)')
+        ) {
+          return
+        }
+        void c.revenir(false)
+        return
+      }
       if (precedent) {
         document.querySelector<HTMLButtonElement>('footer [data-commande="precedent"]')?.click()
         return
@@ -215,7 +262,7 @@ function PresenterConnecte({ sessionId }: { sessionId: string }) {
         void c.fermerQuestion()
         return
       }
-      const bouton = document.querySelector<HTMLButtonElement>('footer [data-commande]:not([data-commande="precedent"])')
+      const bouton = document.querySelector<HTMLButtonElement>('footer [data-commande="suivant"], footer [data-commande="terminer"], footer [data-commande="terminer-atelier"]')
       if (!bouton || bouton.disabled) return
       if (bouton.dataset.commande === 'terminer' && !demander('terminer', 'Appuie encore pour terminer le quiz')) return
       bouton.click()
@@ -243,8 +290,15 @@ function PresenterConnecte({ sessionId }: { sessionId: string }) {
   const enBilan = etat.etat === 'bilan' || etat.etat === 'terminee'
   const haut = enBilan ? undefined : <JaugeCollective jauge={etat.jauge} variante="grande" />
 
+  const retour =
+    etat.a_question_precedente && (etat.etat === 'question' || etat.etat === 'resultats')
+      ? { onRevenir: () => void revenirQuestionPrecedente(true), enCours }
+      : null
+  const classementProjete = etat.etat === 'resultats' && etat.competition?.affichage === 'classement'
+
   return (
     <ConnexionPerdueContext.Provider value={connexionPerdue}>
+    <RetourQuestionContext.Provider value={retour}>
     <MiseEnPagePresentateur haut={haut} plein>
       <MenuModeration participants={participants} onExclure={exclure} sessionId={sessionId} />
       {etat.etat === 'attente' && (
@@ -270,7 +324,17 @@ function PresenterConnecte({ sessionId }: { sessionId: string }) {
           totalReponses={totalReponses && totalReponses.question === etat.question.id ? totalReponses.total : null}
         />
       )}
-      {etat.etat === 'resultats' && etat.question?.type === 'atelier' && (
+      {classementProjete && (
+        <EcranClassement
+          etat={etat}
+          enCours={enCours}
+          erreur={erreurAction}
+          onRetour={() => void afficherClassement(false)}
+          onSuivante={() => piloter('ouvrir_question')}
+          onBilan={() => piloter('passer_au_bilan')}
+        />
+      )}
+      {!classementProjete && etat.etat === 'resultats' && etat.question?.type === 'atelier' && (
         <EcranResultatsAtelier
           key={etat.question.id}
           etat={etat}
@@ -280,7 +344,7 @@ function PresenterConnecte({ sessionId }: { sessionId: string }) {
           onBilan={() => piloter('passer_au_bilan')}
         />
       )}
-      {etat.etat === 'resultats' && etat.question && etat.question.type !== 'atelier' && (
+      {!classementProjete && etat.etat === 'resultats' && etat.question && etat.question.type !== 'atelier' && (
         <EcranResultats
           key={etat.question.id}
           etat={etat}
@@ -288,6 +352,7 @@ function PresenterConnecte({ sessionId }: { sessionId: string }) {
           erreur={erreurAction}
           onSuivante={() => piloter('ouvrir_question')}
           onBilan={() => piloter('passer_au_bilan')}
+          onClassement={() => void afficherClassement(true)}
           onAction={actionReponse}
         />
       )}
@@ -305,6 +370,7 @@ function PresenterConnecte({ sessionId }: { sessionId: string }) {
         <LogoMarque variante="clair" className="h-[10vh]" />
       </div>
     )}
+    </RetourQuestionContext.Provider>
     </ConnexionPerdueContext.Provider>
   )
 }

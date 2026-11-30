@@ -10,7 +10,7 @@ export async function dupliquerQuiz(quizId: string, proprietaireId: string): Pro
   try {
     const { data: original, error } = await supabase
       .from('quiz')
-      .select('titre, description, celebrations')
+      .select('titre, description, celebrations, mode_competition')
       .eq('id', quizId)
       .single()
     if (error) throw error
@@ -18,7 +18,7 @@ export async function dupliquerQuiz(quizId: string, proprietaireId: string): Pro
     const titre = original.titre.slice(0, 120 - suffixe.length) + suffixe
     const { data: copie, error: e2 } = await supabase
       .from('quiz')
-      .insert({ formateur_id: proprietaireId, titre, description: original.description, celebrations: original.celebrations })
+      .insert({ formateur_id: proprietaireId, titre, description: original.description, celebrations: original.celebrations, mode_competition: Boolean(original.mode_competition) })
       .select('id')
       .single()
     if (e2) throw e2

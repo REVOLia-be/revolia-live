@@ -101,7 +101,7 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
   const charger = useCallback(async () => {
     const { data, error } = await supabase
       .from('quiz')
-      .select('id, titre, description, code, modifie_le, cree_le, questions(type, image_question, ordre)')
+      .select('id, titre, description, code, mode_competition, modifie_le, cree_le, questions(type, image_question, ordre)')
       .eq('formateur_id', formateurId) // un admin voit tous les quiz : ici, seulement les siens
       .order('cree_le', { ascending: false })
     if (error) {
@@ -116,6 +116,7 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
           titre: string
           description: string | null
           code?: string | null
+          mode_competition?: boolean | null
           modifie_le: string | null
           cree_le: string
           questions: { type: string; image_question: string | null; ordre: number }[]
@@ -124,6 +125,7 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
           titre: q.titre,
           description: q.description,
           code: q.code ?? null,
+          mode_competition: Boolean(q.mode_competition),
           modifie_le: q.modifie_le ?? q.cree_le,
           ...resumerQuestions(q.questions),
         }),

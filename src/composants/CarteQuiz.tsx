@@ -15,6 +15,7 @@ export interface DonneesCarteQuiz {
   image: string | null // chemin de la première photo dans le bucket « quiz-images »
   modifie_le: string | null
   code?: string | null // code permanent du quiz
+  mode_competition?: boolean
 }
 
 interface QuestionResumee {
@@ -124,6 +125,9 @@ export default function CarteQuiz({
           <span className="font-semibold">
             {quiz.nb_questions} question{quiz.nb_questions > 1 ? 's' : ''}
           </span>
+          {quiz.mode_competition && (
+            <span className="rounded-pilule bg-vertFonce px-2.5 py-0.5 text-xs font-semibold text-blanc">Compétition</span>
+          )}
           {quiz.types.map((t) => (
             <span key={t} className="rounded-pilule border border-vertFonce px-2.5 py-0.5 text-xs font-semibold text-vertFonce">
               {LIBELLES_TYPES[t] ?? t}
