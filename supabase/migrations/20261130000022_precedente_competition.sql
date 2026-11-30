@@ -15,7 +15,7 @@
 -- B1. Données
 --   quiz.mode_competition : éditable par le propriétaire (politique « formateur gère
 --     ses quiz » et droits de la table déjà en place) ; copié dans la session au lancement.
---   reponses.points : lisible comme le reste de la ligne (chacun ne voit que ses propres
+--   reponses.points : 0 pendant la question, calculé à la fermeture ; lisible comme le reste de la ligne (chacun ne voit que ses propres
 --     réponses, le formateur voit celles de sa session). Jamais renvoyé par une fonction
 --     pour un autre participant.
 -- -----------------------------------------------------------------------------
@@ -68,6 +68,69 @@ revoke execute on function public.afficher_resultats_question(uuid, uuid) from p
 -- -----------------------------------------------------------------------------
 -- Fonctions modifiées : chacune repart de sa dernière définition
 -- -----------------------------------------------------------------------------
+-- -----------------------------------------------------------------------------
+-- Points d'une question qui vient d'être fermée (interne). Barème :
+--  QCM simple ou multiple exact : 500 + round(500 × (1 − t/durée)), borné 500..1000 ; sinon 0.
+--  Échelle, nuage, ouverte : 100 de participation, sur la réponse de rang 1 seulement.
+--  Atelier : 0. Sans effet hors mode compétition.
+-- -----------------------------------------------------------------------------
+create or replace function public.calculer_points_question(p_question uuid)
+returns void language sql volatile security definer set search_path = '' as $$
+  update public.reponses r
+     set points = case
+           when q.type in ('qcm', 'qcm_multiple') then
+             case when coalesce(r.est_correcte, false)
+                  then least(1000, greatest(500,
+                         500 + round(500 * (1 - least(1::numeric, r.temps_ms / 1000.0 / greatest(q.duree_secondes, 1))))::int))
+                  else 0 end
+           when q.type in ('echelle', 'nuage', 'ouverte') and r.rang = 1 then 100
+           else 0 end
+    from public.questions_session q
+    join public.sessions s on s.id = q.session_id
+   where q.id = p_question and r.question_id = q.id and s.mode_competition;
+$$;
+revoke execute on function public.calculer_points_question(uuid) from public, anon, authenticated;
+
+-- cloturer_session : dernière définition 20261124000020 + points de la question fermée
+create or replace function public.cloturer_session(p_session uuid)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare
+  s public.sessions;
+  q public.questions_session;
+begin
+  select * into s from public.sessions where id = p_session for update;
+  if not found or s.etat = 'terminee' then return; end if;
+
+  if s.etat = 'question' then
+    select * into q from public.questions_session where id = s.question_courante_id;
+    if found then
+      update public.questions_session set fermee_le = now() where id = q.id;
+      if q.type = 'qcm' then
+        update public.reponses
+           set est_correcte = ((valeur #>> '{}')::int = q.bonne_reponse)
+         where question_id = q.id;
+      elsif q.type = 'qcm_multiple' then
+        update public.reponses
+           set est_correcte = (public.indices_tries(valeur) = public.indices_tries(q.bonnes_reponses))
+         where question_id = q.id;
+      end if;
+      perform public.calculer_points_question(q.id);
+    end if;
+  end if;
+
+  if s.etat <> 'bilan' then
+    perform public.calculer_mentions(p_session);
+  end if;
+
+  update public.sessions
+     set etat = 'terminee',
+         terminee_le = coalesce(terminee_le, now()),
+         fin_reponses_le = least(fin_reponses_le, now()),
+         rendu_projete_id = null
+   where id = s.id;
+end $$;
+revoke execute on function public.cloturer_session(uuid) from public, anon, authenticated;
+
 -- lancer_session : dernière définition 20261124000020 + mode_competition copié du quiz
 
 create or replace function public.lancer_session(
@@ -214,6 +277,7 @@ begin
        set est_correcte = (public.indices_tries(valeur) = public.indices_tries(q.bonnes_reponses))
      where question_id = q.id;
   end if;
+  perform public.calculer_points_question(q.id);
   update public.sessions
      set etat = 'resultats', affichage = 'resultats', fin_reponses_le = least(fin_reponses_le, now()),
          rendu_projete_id = null   -- on n'affiche plus de rendu une fois l'atelier terminé
@@ -235,8 +299,6 @@ declare
   v_rang  smallint := 1;
   nb_deja int;
   v_temps_ms int;
-  v_points int := 0;
-  v_juste boolean := false;
 begin
   select * into q from public.questions_session where id = p_question;
   if not found then
@@ -327,26 +389,12 @@ begin
 
   v_temps_ms := greatest(0, (extract(epoch from (now() - q.ouverte_le)) * 1000)::int);
 
-  -- Mode compétition : points calculés ici, le serveur connaît la solution.
-  --  QCM (simple ou multiple) : bonne réponse = 500 à 1000 selon la rapidité, sinon 0.
-  --  Échelle, nuage, ouverte : 100 points de participation, une seule fois par question.
-  if s.mode_competition then
-    if q.type = 'qcm' then
-      v_juste := (nombre = q.bonne_reponse);
-    elsif q.type = 'qcm_multiple' then
-      v_juste := (public.indices_tries(valeur) = public.indices_tries(q.bonnes_reponses));
-    elsif v_rang = 1 then
-      v_points := 100;
-    end if;
-    if v_juste then
-      v_points := least(1000, greatest(500,
-        500 + round(500 * (1 - least(1::numeric, v_temps_ms / 1000.0 / greatest(q.duree_secondes, 1))))::int));
-    end if;
-  end if;
+  -- Mode compétition : les points sont calculés à la FERMETURE de la question (calculer_points_question),
+  -- comme est_correcte : rien ne doit trahir la bonne réponse avant.
 
   begin
-    insert into public.reponses (session_id, question_id, participant_id, valeur, temps_ms, rang, points)
-    values (s.id, q.id, moi.id, valeur, v_temps_ms, v_rang, v_points);
+    insert into public.reponses (session_id, question_id, participant_id, valeur, temps_ms, rang)
+    values (s.id, q.id, moi.id, valeur, v_temps_ms, v_rang);
   exception when unique_violation then
     if q.type = 'ouverte' and q.max_reponses > 1 then
       raise exception 'Ta réponse n''a pas pu être enregistrée. Réessaie dans un instant.' using errcode = '23505';

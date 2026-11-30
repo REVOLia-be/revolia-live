@@ -108,10 +108,8 @@ update public.questions_session set ouverte_le = now() - interval '40 seconds' w
 update public.sessions set fin_reponses_le = now() + interval '1 second' where id = test.s();
 call test.devenir(:'uP1'); select public.repondre(test.qid(test.s(), 1), '1');                 -- juste, très lent (borné à 500)
 reset role;
-select test.verifier((select points >= 990 from public.reponses where question_id = test.qid(test.s(), 1) and participant_id = current_setting('test.pa')::uuid), 'bonne réponse rapide : ~1000 points');
-select test.verifier((select points between 660 and 668 from public.reponses where question_id = test.qid(test.s(), 1) and participant_id = (select id from public.participants where pseudo = 'Chloé' and session_id = test.s())), 'bonne réponse à 20 s sur 30 : ~667 points');
-select test.verifier((select points = 500 from public.reponses where question_id = test.qid(test.s(), 1) and participant_id = current_setting('test.pp1')::uuid), 'bonne réponse très lente : 500 (borné)');
-select test.verifier((select points = 0 from public.reponses where question_id = test.qid(test.s(), 1) and participant_id = current_setting('test.pb')::uuid), 'mauvaise réponse : 0');
+select test.verifier((select bool_and(points = 0) from public.reponses where question_id = test.qid(test.s(), 1)), 'pendant la question : tous les points valent 0 (rien ne trahit la bonne réponse)');
+
 
 -- Pendant la question, rien ne trahit la bonne réponse
 call test.devenir(:'uA');
@@ -120,6 +118,12 @@ select test.verifier((public.etat_session(test.s())->'mon_classement'->>'score')
 select test.verifier((public.etat_session(test.s())->'competition'->'top'->0->>'score')::int = 0, 'pendant la question : le top ne compte pas la question ouverte');
 call test.devenir(:'uF');
 select public.fermer_question(test.s());
+reset role;
+select test.verifier((select points >= 990 from public.reponses where question_id = test.qid(test.s(), 1) and participant_id = current_setting('test.pa')::uuid), 'bonne réponse rapide : ~1000 points, calculés à la fermeture');
+select test.verifier((select points between 660 and 668 from public.reponses where question_id = test.qid(test.s(), 1) and participant_id = (select id from public.participants where pseudo = 'Chloé' and session_id = test.s())), 'bonne réponse à 20 s sur 30 : ~667 points');
+select test.verifier((select points = 500 from public.reponses where question_id = test.qid(test.s(), 1) and participant_id = current_setting('test.pp1')::uuid), 'bonne réponse très lente : 500 (borné)');
+select test.verifier((select points = 0 from public.reponses where question_id = test.qid(test.s(), 1) and participant_id = current_setting('test.pb')::uuid), 'mauvaise réponse : 0');
+call test.devenir(:'uF');
 
 -- ===== Q1 fermée : classement, ex æquo, confidentialité =====
 select test.verifier((public.etat_session(test.s())->'competition'->'top'->0->>'pseudo') = 'Alice'
@@ -168,12 +172,15 @@ call test.devenir(:'uB'); select public.repondre(test.qid(test.s(), 2), '[0]'); 
 call test.devenir(:'uC'); select public.repondre(test.qid(test.s(), 2), '[0,1,2]');        -- une mauvaise en plus
 call test.devenir(:'uP1'); select public.repondre(test.qid(test.s(), 2), '[0,2]');
 reset role;
+select test.verifier((select bool_and(points = 0) from public.reponses where question_id = test.qid(test.s(), 2)), 'QCM multiple : 0 point tant que la question est ouverte');
+call test.devenir(:'uF');
+select public.fermer_question(test.s());
+reset role;
 select test.verifier((select points >= 990 from public.reponses where question_id = test.qid(test.s(), 2) and participant_id = current_setting('test.pa')::uuid), 'QCM multiple exact : ~1000');
 select test.verifier((select points = 0 from public.reponses where question_id = test.qid(test.s(), 2) and participant_id = current_setting('test.pb')::uuid), 'QCM multiple partiel : 0');
 select test.verifier((select points = 0 from public.reponses where question_id = test.qid(test.s(), 2) and participant_id <> current_setting('test.pa')::uuid and participant_id <> current_setting('test.pp1')::uuid
                         and participant_id <> current_setting('test.pb')::uuid), 'QCM multiple avec une mauvaise en trop : 0');
 call test.devenir(:'uF');
-select public.fermer_question(test.s());
 select test.verifier((public.etat_session(test.s())->'competition'->'top'->0->>'pseudo') = 'Alice'
                      and (public.etat_session(test.s())->'competition'->'top'->0->>'score')::int >= 1980, 'Q2 : Alice cumule');
 select test.verifier((public.etat_session(test.s())->>'a_question_precedente')::boolean, 'Q2 : une question précédente existe');
@@ -340,3 +347,18 @@ select test.verifier(test.ordre_courant(test.s()) = 1 and (select count(*) from 
 select public.passer_au_bilan(test.s());
 select test.verifier(not (public.etat_session(test.s())->'bilan' ? 'podium'), 'coopératif : pas de podium dans le bilan');
 reset role;
+
+-- ===== Clôture directe (terminer_session sur une question ouverte) : les points sont calculés =====
+call test.devenir(:'uF');
+insert into public.quiz (id, formateur_id, titre, mode_competition) values ('80000000-0000-0000-0000-000000000003', auth.uid(), 'Compétition courte', true);
+insert into public.questions (quiz_id, ordre, type, enonce, choix, bonne_reponse) values ('80000000-0000-0000-0000-000000000003', 1, 'qcm', 'K1', '{A,B}', 0);
+select set_config('test.s', public.lancer_session('80000000-0000-0000-0000-000000000003')->>'session_id', false);
+select set_config('test.code', (select code from public.quiz where id = '80000000-0000-0000-0000-000000000003'), false);
+call test.devenir(:'uA'); select public.rejoindre_session(current_setting('test.code'), 'Alice');
+call test.devenir(:'uF'); select public.ouvrir_question(test.s());
+call test.devenir(:'uA'); select public.repondre(test.qid(test.s(), 1), '0');
+reset role;
+select test.verifier((select points = 0 from public.reponses where session_id = test.s()), 'question ouverte : points à 0');
+call test.devenir(:'uF'); select public.terminer_session(test.s());
+reset role;
+select test.verifier((select points >= 990 from public.reponses where session_id = test.s()), 'terminer_session ferme la question et calcule les points');
