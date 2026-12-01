@@ -367,6 +367,11 @@ const questionSchema = z
   })
   .passthrough() // on laisse passer les champs inconnus (ex. photos) pour les refuser avec un message explicatif
 
+const modeCompetitionSchema = z
+  .boolean()
+  .optional()
+  .describe("Mode compétition (points + top 5 projeté + rang personnel sur le téléphone). Désactivé par défaut : ne l'active QUE si le formateur le demande explicitement ; sinon le quiz reste 100 % coopératif.")
+
 const celebrationsSchema = z
   .array(z.object({ apres_question: z.number().int(), message: z.string() }))
   .describe(`Messages de célébration affichés à toute la salle : [{ apres_question: numéro de la question (≥ 1), message: ${LIMITES.celebrationMessage} caractères maximum }]. ${LIMITES.celebrationsMax} au maximum, une seule par position.`)
@@ -385,8 +390,8 @@ const idQuiz = z.string().describe("Identifiant du quiz (uuid, fourni par lister
 // Construction du serveur MCP (un par requête)
 // ---------------------------------------------------------------------------
 const INSTRUCTIONS =
-  "REVOLia Live est un outil de quiz en direct, pédagogique et 100 % coopératif, pour des formations en présentiel auprès de débutants en IA. " +
-  "Il n'y a jamais de classement, de rang ni de comparaison entre personnes : ne propose rien qui en crée. " +
+  "REVOLia Live est un outil de quiz en direct, pédagogique et coopératif par défaut, pour des formations en présentiel auprès de débutants en IA. " +
+  "Ne propose jamais de classement ni de comparaison entre personnes. Seule exception : le « mode compétition » d'un quiz (points + top 5), à n'activer que si le formateur le demande explicitement. " +
   "Écris des questions courtes, bienveillantes et adaptées à des débutants (vocabulaire simple, jamais piégeux). " +
   `Propositions de QCM : ${LIMITES.proposition} caractères maximum, de même longueur et de même forme. ` +
   "Ajoute si possible un « Pourquoi ? » (explication) à chaque question. " +
@@ -396,27 +401,73 @@ const INSTRUCTIONS =
   "Crée d'abord le quiz et ses questions, puis ajoute les photos question par question (lire_quiz indique les photos présentes et leur adresse publique). " +
   "Tu ne peux pas supprimer un quiz ni lancer une session en direct ; le formateur le fait dans l'application.";
 
+const VERSION_SERVEUR = '1.2.0'
+const SECURITE_OUTILS = [{ type: 'oauth2', scopes: ['openid', 'email', 'profile'] }]
+
+// Liens publics d'un quiz : participation (code permanent) et page de lancement.
+function liensQuiz(id: string, code: string | null) {
+  return {
+    code_participation: code,
+    lien_participation: code ? `${URL_APPLI}/rejoindre/${code}` : null,
+    lien_edition: lienQuiz(id),
+    qr_code: code
+      ? `Le QR code de participation (qui ouvre ${URL_APPLI}/rejoindre/${code}) se télécharge en haute définition dans l'éditeur du quiz, bloc « Code permanent ».`
+      : null,
+    lancement: "Le formateur lance la session en direct depuis l'application (Mes quiz → Lancer) ; le connecteur ne lance jamais de session.",
+  }
+}
+
 function construireServeur(ctx: Contexte): McpServer {
-  const serveur = new McpServer({ name: 'revolia-live', version: '1.1.0' }, { instructions: INSTRUCTIONS })
+  const serveur = new McpServer({ name: 'revolia-live', version: VERSION_SERVEUR }, { instructions: INSTRUCTIONS })
+  // ChatGPT (Apps SDK) : chaque outil déclare qu'il exige OAuth (securitySchemes, en miroir dans _meta).
+  // deno-lint-ignore no-explicit-any
+  const enregistrer = serveur.registerTool.bind(serveur) as any
+  // deno-lint-ignore no-explicit-any
+  ;(serveur as any).registerTool = (nom: string, config: any, rappel: any) =>
+    enregistrer(nom, { ...config, _meta: { ...(config._meta ?? {}), securitySchemes: SECURITE_OUTILS } }, rappel)
   const lecture = { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
   const ecriture = { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+
+  // 0. verifier_connexion (diagnostic, lecture seule)
+  serveur.registerTool(
+    'verifier_connexion',
+    {
+      title: 'Vérifier la connexion à REVOLia Live',
+      description: "Use this when you need to check that the REVOLia Live connector works. Vérifie la connexion : version du serveur, compte formateur actif ou non, nombre de quiz. Aucune donnée n'est modifiée.",
+      inputSchema: {},
+      annotations: lecture,
+    },
+    async () => {
+      const refus = await ctx.verifierFormateur()
+      let nb: number | null = null
+      if (!refus) {
+        const { count } = await ctx.sb.from('quiz').select('id', { count: 'exact', head: true }).eq('formateur_id', ctx.uid)
+        nb = count ?? null
+      }
+      const res = { serveur: 'revolia-live', version: VERSION_SERVEUR, connecte: true, formateur_actif: !refus, ...(refus ? { message: refus } : {}), nb_quiz: nb, application: URL_APPLI }
+      return { content: [{ type: 'text' as const, text: JSON.stringify(res, null, 2) }] }
+    },
+  )
 
   // 1. lister_mes_quiz
   serveur.registerTool(
     'lister_mes_quiz',
     {
       title: 'Lister mes quiz',
-      description: "Liste les quiz du formateur connecté (les siens uniquement) : id, titre, description, nombre de questions, types de questions présents, date de dernière modification et lien d'édition. Commence par là pour retrouver l'id d'un quiz.",
-      inputSchema: {},
+      description: "Use this to find the formateur's quizzes. Liste les quiz du formateur connecté (les siens uniquement), avec recherche facultative par titre : id, titre, description, nombre de questions, types de questions, mode compétition, code et lien de participation, date de dernière modification et lien d'édition. Commence par là pour retrouver l'id d'un quiz.",
+      inputSchema: {
+        recherche: z.string().optional().describe('Facultatif : mot ou partie du titre à rechercher (insensible à la casse).'),
+      },
       annotations: lecture,
     },
-    outil(ctx, async () => {
-      const { data, error } = await ctx.sb
+    outil(ctx, async (a: { recherche?: string }) => {
+      let requete = ctx.sb
         .from('quiz')
-        .select('id, titre, description, cree_le, modifie_le, questions(type)')
+        .select('id, titre, description, code, mode_competition, cree_le, modifie_le, questions(type)')
         .eq('formateur_id', ctx.uid)
-        .order('modifie_le', { ascending: false })
-        .limit(200)
+      const motif = (a?.recherche ?? '').trim().slice(0, 100).replace(/[%_\\,()]/g, ' ')
+      if (motif) requete = requete.ilike('titre', `%${motif}%`)
+      const { data, error } = await requete.order('modifie_le', { ascending: false }).limit(200)
       if (error) echec(error, 'lister tes quiz')
       const quiz = (data ?? []).map((q: Ligne) => ({
         id: q.id,
@@ -424,10 +475,13 @@ function construireServeur(ctx: Contexte): McpServer {
         description: q.description,
         nb_questions: q.questions.length,
         types: [...new Set(q.questions.map((x: Ligne) => x.type))],
+        mode_competition: !!q.mode_competition,
         modifie_le: q.modifie_le,
         lien: lienQuiz(q.id),
+        code_participation: q.code ?? null,
+        lien_participation: q.code ? `${URL_APPLI}/rejoindre/${q.code}` : null,
       }))
-      return { nb_quiz: quiz.length, quiz }
+      return { nb_quiz: quiz.length, ...(motif ? { recherche: motif } : {}), quiz }
     }),
   )
 
@@ -450,6 +504,8 @@ function construireServeur(ctx: Contexte): McpServer {
         celebrations: quiz.celebrations,
         modifie_le: quiz.modifie_le,
         lien: lienQuiz(quiz.id),
+        mode_competition: !!quiz.mode_competition,
+        ...liensQuiz(quiz.id, quiz.code ?? null),
         nb_questions: questions.length,
         questions: questions.map((q, i) => presenterQuestion(q, i + 1)),
       }
@@ -467,10 +523,11 @@ function construireServeur(ctx: Contexte): McpServer {
         description: z.string().optional().describe(`Description facultative, ${LIMITES.description} caractères maximum.`),
         questions: z.array(questionSchema).describe('Questions dans l\'ordre où elles seront posées (au moins une).'),
         celebrations: celebrationsSchema.optional(),
+        mode_competition: modeCompetitionSchema,
       },
       annotations: ecriture,
     },
-    outil(ctx, async (a: { titre: string; description?: string; questions: unknown[]; celebrations?: unknown[] }) => {
+    outil(ctx, async (a: { titre: string; description?: string; questions: unknown[]; celebrations?: unknown[]; mode_competition?: boolean }) => {
       const erreurs: string[] = []
       const t = validerTitre(a.titre)
       erreurs.push(...t.erreurs)
@@ -485,8 +542,8 @@ function construireServeur(ctx: Contexte): McpServer {
 
       const { data: quiz, error } = await ctx.sb
         .from('quiz')
-        .insert({ formateur_id: ctx.uid, titre: t.valeur, description: d.valeur, celebrations: c.valeur })
-        .select('id')
+        .insert({ formateur_id: ctx.uid, titre: t.valeur, description: d.valeur, celebrations: c.valeur, mode_competition: a.mode_competition === true })
+        .select('id, code')
         .single()
       if (error || !quiz) echec(error, 'créer le quiz')
 
@@ -500,7 +557,8 @@ function construireServeur(ctx: Contexte): McpServer {
       return {
         resultat: 'Quiz créé.',
         id: quiz.id,
-        lien_edition: lienQuiz(quiz.id),
+        ...liensQuiz(quiz.id, quiz.code ?? null),
+        mode_competition: a.mode_competition === true,
         resume: {
           titre: t.valeur,
           nb_questions: lignes.length,
@@ -660,16 +718,17 @@ function construireServeur(ctx: Contexte): McpServer {
     'modifier_quiz',
     {
       title: 'Modifier le quiz',
-      description: "Modifie le titre, la description ou les célébrations d'un quiz (seuls les champs fournis changent). Description : null ou vide pour l'effacer. Célébrations : la liste fournie REMPLACE l'ancienne ([] pour tout retirer).",
+      description: "Modifie le titre, la description, les célébrations ou le mode compétition d'un quiz (seuls les champs fournis changent). Description : null ou vide pour l'effacer. Célébrations : la liste fournie REMPLACE l'ancienne ([] pour tout retirer).",
       inputSchema: {
         quiz_id: idQuiz,
         titre: z.string().optional().describe(`Nouveau titre, ${LIMITES.titre} caractères maximum.`),
         description: z.string().nullable().optional().describe(`Nouvelle description (${LIMITES.description} caractères maximum), ou null pour l'effacer.`),
         celebrations: celebrationsSchema.optional(),
+        mode_competition: modeCompetitionSchema,
       },
       annotations: { ...ecriture, idempotentHint: true },
     },
-    outil(ctx, async (a: { quiz_id: string; titre?: string; description?: string | null; celebrations?: unknown[] }) => {
+    outil(ctx, async (a: { quiz_id: string; titre?: string; description?: string | null; celebrations?: unknown[]; mode_competition?: boolean }) => {
       await chargerQuiz(ctx, a.quiz_id)
       const maj: Ligne = {}
       const erreurs: string[] = []
@@ -691,8 +750,9 @@ function construireServeur(ctx: Contexte): McpServer {
         const nb = (await chargerQuestions(ctx, a.quiz_id)).length
         if (c.valeur.some((x) => x.apres_question > nb)) avertissement = `Certaines célébrations sont placées après une question qui n'existe pas encore (le quiz a ${nb} question(s)) : elles ne s'afficheront pas tant que la question n'existe pas.`
       }
+      if (typeof a.mode_competition === 'boolean') maj.mode_competition = a.mode_competition
       if (erreurs.length > 0) rapport(erreurs)
-      if (Object.keys(maj).length === 0) refuser('Aucun champ à modifier : fournis titre, description ou celebrations.')
+      if (Object.keys(maj).length === 0) refuser('Aucun champ à modifier : fournis titre, description, celebrations ou mode_competition.')
       const { error } = await ctx.sb.from('quiz').update(maj).eq('id', a.quiz_id).eq('formateur_id', ctx.uid)
       if (error) echec(error, 'modifier le quiz')
       return { resultat: 'Quiz modifié.', champs_modifies: Object.keys(maj), ...(avertissement ? { avertissement } : {}), lien_edition: lienQuiz(a.quiz_id) }
@@ -912,6 +972,42 @@ function construireServeur(ctx: Contexte): McpServer {
   return serveur
 }
 
+// ---------------------------------------------------------------------------
+// Diagnostic : résumé d'une requête / réponse MCP pour les journaux (jamais de jeton, jamais d'arguments d'outil)
+// ---------------------------------------------------------------------------
+// deno-lint-ignore no-explicit-any
+type Trace = Record<string, any> & { methodes: string[] }
+function resumerRequete(req: Request, corps: string): Trace {
+  const trace: Trace = {
+    agent: (req.headers.get('user-agent') ?? '').slice(0, 60),
+    version_entete: req.headers.get('mcp-protocol-version') ?? null,
+    accept: (req.headers.get('accept') ?? '').slice(0, 80),
+    methodes: [],
+  }
+  try {
+    const donnees = corps ? JSON.parse(corps) : null
+    for (const m of Array.isArray(donnees) ? donnees : donnees ? [donnees] : []) {
+      if (typeof m?.method === 'string') trace.methodes.push(m.method)
+      if (m?.method === 'initialize') {
+        trace.client = `${String(m.params?.clientInfo?.name ?? '?').slice(0, 40)} ${String(m.params?.clientInfo?.version ?? '').slice(0, 20)}`
+        trace.version_demandee = m.params?.protocolVersion ?? null
+      }
+      if (m?.method === 'tools/call') trace.outil = String(m.params?.name ?? '').slice(0, 60)
+    }
+  } catch {
+    trace.methodes.push('(corps illisible)')
+  }
+  return trace
+}
+function resumerReponse(texte: string, statut: number) {
+  try {
+    const d = JSON.parse(texte)
+    if (Array.isArray(d?.result?.tools)) return { nb_outils: d.result.tools.length, octets: texte.length }
+    if (d?.error) return { erreur: String(d.error.message ?? '').slice(0, 200), code: d.error.code ?? null }
+  } catch { /* pas du JSON */ }
+  return statut >= 400 ? { extrait: texte.slice(0, 200) } : { octets: texte.length }
+}
+
 // Retire des résultats tout identifiant technique ; les textes ouverts restent sans pseudo.
 // deno-lint-ignore no-explicit-any
 function assainir(det: any) {
@@ -984,10 +1080,22 @@ Deno.serve(async (req) => {
   })
   await serveur.connect(transport)
   try {
-    const rep = await transport.handleRequest(req)
+    // Journal de diagnostic (sans secret ni contenu métier) : client, version du protocole, méthodes JSON-RPC,
+    // statut HTTP et, pour tools/list, nombre d'outils renvoyés. Le corps est relu puis retransmis tel quel.
+    const corpsTexte = req.method === 'POST' ? await req.text() : ''
+    const trace = resumerRequete(req, corpsTexte)
+    const requete = req.method === 'POST' ? new Request(req, { body: corpsTexte }) : req
+    const rep = await transport.handleRequest(requete)
     const entetes = new Headers(rep.headers)
     for (const [k, v] of Object.entries(CORS)) entetes.set(k, v)
-    return new Response(rep.body, { status: rep.status, headers: entetes })
+    let corpsRep: BodyInit | null = rep.body
+    if (trace.methodes.includes('tools/list') || rep.status >= 400) {
+      const texte = await rep.text()
+      corpsRep = texte
+      trace.reponse = resumerReponse(texte, rep.status)
+    }
+    console.log('mcp', JSON.stringify({ ...trace, statut: rep.status }))
+    return new Response(corpsRep, { status: rep.status, headers: entetes })
   } catch (e) {
     console.error('Erreur MCP', e instanceof Error ? e.name : '')
     return json(500, { jsonrpc: '2.0', error: { code: -32603, message: 'Erreur interne du serveur.' }, id: null })
