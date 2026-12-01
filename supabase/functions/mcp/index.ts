@@ -1,9 +1,9 @@
 // Serveur MCP distant de REVOLia Live (Edge Function Supabase, Deno).
 // Permet à Claude ou ChatGPT (connecteur personnalisé) de créer et gérer les quiz d'un formateur.
 //
-// Choix de bibliothèque : SDK officiel `@modelcontextprotocol/sdk` 1.32.2 (version figée), avec son transport
-// `WebStandardStreamableHTTPServerTransport` (API Request/Response standard, donc compatible Deno) en mode
-// SANS ÉTAT : une instance serveur + transport par requête, aucun identifiant de session à conserver.
+// Choix de bibliothèque : SDK officiel v2 `@modelcontextprotocol/server` 2.4.0 (version figée), avec son point
+// d'entrée web standard `createMcpHandler` (compatible Deno) : il sert la version 2026-07-28 du protocole
+// (server/discover) ET les clients plus anciens (initialize) par un repli SANS ÉTAT. Une instance serveur par requête.
 // C'est la bibliothèque de référence, maintenue avec la spécification MCP : pas de réécriture du protocole à maintenir.
 //
 // Sécurité (voir README.md) :
@@ -15,9 +15,8 @@
 //     (politiques de stockage) ; la base ne garde que le chemin.
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { McpServer } from 'npm:@modelcontextprotocol/sdk@1.32.2/server/mcp.js'
-import { WebStandardStreamableHTTPServerTransport } from 'npm:@modelcontextprotocol/sdk@1.32.2/server/webStandardStreamableHttp.js'
-import { z } from 'npm:zod@3.25.76'
+import { McpServer, createMcpHandler } from 'npm:@modelcontextprotocol/server@2.4.0'
+import { z } from 'npm:zod@4.6.7'
 import {
   LIMITES,
   TYPES,
@@ -401,7 +400,7 @@ const INSTRUCTIONS =
   "Crée d'abord le quiz et ses questions, puis ajoute les photos question par question (lire_quiz indique les photos présentes et leur adresse publique). " +
   "Tu ne peux pas supprimer un quiz ni lancer une session en direct ; le formateur le fait dans l'application.";
 
-const VERSION_SERVEUR = '1.2.0'
+const VERSION_SERVEUR = '1.3.0'
 const SECURITE_OUTILS = [{ type: 'oauth2', scopes: ['openid', 'email', 'profile'] }]
 
 // Liens publics d'un quiz : participation (code permanent) et page de lancement.
@@ -1001,7 +1000,12 @@ function resumerRequete(req: Request, corps: string): Trace {
 }
 function resumerReponse(texte: string, statut: number) {
   try {
-    const d = JSON.parse(texte)
+    // Réponse JSON simple, ou flux SSE (lignes « data: {...} ») : on lit le dernier message.
+    const lignes = texte.split('\n').filter((l) => l.startsWith('data:'))
+    const d = JSON.parse(lignes.length ? lignes[lignes.length - 1].slice(5) : texte)
+    if (d?.result?.supportedVersions || d?.result?.capabilities) {
+      return { versions: d.result.supportedVersions ?? d.result.protocolVersion ?? null, octets: texte.length }
+    }
     if (Array.isArray(d?.result?.tools)) return { nb_outils: d.result.tools.length, octets: texte.length }
     if (d?.error) return { erreur: String(d.error.message ?? '').slice(0, 200), code: d.error.code ?? null }
   } catch { /* pas du JSON */ }
@@ -1072,24 +1076,25 @@ Deno.serve(async (req) => {
       })()),
   }
 
-  const serveur = construireServeur(ctx)
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined, // mode sans état
-    enableJsonResponse: true, // réponse JSON simple plutôt qu'un flux SSE : suffisant, sans état à garder
+  // SDK v2 : sert la version 2026-07-28 du protocole (server/discover, enveloppe par requête)
+  // ET les clients 2025 (initialize) par un repli sans état. Une instance serveur par requête.
+  const gestionnaire = createMcpHandler(() => construireServeur(ctx), {
+    legacy: 'stateless',
+    responseMode: 'json',
     maxRequestBodySize: 9_000_000, // photos en base64 : 6 Mo décodés ≈ 8 Mo de texte
+    onerror: (e) => console.error('Erreur MCP (SDK)', e?.message?.slice(0, 200) ?? ''),
   })
-  await serveur.connect(transport)
   try {
     // Journal de diagnostic (sans secret ni contenu métier) : client, version du protocole, méthodes JSON-RPC,
     // statut HTTP et, pour tools/list, nombre d'outils renvoyés. Le corps est relu puis retransmis tel quel.
     const corpsTexte = req.method === 'POST' ? await req.text() : ''
     const trace = resumerRequete(req, corpsTexte)
     const requete = req.method === 'POST' ? new Request(req, { body: corpsTexte }) : req
-    const rep = await transport.handleRequest(requete)
+    const rep = await gestionnaire.fetch(requete)
     const entetes = new Headers(rep.headers)
     for (const [k, v] of Object.entries(CORS)) entetes.set(k, v)
     let corpsRep: BodyInit | null = rep.body
-    if (trace.methodes.includes('tools/list') || rep.status >= 400) {
+    if (trace.methodes.some((m) => m === 'tools/list' || m === 'server/discover') || rep.status >= 400) {
       const texte = await rep.text()
       corpsRep = texte
       trace.reponse = resumerReponse(texte, rep.status)
