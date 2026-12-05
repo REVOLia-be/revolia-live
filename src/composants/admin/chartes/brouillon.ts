@@ -51,6 +51,7 @@ export interface Brouillon {
   titres: PoliceBrouillon
   texte: PoliceBrouillon
   graisse: number
+  tailleLogo: number
   formateurs: string[]
 }
 
@@ -68,6 +69,7 @@ export function brouillonVide(): Brouillon {
     titres: policeListe('Poppins'),
     texte: policeListe('Poppins'),
     graisse: 400,
+    tailleLogo: 100,
     formateurs: [],
   }
 }
@@ -106,6 +108,7 @@ export function brouillonDepuis(c: CharteAdmin): Brouillon {
     titres: policeDepuis(c.police_titres),
     texte: policeDepuis(c.police_texte),
     graisse: c.graisse_titres,
+    tailleLogo: c.taille_logo,
     formateurs: [...c.formateurs],
   }
 }
@@ -143,6 +146,7 @@ export function brouillonVersSession(b: Brouillon, dernieresCouleurs: CouleursCh
     police_titres: policeVersCharte(b.titres),
     police_texte: policeVersCharte(b.texte),
     graisse_titres: b.graisse,
+    taille_logo: b.tailleLogo,
   }
 }
 
@@ -192,6 +196,7 @@ export async function preparerDonnees(b: Brouillon): Promise<{ id: string; donne
     police_titres: await police(b.titres),
     police_texte: await police(b.texte),
     graisse_titres: b.graisse,
+    taille_logo: b.tailleLogo,
   }
   if (!b.id) donnees.id = id
   return { id, donnees }

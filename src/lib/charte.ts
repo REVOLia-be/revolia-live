@@ -36,6 +36,8 @@ export interface ChartesSession {
   police_titres: PoliceCharte
   police_texte: PoliceCharte
   graisse_titres: number
+  /** Taille du logo en % (75 à 250, 100 par défaut). */
+  taille_logo: number
 }
 
 /** Une charte telle que la console l'édite (chemins de stockage, formateurs attribués). */
@@ -50,6 +52,7 @@ export interface CharteAdmin {
   police_titres: PoliceCharte
   police_texte: PoliceCharte
   graisse_titres: number
+  taille_logo: number
   formateurs: string[]
   nb_quiz: number
 }
@@ -82,6 +85,10 @@ export const GRAISSES_TITRES: { valeur: number; libelle: string }[] = [
   { valeur: 800, libelle: 'Très gras (800)' },
   { valeur: 900, libelle: 'Noir (900)' },
 ]
+
+export const TAILLE_LOGO_MIN = 75
+export const TAILLE_LOGO_MAX = 250
+export const TAILLE_LOGO_DEFAUT = 100
 
 export const TAILLE_MAX_FICHIER = 2 * 1024 * 1024 // 2 Mo (limite du bucket)
 
@@ -312,6 +319,12 @@ function lirePolice(v: unknown): PoliceCharte {
   return { source: 'liste', famille: String(p.famille ?? 'Poppins') }
 }
 
+function lireTailleLogo(v: unknown): number {
+  const n = Number(v)
+  if (v == null || !Number.isFinite(n)) return TAILLE_LOGO_DEFAUT
+  return Math.min(TAILLE_LOGO_MAX, Math.max(TAILLE_LOGO_MIN, Math.round(n)))
+}
+
 function normaliserSession(b: Brut): ChartesSession {
   return {
     nom: String(b.nom ?? ''),
@@ -322,6 +335,7 @@ function normaliserSession(b: Brut): ChartesSession {
     police_titres: lirePolice(b.police_titres),
     police_texte: lirePolice(b.police_texte),
     graisse_titres: Number(b.graisse_titres ?? 400),
+    taille_logo: lireTailleLogo(b.taille_logo),
   }
 }
 
@@ -347,6 +361,7 @@ function normaliserAdmin(b: Brut): CharteAdmin {
     police_titres: s.police_titres,
     police_texte: s.police_texte,
     graisse_titres: s.graisse_titres,
+    taille_logo: s.taille_logo,
     formateurs: Array.isArray(b.formateurs) ? (b.formateurs as unknown[]).map(String) : [],
     nb_quiz: Number(b.nb_quiz ?? 0),
   }
@@ -372,6 +387,7 @@ export interface DonneesCharte {
   police_titres: PoliceCharte
   police_texte: PoliceCharte
   graisse_titres: number
+  taille_logo: number
 }
 
 export async function enregistrerCharte(id: string | null, donnees: DonneesCharte): Promise<string> {
@@ -457,6 +473,7 @@ export function chartePourAffichage(c: CharteAdmin): ChartesSession {
     police_titres: c.police_titres,
     police_texte: c.police_texte,
     graisse_titres: c.graisse_titres,
+    taille_logo: c.taille_logo,
   }
 }
 

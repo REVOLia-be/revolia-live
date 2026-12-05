@@ -48,6 +48,17 @@ select public.admin_enregistrer_charte(null, current_setting('test.donnees_a')::
 select test.verifier((select count(*) from public.chartes where id = :'cA') = 1, 'création : l''id fourni par le client est utilisé');
 select test.verifier((select couleur_principale = '#c8102e' and adresse = 'vous' and graisse_titres = 700 from public.chartes where id = :'cA'),
   'création : couleurs normalisées en minuscules, adresse et graisse enregistrées');
+select test.verifier((select taille_logo = 100 from public.chartes where id = :'cA'), 'taille du logo : 100 par défaut à la création');
+select public.admin_enregistrer_charte(:'cA', '{"taille_logo":180}');
+select test.verifier((select taille_logo = 180 from public.chartes where id = :'cA'), 'taille du logo : 180 enregistrée');
+select public.admin_enregistrer_charte(:'cA', '{"nom":"Centre Alpha"}');
+select test.verifier((select taille_logo = 180 from public.chartes where id = :'cA'), 'taille du logo : conservée si absente en modification');
+select test.verifier((select (c->>'taille_logo')::int = 180 from jsonb_array_elements(public.admin_lister_chartes()) c where c->>'id' = :'cA'), 'admin_lister_chartes : taille_logo');
+select test.verifier((select (c->>'taille_logo')::int = 180 from jsonb_array_elements(public.mes_chartes()) c where c->>'id' = :'cA'), 'mes_chartes : taille_logo');
+select test.doit_echouer($$select public.admin_enregistrer_charte('90000000-0000-0000-0000-0000000000a0', '{"taille_logo":300}')$$, 'taille du logo');
+select test.doit_echouer($$select public.admin_enregistrer_charte('90000000-0000-0000-0000-0000000000a0', '{"taille_logo":74}')$$, 'taille du logo');
+select test.doit_echouer($$select public.admin_enregistrer_charte('90000000-0000-0000-0000-0000000000a0', '{"taille_logo":"grand"}')$$, 'taille du logo');
+select test.doit_echouer($$select public.admin_enregistrer_charte('90000000-0000-0000-0000-0000000000a0', '{"taille_logo":120.5}')$$, 'taille du logo');
 
 select test.doit_echouer($$select public.admin_enregistrer_charte(null, current_setting('test.donnees_a')::jsonb)$$, 'existe déjà');
 select test.doit_echouer($$select public.admin_enregistrer_charte(null, (current_setting('test.donnees_a')::jsonb - 'id') || '{"nom":"centre alpha"}')$$, 'porte déjà ce nom');
@@ -188,12 +199,14 @@ select test.verifier((select charte->>'nom' = 'Centre Alpha 2' and charte->>'adr
                              and charte->'police_titres' = '{"source":"liste","famille":"Rubik"}'::jsonb
                              and (charte->>'graisse_titres')::int = 700
                       from public.sessions where id = test.s()), 'lancer_session : charte copiée (forme complète)');
+select test.verifier((select (charte->>'taille_logo')::int = 180 from public.sessions where id = test.s()), 'lancer_session : taille_logo figée dans la session');
 
 -- Modifier la charte après le lancement ne change pas la session
 call test.devenir(:'uAdmin');
-select public.admin_enregistrer_charte(:'cA', '{"nom":"Alpha renommé","couleur_principale":"#000000","graisse_titres":900}');
+select public.admin_enregistrer_charte(:'cA', '{"nom":"Alpha renommé","couleur_principale":"#000000","graisse_titres":900,"taille_logo":250}');
 reset role;
 select test.verifier((select charte->>'nom' = 'Centre Alpha 2' and charte->'couleurs'->>'principale' = '#c8102e' and (charte->>'graisse_titres')::int = 700
+                             and (charte->>'taille_logo')::int = 180
                       from public.sessions where id = test.s()), 'modifier la charte après lancement : sessions.charte inchangée');
 
 -- etat_session / infos_session / charte_par_code (session en cours = copie figée)

@@ -7,7 +7,7 @@ import ControleLisibilite from './ControleLisibilite'
 import { brouillonVersSession, type Brouillon } from './brouillon'
 import { BOUTON_TEXTE, CHAMP, Coche, Etiquette, Radio, Section } from './ui'
 import Bouton from '../../Bouton'
-import { estHex, type CleCouleur, type CouleursCharte } from '../../../lib/charte'
+import { estHex, TAILLE_LOGO_MAX, TAILLE_LOGO_MIN, type CleCouleur, type CouleursCharte } from '../../../lib/charte'
 
 export interface FormateurAttribuable {
   id: string
@@ -145,6 +145,24 @@ export default function FicheCharte({
             logo={b.logoFonce}
             onChange={(l) => maj({ logoFonce: l })}
           />
+        </div>
+        <div className="flex flex-col gap-2 rounded-carte border-[1.5px] border-trait p-4">
+          <label htmlFor="taille-logo" className="flex items-center justify-between gap-3">
+            <b>Taille du logo</b>
+            <span className="text-lg font-bold" aria-live="polite">{b.tailleLogo} %</span>
+          </label>
+          <input
+            id="taille-logo"
+            type="range"
+            min={TAILLE_LOGO_MIN}
+            max={TAILLE_LOGO_MAX}
+            step={5}
+            value={b.tailleLogo}
+            onChange={(e) => maj({ tailleLogo: Number(e.target.value) })}
+            className="h-11 w-full accent-vert"
+          />
+          <div className="flex justify-between text-sm"><span>{TAILLE_LOGO_MIN} %</span><span>{TAILLE_LOGO_MAX} %</span></div>
+          <p className="text-sm">Ajuste la taille si le logo paraît trop petit ou trop grand sur l’écran projeté et les téléphones.</p>
         </div>
         <p className="text-sm">Formats acceptés : SVG ou PNG (PNG de préférence en grand format, 600 px de large minimum), 2 Mo au maximum.</p>
       </Section>
