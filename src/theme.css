@@ -38,6 +38,8 @@
   --couleur-blanc: #ffffff;
   /* Texte posé sur un fond « vert » (bouton principal, barre, badge). Blanc pour REVOLia ; une charte peut le changer (adaptation automatique). */
   --couleur-sur-vert: var(--couleur-blanc);
+  /* Fond d'un bouton principal survolé (REVOLia : vert foncé ; une charte le remplace par une nuance lisible). */
+  --couleur-vert-survol: var(--couleur-vert-fonce);
   /* Graisse des titres (iBrand : une seule graisse). Une charte peut la changer. */
   --graisse-titre: 400;
   /* Titres : iBrand (une seule graisse, toujours en font-weight 400), repli Poppins. */

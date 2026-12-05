@@ -62,6 +62,11 @@ export function variablesCharte(charte: ChartesSession, zone: ZoneCharte): CSSPr
     '--couleur-vert-clair': c.accent,
     '--couleur-bleu-violet': c.fond,
     '--couleur-sur-vert': adapter ? c.fond : 'var(--couleur-blanc)',
+    // Survol des boutons principaux : une nuance de la couleur du bouton, jamais la couleur du texte posé dessus
+    // (sinon, quand la couleur foncée = fond = texte, le texte disparaît au survol).
+    '--couleur-vert-survol': adapter
+      ? `color-mix(in srgb, ${c.accent} 75%, #ffffff)`
+      : `color-mix(in srgb, ${c.principale} 80%, #000000)`,
     // Principale d'origine, au cas où un composant en aurait besoin même quand elle est remplacée par l'accent.
     '--couleur-principale': c.principale,
     '--graisse-titre': String(charte.graisse_titres || 400),

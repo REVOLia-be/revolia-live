@@ -5,7 +5,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 }
 
 const styles = {
-  principal: 'bg-vert text-surVert hover:bg-vertFonce disabled:bg-inactif disabled:hover:bg-inactif',
+  principal: 'bg-vert text-surVert hover:bg-survol disabled:bg-inactif disabled:hover:bg-inactif',
   secondaire:
     'bg-blanc text-principale border-2 border-principale hover:bg-vert hover:text-surVert disabled:border-discret disabled:text-inactif disabled:hover:bg-blanc disabled:hover:text-inactif',
 }
