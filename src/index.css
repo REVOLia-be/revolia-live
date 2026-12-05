@@ -7,8 +7,10 @@
   body {
     @apply bg-blanc font-texte text-vertFonce antialiased;
   }
-  h1, h2, h3 {
-    @apply font-titre font-normal;
+  /* Les titres suivent la graisse de la charte (--graisse-titre, 400 par défaut : iBrand n'a qu'une graisse). */
+  h1, h2, h3, .font-titre {
+    @apply font-titre;
+    font-weight: var(--graisse-titre);
   }
   /* Un seul style de focus pour toute l'appli : anneau vert foncé de 3 px (blanc sur l'écran projeté). */
   :focus-visible {
@@ -19,6 +21,9 @@
     outline-color: var(--couleur-blanc);
   }
 }
+
+/* Les éléments qui écrivent « font-titre font-normal » suivent aussi la graisse des titres de la charte. */
+.font-titre.font-normal { font-weight: var(--graisse-titre); }
 
 /* Animations de l'écran présentateur (nuage de mots, cartes, confettis). */
 @keyframes apparition {

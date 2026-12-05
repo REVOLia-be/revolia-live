@@ -5,9 +5,9 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 }
 
 const styles = {
-  principal: 'bg-vert text-blanc hover:bg-vertFonce disabled:bg-inactif disabled:hover:bg-inactif',
+  principal: 'bg-vert text-surVert hover:bg-vertFonce disabled:bg-inactif disabled:hover:bg-inactif',
   secondaire:
-    'bg-blanc text-vert border-2 border-vert hover:bg-vert hover:text-blanc disabled:border-discret disabled:text-inactif disabled:hover:bg-blanc disabled:hover:text-inactif',
+    'bg-blanc text-vert border-2 border-vert hover:bg-vert hover:text-surVert disabled:border-discret disabled:text-inactif disabled:hover:bg-blanc disabled:hover:text-inactif',
 }
 
 export default function Bouton({ variante = 'principal', className = '', ...reste }: Props) {

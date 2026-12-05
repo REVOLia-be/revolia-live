@@ -40,7 +40,7 @@ export default function EcranResultatsAtelier({ etat, enCours, erreur, onSuivant
         {() => (
           <div className="my-auto flex flex-col gap-[2.5vh]">
             <p className="flex items-center gap-[1vw] [font-size:max(0.5em,14px)] font-semibold text-vertClair">
-              <span className="flex h-[1.6em] w-[1.6em] items-center justify-center rounded-pilule bg-vert text-blanc">
+              <span className="flex h-[1.6em] w-[1.6em] items-center justify-center rounded-pilule bg-vert text-surVert">
                 <Coche taille={24} trace className="h-[70%] w-[70%]" />
               </span>
               Atelier terminé

@@ -7,6 +7,7 @@ import { appelerRpc } from '../../lib/api'
 import { LIMITES_ATELIER } from '../../lib/atelier'
 import { messageErreur } from '../../lib/erreurs'
 import type { EtatSession } from '../../lib/session'
+import { useTexte } from '../../lib/adresse'
 
 const BOUTON_PRINCIPAL =
   'flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-pilule bg-vert px-6 text-lg font-semibold text-blanc transition-colors hover:bg-vertFonce disabled:bg-inactif'
@@ -24,6 +25,7 @@ export default function EcranAtelierParticipant({
   recharger: () => void
   connexionPerdue: boolean
 }) {
+  const t = useTexte()
   const question = etat.question!
   const etapes = question.etapes ?? []
   const n = etapes.length
@@ -128,7 +130,9 @@ export default function EcranAtelierParticipant({
         {entete}
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-4 py-8">
           <h1 className="text-3xl [overflow-wrap:anywhere]">{question.enonce}</h1>
-          <p className="text-lg">Cet atelier n'a pas encore d'étape. Regarde l'écran, le formateur va te guider.</p>
+          <p className="text-lg">
+            {t("Cet atelier n'a pas encore d'étape. Regarde l'écran, le formateur va te guider.", "Cet atelier n'a pas encore d'étape. Regardez l'écran, le formateur va vous guider.")}
+          </p>
         </main>
       </div>
     )
@@ -157,7 +161,7 @@ export default function EcranAtelierParticipant({
 
   const banniereReseau = connexionPerdue && (
     <p role="status" className="rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-base font-semibold leading-snug">
-      Connexion perdue. Ce que tu as déjà fait est gardé. On réessaie tout seul.
+      {t('Connexion perdue. Ce que tu as déjà fait est gardé. On réessaie tout seul.', 'Connexion perdue. Ce que vous avez déjà fait est gardé. On réessaie tout seul.')}
     </p>
   )
 
@@ -177,8 +181,8 @@ export default function EcranAtelierParticipant({
             <span className="flex h-20 w-20 items-center justify-center rounded-pilule bg-vert text-blanc">
               <Coche taille={44} trace />
             </span>
-            <h1 className="text-[32px] leading-tight">Tu as terminé l'atelier, bravo !</h1>
-            <p className="text-lg">Attends la suite en regardant l'écran.</p>
+            <h1 className="text-[32px] leading-tight">{t("Tu as terminé l'atelier, bravo !", "Vous avez terminé l'atelier, bravo !")}</h1>
+            <p className="text-lg">{t("Attends la suite en regardant l'écran.", "Attendez la suite en regardant l'écran.")}</p>
             <ul className="flex flex-col" aria-label="Les étapes faites">
               {etapes.map((e) => (
                 <li key={e.id} className="flex items-center gap-3 border-b border-vertClair/50 py-3 last:border-b-0">
@@ -237,7 +241,9 @@ export default function EcranAtelierParticipant({
                 </span>
                 <p className="font-texte text-lg font-bold leading-snug">{enRoute ? 'Le formateur arrive.' : 'Le formateur est prévenu, il arrive.'}</p>
               </div>
-              <p className="text-sm leading-snug">Tu peux continuer à lire l'étape en attendant. Pas de panique : tout le monde est déjà passé par là.</p>
+              <p className="text-sm leading-snug">
+                {t("Tu peux continuer à lire l'étape en attendant. Pas de panique : tout le monde est déjà passé par là.", "Vous pouvez continuer à lire l'étape en attendant. Pas de panique : tout le monde est déjà passé par là.")}
+              </p>
               <button
                 type="button"
                 disabled={envoi}
@@ -259,9 +265,9 @@ export default function EcranAtelierParticipant({
           <ContenuEtape etape={courante} />
 
           {rendu && (
-            <section className="flex flex-col gap-2" aria-label="Ton rendu">
+            <section className="flex flex-col gap-2" aria-label={t('Ton rendu', 'Votre rendu')}>
               <label htmlFor={`rendu-${courante.id}`} className="font-texte text-base font-bold">
-                Colle ici ton résultat
+                {t('Colle ici ton résultat', 'Collez ici votre résultat')}
               </label>
               <textarea
                 id={`rendu-${courante.id}`}
@@ -270,7 +276,7 @@ export default function EcranAtelierParticipant({
                 maxLength={LIMITES_ATELIER.rendu}
                 onChange={(e) => setBrouillons((b) => ({ ...b, [courante.id]: e.target.value }))}
                 className="w-full rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-lg text-vertFonce placeholder:text-discret"
-                placeholder="Colle ou écris ton résultat ici"
+                placeholder={t('Colle ou écris ton résultat ici', 'Collez ou écrivez votre résultat ici')}
               />
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm text-discret">
@@ -302,12 +308,16 @@ export default function EcranAtelierParticipant({
                   {erreurRendu}
                 </p>
               )}
-              <p className="rounded-champ bg-doux p-3 text-sm leading-snug">Le formateur peut lire ce que tu colles ici. Il ne l'affichera jamais avec ton pseudo.</p>
+              <p className="rounded-champ bg-doux p-3 text-sm leading-snug">
+                {t("Le formateur peut lire ce que tu colles ici. Il ne l'affichera jamais avec ton pseudo.", "Le formateur peut lire ce que vous collez ici. Il ne l'affichera jamais avec votre pseudo.")}
+              </p>
             </section>
           )}
 
           {(courante.prompts.length > 0 || rendu) && (
-            <p className="text-sm text-discret">Ne colle pas de données réelles de clients : invente ou anonymise.</p>
+            <p className="text-sm text-discret">
+              {t('Ne colle pas de données réelles de clients : invente ou anonymise.', 'Ne collez pas de données réelles de clients : inventez ou anonymisez.')}
+            </p>
           )}
         </div>
       </div>

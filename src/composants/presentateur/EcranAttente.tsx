@@ -4,6 +4,7 @@ import Bouton from '../Bouton'
 import ZonesEcran from './ZonesEcran'
 import ContenuAjuste from './ContenuAjuste'
 import type { EtatSession, ParticipantListe } from '../../lib/session'
+import { useTexte } from '../../lib/adresse'
 
 interface Props {
   etat: EtatSession
@@ -27,6 +28,7 @@ const PALIERS = [
 // Écran d'attente en zones fixes : en-tête / zone principale (2 colonnes) / pied de page.
 // Aucune position absolue sur le bouton : chaque zone a sa place dans la grille.
 export default function EcranAttente({ etat, participants, enCours, erreur, onPremiereQuestion, onExclure }: Props) {
+  const t = useTexte()
   const lien = `${window.location.origin}/rejoindre/${etat.code}`
   const n = etat.nb_participants
   const palier = PALIERS.find((p) => Math.max(n, participants.length) <= p.jusqua) ?? PALIERS[PALIERS.length - 1]
@@ -80,10 +82,10 @@ export default function EcranAttente({ etat, participants, enCours, erreur, onPr
             </div>
           </div>
           <div className="shrink-0 text-center">
-            <p className="text-[0.45em] font-semibold leading-tight">Scanne le QR code, ou va sur</p>
+            <p className="text-[0.45em] font-semibold leading-tight">{t('Scanne le QR code, ou va sur', 'Scannez le QR code, ou allez sur')}</p>
             <p className="text-[0.7em] font-semibold leading-tight text-vertClair">{window.location.host}</p>
-            <p className="text-[0.45em] font-semibold leading-tight">et tape le code</p>
-            <p className="font-titre text-[1.5em] font-normal leading-none tracking-[0.2em] text-vertClair">{etat.code}</p>
+            <p className="text-[0.45em] font-semibold leading-tight">{t('et tape le code', 'et tapez le code')}</p>
+            <p className="font-titre text-[1.5em] [font-weight:var(--graisse-titre)] leading-none tracking-[0.2em] text-vertClair">{etat.code}</p>
           </div>
         </section>
 
@@ -93,7 +95,7 @@ export default function EcranAttente({ etat, participants, enCours, erreur, onPr
               <p className="text-[0.7em] font-semibold">En attente des premiers participants…</p>
             ) : (
               <p className="flex items-baseline gap-[1.2vw]">
-                <span className="font-titre text-[1.7em] font-normal leading-none text-vertClair tabular-nums">{n}</span>
+                <span className="font-titre text-[1.7em] [font-weight:var(--graisse-titre)] leading-none text-vertClair tabular-nums">{n}</span>
                 <span className="text-[0.6em] font-semibold">participant{n > 1 ? 's' : ''} dans la salle</span>
               </p>
             )}

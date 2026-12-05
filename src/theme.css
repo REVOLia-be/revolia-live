@@ -40,6 +40,19 @@
   --couleur-sur-vert: var(--couleur-blanc);
   /* Graisse des titres (iBrand : une seule graisse). Une charte peut la changer. */
   --graisse-titre: 400;
+  /* Titres : iBrand (une seule graisse, toujours en font-weight 400), repli Poppins. */
+  --police-titre: 'iBrand', 'Poppins', system-ui, sans-serif;
+  --police-texte: 'Poppins', system-ui, sans-serif;
+
+  --rayon-pilule: 9999px;
+  --rayon-carte: 1.25rem;
+  --rayon-champ: 1rem;
+}
+
+/* Variables DÉRIVÉES (color-mix) : déclarées sur :root ET sur .habillage-charte (posée par HabillageCharte),
+   car une variable dérivée déclarée sur :root garde sa valeur calculée sur :root dans les sous-arbres :
+   il faut la redéclarer là où les couleurs de base changent. */
+:root, .habillage-charte {
   /* Variantes atténuées du vert foncé (Tailwind ne sait pas appliquer « /60 » à une variable CSS). */
   --couleur-discret: color-mix(in srgb, var(--couleur-vert-fonce) 65%, var(--couleur-blanc)); /* exemples, textes secondaires : ≥ 3,4:1 sur blanc */
   --couleur-inactif: color-mix(in srgb, var(--couleur-vert-fonce) 80%, var(--couleur-blanc)); /* boutons désactivés lisibles */
@@ -56,12 +69,4 @@
   --couleur-blanc-doux: color-mix(in srgb, var(--couleur-blanc) 82%, var(--couleur-bleu-violet)); /* texte secondaire sur bleu violet */
   --couleur-voile: color-mix(in srgb, var(--couleur-blanc) 8%, transparent); /* cartes sur bleu violet */
   --couleur-voile-trait: color-mix(in srgb, var(--couleur-blanc) 18%, transparent);
-
-  /* Titres : iBrand (une seule graisse, toujours en font-weight 400), repli Poppins. */
-  --police-titre: 'iBrand', 'Poppins', system-ui, sans-serif;
-  --police-texte: 'Poppins', system-ui, sans-serif;
-
-  --rayon-pilule: 9999px;
-  --rayon-carte: 1.25rem;
-  --rayon-champ: 1rem;
 }

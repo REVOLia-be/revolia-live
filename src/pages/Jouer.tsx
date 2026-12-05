@@ -12,6 +12,7 @@ import { codeErreur, estErreurReseau, messageErreur } from '../lib/erreurs'
 import { useSecondesRestantes } from '../lib/horloge'
 import { lireSalle, oublierSalle } from '../lib/memoire'
 import { usePrechargement } from '../lib/photos'
+import { useTexte } from '../lib/adresse'
 import EncartRapport from '../composants/rapport/EncartRapport'
 import EcranAtelierParticipant from '../composants/atelier/EcranAtelierParticipant'
 import { GrilleChoixPhotos, PhotoQuestion, TuileResultat } from '../composants/PhotosParticipant'
@@ -75,9 +76,10 @@ export default function Jouer() {
 }
 
 function EcranProbleme({ message, onRetour }: { message: string; onRetour: () => void }) {
+  const t = useTexte()
   return (
     <MiseEnPageParticipant>
-      <h1 className="text-3xl">On n'arrive pas à t'afficher le quiz</h1>
+      <h1 className="text-3xl">{t("On n'arrive pas à t'afficher le quiz", "On n'arrive pas à vous afficher le quiz")}</h1>
       <p className="text-lg">{message}</p>
       <Bouton type="button" onClick={onRetour}>
         Rejoindre avec le code
@@ -89,6 +91,7 @@ function EcranProbleme({ message, onRetour }: { message: string; onRetour: () =>
 // Étape 2 : suivre l'état de la session et afficher l'écran qui correspond.
 function Partie({ sessionId, code }: { sessionId: string; code: string }) {
   const navigate = useNavigate()
+  const t = useTexte()
   const { etat, decalage, erreur, connexionPerdue, recharger } = useEtatSession(sessionId)
   const enQuestion = etat?.etat === 'question' && etat.a_repondu !== true
   const secondes = useSecondesRestantes(enQuestion ? etat?.question?.fin_reponses_le : undefined, decalage)
@@ -154,7 +157,10 @@ function Partie({ sessionId, code }: { sessionId: string; code: string }) {
       </div>
       {connexionPerdue && (
         <p role="status" className="mt-2 rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">
-          Connexion perdue. Attends quelques secondes avant de répondre : on réessaie tout seul.
+          {t(
+            'Connexion perdue. Attends quelques secondes avant de répondre : on réessaie tout seul.',
+            'Connexion perdue. Attendez quelques secondes avant de répondre : on réessaie tout seul.',
+          )}
         </p>
       )}
     </>
@@ -178,13 +184,16 @@ function Ecran({
   recharger: () => void
   connexionPerdue: boolean
 }) {
+  const t = useTexte()
   const pseudo = etat.moi?.pseudo ?? ''
 
   if (etat.etat === 'attente') {
     return (
       <>
-        <h1 className="text-3xl [overflow-wrap:anywhere]">Tu es dans la salle, {pseudo.replace(/-/g, '\u2011')} !</h1>
-        <p className="text-lg">Regarde l'écran.</p>
+        <h1 className="text-3xl [overflow-wrap:anywhere]">
+          {t('Tu es', 'Vous êtes')} dans la salle, {pseudo.replace(/-/g, '\u2011')} !
+        </h1>
+        <p className="text-lg">{t("Regarde l'écran.", "Regardez l'écran.")}</p>
       </>
     )
   }
@@ -199,7 +208,7 @@ function Ecran({
       return (
         <>
           <h1 className="text-3xl">L'atelier est terminé</h1>
-          <p className="text-lg">Regarde l'écran : on reprend ensemble.</p>
+          <p className="text-lg">{t("Regarde l'écran : on reprend ensemble.", "Regardez l'écran : on reprend ensemble.")}</p>
         </>
       )
     }
@@ -221,7 +230,7 @@ function Ecran({
   return (
     <>
       <h1 className="text-3xl">Un instant…</h1>
-      <p className="text-lg">Regarde l'écran.</p>
+      <p className="text-lg">{t("Regarde l'écran.", "Regardez l'écran.")}</p>
     </>
   )
 }
@@ -237,6 +246,7 @@ function EcranQuestion({
   recharger: () => void
   connexionPerdue: boolean
 }) {
+  const t = useTexte()
   const question = etat.question!
   const secondes = useSecondesRestantes(question.fin_reponses_le, decalage)
   const [envoyee, setEnvoyee] = useState(false)
@@ -303,8 +313,8 @@ function EcranQuestion({
     return (
       <>
         <h1 className="text-3xl">Réponse envoyée ✓</h1>
-        {rappel && <p className="text-lg font-semibold">Tu as répondu : {rappel}</p>}
-        <p className="text-lg">Regarde l'écran pour découvrir les résultats.</p>
+        {rappel && <p className="text-lg font-semibold">{t('Tu as répondu', 'Vous avez répondu')} : {rappel}</p>}
+        <p className="text-lg">{t("Regarde l'écran pour découvrir les résultats.", "Regardez l'écran pour découvrir les résultats.")}</p>
       </>
     )
   }
@@ -313,7 +323,12 @@ function EcranQuestion({
     return (
       <>
         <h1 className="text-3xl">Le temps est écoulé</h1>
-        <p className="text-lg">Pas de souci, ça arrive à tout le monde. Regarde l'écran et tu seras prêt pour la prochaine !</p>
+        <p className="text-lg">
+          {t(
+            "Pas de souci, ça arrive à tout le monde. Regarde l'écran et tu seras prêt pour la prochaine !",
+            "Pas de souci, ça arrive à tout le monde. Regardez l'écran et rendez-vous à la prochaine question !",
+          )}
+        </p>
       </>
     )
   }
@@ -386,7 +401,7 @@ function EcranQuestion({
         />
       )}
       {question.type === 'ouverte' && (
-        <ChampTexte maximum={280} indication="Écris ta réponse" envoi={bloque} onEnvoyer={repondre} />
+        <ChampTexte maximum={280} indication={t('Écris ta réponse', 'Écrivez votre réponse')} envoi={bloque} onEnvoyer={repondre} />
       )}
     </>
   )
@@ -420,6 +435,7 @@ function EncartCelebration({ texte }: { texte: string }) {
 
 // Une ligne « choix » : la réponse de la personne ou la bonne réponse (icône + libellé, jamais la couleur seule).
 function LigneChoix({ lettreChoix, texte, bonne, aussiMienne = false }: { lettreChoix: string; texte: string; bonne?: boolean; aussiMienne?: boolean }) {
+  const t = useTexte()
   return (
     <div
       className={`flex min-h-[60px] items-center gap-3 rounded-champ px-3 py-2 text-base font-semibold leading-tight ${
@@ -440,12 +456,16 @@ function LigneChoix({ lettreChoix, texte, bonne, aussiMienne = false }: { lettre
         {bonne ? <Coche taille={14} /> : <Personne />}
         {bonne ? (
           aussiMienne ? (
-            <span className="text-center leading-tight">Bonne réponse<br />ta réponse</span>
+            <span className="text-center leading-tight">
+              Bonne réponse
+              <br />
+              {t('ta réponse', 'votre réponse')}
+            </span>
           ) : (
             'Bonne réponse'
           )
         ) : (
-          'Ta réponse'
+          t('Ta réponse', 'Votre réponse')
         )}
       </span>
     </div>
@@ -453,11 +473,14 @@ function LigneChoix({ lettreChoix, texte, bonne, aussiMienne = false }: { lettre
 }
 
 function Attente({ etat }: { etat: EtatSession }) {
+  const t = useTexte()
   const dernier = (etat.question?.ordre ?? 0) >= etat.nb_questions
   return (
     <p className="flex items-center gap-2 pt-1.5 text-sm font-semibold text-discret">
       <Fleche />
-      {dernier ? "Regarde l'écran : le bilan arrive." : "Regarde l'écran : la question suivante arrive."}
+      {dernier
+        ? t("Regarde l'écran : le bilan arrive.", "Regardez l'écran : le bilan arrive.")
+        : t("Regarde l'écran : la question suivante arrive.", "Regardez l'écran : la question suivante arrive.")}
     </p>
   )
 }
@@ -480,10 +503,11 @@ function Statut({ pastille, titre, sous, tracee = false }: { pastille: 'coche' |
 }
 
 function EcranResultats({ etat }: { etat: EtatSession }) {
+  const t = useTexte()
   const question = etat.question!
   const resultats = etat.resultats
   if (!resultats || resultats.bonne_reponse === undefined) {
-    return <h1 className="text-3xl">Regarde l'écran</h1>
+    return <h1 className="text-3xl">{t("Regarde l'écran", "Regardez l'écran")}</h1>
   }
 
   const idxBonne = resultats.bonne_reponse
@@ -536,6 +560,7 @@ function ChoixMultiples({
   bloque: boolean
   onValider: (indices: number[]) => void
 }) {
+  const t = useTexte()
   const [choisis, setChoisis] = useState<number[]>([])
   const [envoye, setEnvoye] = useState(false) // pas de double envoi
   const attendu = question.nb_bonnes ?? null
@@ -555,7 +580,7 @@ function ChoixMultiples({
         onValider([...choisis].sort((a, b) => a - b))
       }}
     >
-      <p className="text-lg font-bold text-vert">{attendu !== null ? `Choisis ${attendu} réponses` : 'Plusieurs réponses possibles'}</p>
+      <p className="text-lg font-bold text-vert">{attendu !== null ? t(`Choisis ${attendu} réponses`, `Choisissez ${attendu} réponses`) : 'Plusieurs réponses possibles'}</p>
       {question.images_choix && (
         <GrilleChoixPhotos choix={question.choix ?? []} images={question.images_choix} multiple choisis={choisis} bloque={bloque || envoye} onChoisir={basculer} />
       )}
@@ -602,6 +627,7 @@ function ChoixMultiples({
 
 // Ligne d'une proposition dans les résultats d'un QCM à plusieurs bonnes réponses.
 function LigneMultiple({ lettreChoix, texte, bonne, mienne }: { lettreChoix: string; texte: string; bonne: boolean; mienne: boolean }) {
+  const t = useTexte()
   return (
     <div
       className={`flex min-h-[60px] items-center gap-3 rounded-champ px-3 py-2 text-base font-semibold leading-tight ${
@@ -627,7 +653,7 @@ function LigneMultiple({ lettreChoix, texte, bonne, mienne }: { lettreChoix: str
               }`}
             >
               <Personne />
-              Ta réponse
+              {t('Ta réponse', 'Votre réponse')}
             </span>
           )}
         </span>
@@ -637,9 +663,10 @@ function LigneMultiple({ lettreChoix, texte, bonne, mienne }: { lettreChoix: str
 }
 
 function EcranResultatsMultiple({ etat }: { etat: EtatSession }) {
+  const t = useTexte()
   const question = etat.question!
   const resultats = etat.resultats
-  if (!resultats || !resultats.bonnes_reponses) return <h1 className="text-3xl">Regarde l'écran</h1>
+  if (!resultats || !resultats.bonnes_reponses) return <h1 className="text-3xl">{t("Regarde l'écran", "Regardez l'écran")}</h1>
 
   const bonnes = resultats.bonnes_reponses
   const mes = Array.isArray(resultats.ma_reponse) ? resultats.ma_reponse : []
@@ -658,7 +685,7 @@ function EcranResultatsMultiple({ etat }: { etat: EtatSession }) {
           titre="Presque !"
           sous={
             <>
-              <p>Tu as trouvé une partie des bonnes réponses</p>
+              <p>{t('Tu as trouvé une partie des bonnes réponses', 'Vous avez trouvé une partie des bonnes réponses')}</p>
               <p className="mt-0.5">+{contribution} pour la salle</p>
             </>
           }
@@ -785,6 +812,7 @@ function ReponsesMultiples({
   recharger: () => void
   setEnvoi: (b: boolean) => void
 }) {
+  const t = useTexte()
   const [locales, setLocales] = useState<string[]>([])
   const [termine, setTermine] = useState(false)
   // Le serveur fait foi ; la liste locale ne sert qu'entre un envoi et le prochain rechargement.
@@ -824,7 +852,7 @@ function ReponsesMultiples({
   const reponsesEnvoyees = n > 0 && (
     <section aria-labelledby="tes-reponses" className="flex flex-col gap-2">
       <h2 id="tes-reponses" className="flex items-baseline justify-between gap-3 text-lg font-bold">
-        <span>Tes réponses</span>
+        <span>{t('Tes réponses', 'Vos réponses')}</span>
         <span data-testid="compteur-reponses" className="tabular-nums text-vert">
           {n} / {max}
         </span>
@@ -844,12 +872,12 @@ function ReponsesMultiples({
     return (
       <>
         {auMaximum ? (
-          <h1 className="text-3xl">Merci ! Tu as envoyé tes {max} réponses.</h1>
+          <h1 className="text-3xl">{t(`Merci ! Tu as envoyé tes ${max} réponses.`, `Merci ! Vous avez envoyé vos ${max} réponses.`)}</h1>
         ) : (
           <h1 className="text-3xl">Réponses envoyées ✓</h1>
         )}
         {reponsesEnvoyees}
-        <p className="text-lg">Regarde l'écran pour découvrir les résultats.</p>
+        <p className="text-lg">{t("Regarde l'écran pour découvrir les résultats.", "Regardez l'écran pour découvrir les résultats.")}</p>
       </>
     )
   }
@@ -859,7 +887,12 @@ function ReponsesMultiples({
       <>
         <h1 className="text-3xl">Le temps est écoulé</h1>
         {reponsesEnvoyees}
-        <p className="text-lg">Pas de souci, ça arrive à tout le monde. Regarde l'écran et tu seras prêt pour la prochaine !</p>
+        <p className="text-lg">
+          {t(
+            "Pas de souci, ça arrive à tout le monde. Regarde l'écran et tu seras prêt pour la prochaine !",
+            "Pas de souci, ça arrive à tout le monde. Regardez l'écran et rendez-vous à la prochaine question !",
+          )}
+        </p>
       </>
     )
   }
@@ -868,7 +901,9 @@ function ReponsesMultiples({
     <>
       {question.image && <PhotoQuestion chemin={question.image} />}
       {titre}
-      <p className="text-lg font-bold text-vert">Tu peux envoyer jusqu'à {max} réponses, une par une.</p>
+      <p className="text-lg font-bold text-vert">
+        {t(`Tu peux envoyer jusqu'à ${max} réponses, une par une.`, `Vous pouvez envoyer jusqu'à ${max} réponses, une par une.`)}
+      </p>
       {erreur && (
         <p ref={blocErreur} role="alert" className="rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">
           {erreur}
@@ -877,7 +912,7 @@ function ReponsesMultiples({
       {reponsesEnvoyees}
       <ChampTexte
         maximum={280}
-        indication={n === 0 ? 'Écris ta réponse' : 'Écris une autre réponse'}
+        indication={n === 0 ? t('Écris ta réponse', 'Écrivez votre réponse') : t('Écris une autre réponse', 'Écrivez une autre réponse')}
         envoi={bloque}
         onEnvoyer={envoyer}
         vider
@@ -894,12 +929,13 @@ function ReponsesMultiples({
 
 // Résultats d'une question sans bonne réponse (nuage, ouverte, échelle) : jamais de juste/faux.
 function EcranResultatsLibre({ etat }: { etat: EtatSession }) {
+  const t = useTexte()
   const question = etat.question!
   const resultats = etat.resultats
   const mes = question.type === 'ouverte' ? resultats?.mes_reponses ?? [] : []
   const plusieurs = mes.length > 1 // une seule réponse : affichage habituel
   const aRepondu = (resultats?.ma_reponse !== null && resultats?.ma_reponse !== undefined) || mes.length > 0
-  if (!resultats) return <h1 className="text-3xl">Regarde l'écran</h1>
+  if (!resultats) return <h1 className="text-3xl">{t("Regarde l'écran", "Regardez l'écran")}</h1>
 
   return (
     <>
@@ -914,7 +950,7 @@ function EcranResultatsLibre({ etat }: { etat: EtatSession }) {
             <span className="min-w-0 [overflow-wrap:anywhere]">{plusieurs ? `« ${texte} »` : texte}</span>
             <span className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap rounded-pilule border-[1.5px] border-vertFonce px-2 py-0.5 text-xs font-bold">
               <Personne />
-              {plusieurs ? `Ta réponse ${i + 1}` : 'Ta réponse'}
+              {plusieurs ? t(`Ta réponse ${i + 1}`, `Votre réponse ${i + 1}`) : t('Ta réponse', 'Votre réponse')}
             </span>
           </div>
         ))}
@@ -926,7 +962,9 @@ function EcranResultatsLibre({ etat }: { etat: EtatSession }) {
       <BlocPourquoi texte={resultats.explication} />
       <p className="flex items-center gap-2 pt-1.5 text-sm font-semibold text-discret">
         <Fleche />
-        {question.type === 'echelle' || !aRepondu ? "Regarde l'écran : la suite arrive." : "Regarde l'écran : les réponses s'affichent ensemble."}
+        {question.type === 'echelle' || !aRepondu
+          ? t("Regarde l'écran : la suite arrive.", "Regardez l'écran : la suite arrive.")
+          : t("Regarde l'écran : les réponses s'affichent ensemble.", "Regardez l'écran : les réponses s'affichent ensemble.")}
       </p>
     </>
   )
@@ -945,22 +983,23 @@ const ECLATS = Array.from({ length: 14 }, (_, i) => ({
 }))
 
 // Message d'encouragement : toujours positif, quel que soit le score.
-function encouragement(m: MonScore): string {
+function encouragement(m: MonScore, t: (tu: string, vous: string) => string): string {
   if (m.qcm_poses > 0) {
-    if (m.qcm_justes === m.qcm_poses) return 'Bravo, tu as tout trouvé !'
-    if (m.qcm_justes * 2 > m.qcm_poses) return 'Belle réussite : tu as bien avancé.'
+    if (m.qcm_justes === m.qcm_poses) return t('Bravo, tu as tout trouvé !', 'Bravo, vous avez tout trouvé !')
+    if (m.qcm_justes * 2 > m.qcm_poses) return t('Belle réussite : tu as bien avancé.', 'Belle réussite : vous avez bien avancé.')
   }
-  return "Chaque question t'a fait avancer."
+  return t("Chaque question t'a fait avancer.", "Chaque question vous a fait avancer.")
 }
 
 function Parcours({ score }: { score: MonScore }) {
+  const t = useTexte()
   return (
     <section aria-labelledby="titre-parcours" className="rounded-carte border-2 border-vert px-[18px] py-4">
-      <h2 id="titre-parcours" className="text-xl">Ton parcours</h2>
-      <p className="mb-2 text-sm text-discret">Visible seulement par toi</p>
+      <h2 id="titre-parcours" className="text-xl">{t('Ton parcours', 'Votre parcours')}</h2>
+      <p className="mb-2 text-sm text-discret">{t('Visible seulement par toi', 'Visible seulement par vous')}</p>
       <ul className="flex flex-col gap-1.5 text-lg">
         <li>
-          Tu as répondu à <strong>{score.reponses_donnees}</strong> question{score.reponses_donnees > 1 ? 's' : ''} sur {score.questions_posees}
+          {t('Tu as répondu à', 'Vous avez répondu à')} <strong>{score.reponses_donnees}</strong> question{score.reponses_donnees > 1 ? 's' : ''} sur {score.questions_posees}
         </li>
         {score.qcm_poses > 0 && (
           <li>
@@ -969,12 +1008,12 @@ function Parcours({ score }: { score: MonScore }) {
           </li>
         )}
         <li>
-          Ta contribution à la jauge de la salle : <strong className="text-vert">+{score.contribution}</strong>
+          {t('Ta contribution', 'Votre contribution')} à la jauge de la salle : <strong className="text-vert">+{score.contribution}</strong>
         </li>
       </ul>
       <p className="mt-3 flex items-center gap-2 text-lg font-bold text-vert">
         <Coche taille={20} />
-        {encouragement(score)}
+        {encouragement(score, t)}
       </p>
     </section>
   )
@@ -982,12 +1021,13 @@ function Parcours({ score }: { score: MonScore }) {
 
 // --- Mode compétition (téléphone) : toujours bienveillant, aucune couleur d'alerte --------------
 
-function phraseRang(c: MonClassement): string {
-  return `Tu es ${formaterRang(c.rang)} sur ${c.nb_classes}`
+function phraseRang(c: MonClassement, t: (tu: string, vous: string) => string): string {
+  return t(`Tu es ${formaterRang(c.rang)} sur ${c.nb_classes}`, `Vous êtes ${formaterRang(c.rang)} sur ${c.nb_classes}`)
 }
 
 // En résultats : points gagnés à cette question, score et rang ; le top 5 quand le formateur projette le classement.
 function BlocCompetition({ etat }: { etat: EtatSession }) {
+  const t = useTexte()
   const c = etat.mon_classement
   if (!c) return null
   const points = c.points_derniere_question
@@ -995,14 +1035,14 @@ function BlocCompetition({ etat }: { etat: EtatSession }) {
   const monPseudo = etat.moi?.pseudo
   const dansLeTop = top?.some((l) => l.pseudo === monPseudo && l.rang === c.rang) ?? false
   return (
-    <section aria-label="Tes points" className="flex flex-col gap-3 rounded-carte border-2 border-vert px-[18px] py-4">
+    <section aria-label={t('Tes points', 'Vos points')} className="flex flex-col gap-3 rounded-carte border-2 border-vert px-[18px] py-4">
       {points !== null && (
         <p className="text-2xl font-bold text-vert" data-testid="points-question">
           {points > 0 ? `+${formaterScore(points)} point${points > 1 ? 's' : ''}` : '0 point cette fois — la prochaine sera la bonne !'}
         </p>
       )}
       <p className="text-lg">
-        Ton score : <strong>{formaterScore(c.score)}</strong> · {phraseRang(c)}
+        {t('Ton score', 'Votre score')} : <strong>{formaterScore(c.score)}</strong> · {phraseRang(c, t)}
       </p>
       {top && top.length > 0 && (
         <div className="flex flex-col gap-2 border-t border-trait pt-3">
@@ -1016,7 +1056,7 @@ function BlocCompetition({ etat }: { etat: EtatSession }) {
                   className={`flex min-h-[44px] items-center gap-3 rounded-champ px-3 py-1.5 text-lg ${moi ? 'border-2 border-vert bg-doux font-bold' : 'border border-trait'}`}
                 >
                   <span className="w-7 shrink-0 text-center font-titre">{l.rang}</span>
-                  <span className="min-w-0 flex-1 truncate">{l.pseudo}{moi && ' (toi)'}</span>
+                  <span className="min-w-0 flex-1 truncate">{l.pseudo}{moi && t(' (toi)', ' (vous)')}</span>
                   <span className="shrink-0 tabular-nums">{formaterScore(l.score)}</span>
                 </li>
               )
@@ -1025,7 +1065,7 @@ function BlocCompetition({ etat }: { etat: EtatSession }) {
           {!dansLeTop && (
             <p className="flex min-h-[44px] items-center gap-3 rounded-champ border-2 border-vert bg-doux px-3 py-1.5 text-lg font-bold">
               <span className="w-7 shrink-0 text-center font-titre">{c.rang}</span>
-              <span className="min-w-0 flex-1 truncate">{monPseudo} (toi)</span>
+              <span className="min-w-0 flex-1 truncate">{monPseudo} {t('(toi)', '(vous)')}</span>
               <span className="shrink-0 tabular-nums">{formaterScore(c.score)}</span>
             </p>
           )}
@@ -1036,16 +1076,18 @@ function BlocCompetition({ etat }: { etat: EtatSession }) {
 }
 
 function ScoreFinal({ classement }: { classement: MonClassement }) {
+  const t = useTexte()
   return (
     <section aria-labelledby="titre-score-final" className="rounded-carte border-2 border-vert px-[18px] py-4">
-      <h2 id="titre-score-final" className="text-xl">Ton score final</h2>
+      <h2 id="titre-score-final" className="text-xl">{t('Ton score final', 'Votre score final')}</h2>
       <p className="mt-1 text-3xl font-bold text-vert">{formaterScore(classement.score)} points</p>
-      <p className="mt-1 text-lg">{phraseRang(classement)}. Bravo d'avoir joué le jeu !</p>
+      <p className="mt-1 text-lg">{phraseRang(classement, t)}. Bravo d'avoir joué le jeu !</p>
     </section>
   )
 }
 
 function EcranBilanParticipant({ etat }: { etat: EtatSession }) {
+  const t = useTexte()
   const pseudo = (etat.moi?.pseudo ?? '').replace(/-/g, '\u2011')
   const mes = (etat.bilan?.mentions ?? []).filter((m) => m.pseudo === etat.moi?.pseudo)
   const jauge = etat.bilan?.jauge ?? etat.jauge
@@ -1095,7 +1137,7 @@ function EcranBilanParticipant({ etat }: { etat: EtatSession }) {
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
             <path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2 6.3 20.3l1.2-6.4L2.8 9.5l6.4-.8z" />
           </svg>
-          <span>Ta mention : {LIBELLES_MENTION[m.type]}</span>
+          <span>{t('Ta mention', 'Votre mention')} : {LIBELLES_MENTION[m.type]}</span>
         </p>
       ))}
       <p className="text-sm text-discret">Le bilan de la salle est à l'écran.</p>

@@ -7,6 +7,7 @@ import { assurerConnexionAnonyme } from '../lib/auth'
 import EcranPasCommence, { estPasEncoreCommence } from '../composants/EcranPasCommence'
 import { codeErreur, messageErreur } from '../lib/erreurs'
 import { lireSalle, memoriserSalle, oublierSalle } from '../lib/memoire'
+import { useTexte } from '../lib/adresse'
 
 interface InfosSession {
   session_id: string
@@ -18,6 +19,7 @@ interface InfosSession {
 export default function Rejoindre() {
   const { code = '' } = useParams()
   const navigate = useNavigate()
+  const t = useTexte()
   const [infos, setInfos] = useState<InfosSession | null>(null)
   const [erreurChargement, setErreurChargement] = useState<string | null>(null)
   const [pasCommence, setPasCommence] = useState(false) // le quiz existe mais n'a pas encore été lancé
@@ -101,10 +103,13 @@ export default function Rejoindre() {
 
   return (
     <MiseEnPageParticipant>
-      <h1 className="text-4xl">{infos.mode_tables ? 'Choisis ta table' : 'Choisis ton pseudo'}</h1>
+      <h1 className="text-4xl">{infos.mode_tables ? t('Choisis ta table', 'Choisissez votre table') : t('Choisis ton pseudo', 'Choisissez votre pseudo')}</h1>
       <p className="text-lg">
         {infos.mode_tables
-          ? "Touche ta table, puis choisis ton pseudo. Il s'affichera dans la salle, pas besoin de compte."
+          ? t(
+              "Touche ta table, puis choisis ton pseudo. Il s'affichera dans la salle, pas besoin de compte.",
+              "Touchez votre table, puis choisissez votre pseudo. Il s'affichera dans la salle, pas besoin de compte.",
+            )
           : "Il s'affichera dans la salle. Pas besoin de compte."}
       </p>
       <form onSubmit={valider} className="flex flex-col gap-4">
@@ -133,8 +138,8 @@ export default function Rejoindre() {
             onChange={(e) => setPseudo(e.target.value)}
             maxLength={20}
             autoComplete="off"
-            aria-label="Ton pseudo"
-            placeholder="Ton pseudo"
+            aria-label={t('Ton pseudo', 'Votre pseudo')}
+            placeholder={t('Ton pseudo', 'Votre pseudo')}
             className="min-h-[56px] w-full rounded-champ border-2 border-vert bg-blanc px-4 text-xl text-vertFonce placeholder:text-discret"
           />
         )}

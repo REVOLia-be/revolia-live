@@ -40,7 +40,7 @@ function BlocPourquoiProjete({ texte, dessous }: { texte: string; dessous: boole
   return (
     <section className={`flex shrink-0 flex-col rounded-carte bg-blanc p-[1.2vw] text-bleuViolet ${dessous ? 'w-full' : 'w-[42%] self-start'}`}>
       <h2 className="mb-[0.8vh] flex shrink-0 items-center gap-[0.8vw] text-[0.8em] leading-tight text-vertFonce">
-        <span className="flex h-[1.3em] w-[1.3em] shrink-0 items-center justify-center rounded-pilule bg-vert text-blanc">
+        <span className="flex h-[1.3em] w-[1.3em] shrink-0 items-center justify-center rounded-pilule bg-vert text-surVert">
           <Ampoule taille={28} className="h-[70%] w-[70%]" />
         </span>
         Pourquoi ?
@@ -170,7 +170,7 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
                                 {bonne && <Coche taille={24} className="h-[1em] w-[1em] shrink-0" />}
                                 <span data-texte-principal className="min-w-0 [overflow-wrap:anywhere]">{imagesChoix && !texte.trim() ? `Photo ${lettre(i)}` : texte}</span>
                                 {bonne && (
-                                  <span className="shrink-0 rounded-pilule bg-vert px-[0.7em] py-[0.05em] text-[0.7em] font-bold">Bonne réponse</span>
+                                  <span className="shrink-0 rounded-pilule bg-vert px-[0.7em] py-[0.05em] text-[0.7em] font-bold text-surVert">Bonne réponse</span>
                                 )}
                               </p>
                               <div className="mt-[0.3vh] h-[0.5em] overflow-hidden rounded-pilule border-2 border-blanc">

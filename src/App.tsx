@@ -15,13 +15,14 @@ import SuiviAtelier from './pages/SuiviAtelier'
 import Rapport from './pages/Rapport'
 import Newsletter from './pages/Newsletter'
 import PageIntrouvable from './pages/PageIntrouvable'
+import { HabillageParCode, HabillageParSession } from './composants/HabillageSession'
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Accueil />} />
-      <Route path="/rejoindre/:code" element={<Rejoindre />} />
-      <Route path="/jouer/:code" element={<Jouer />} />
+      <Route path="/rejoindre/:code" element={<HabillageParCode><Rejoindre /></HabillageParCode>} />
+      <Route path="/jouer/:code" element={<HabillageParCode><Jouer /></HabillageParCode>} />
       <Route path="/formateur/connexion" element={<ConnexionFormateur />} />
       <Route path="/formateur" element={<MesQuiz />} />
       <Route path="/formateur/sessions" element={<MesSessions />} />
@@ -30,7 +31,7 @@ export default function App() {
       <Route path="/oauth/consent" element={<ConsentementOAuth />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/formateur/quiz/:id" element={<EditionQuiz />} />
-      <Route path="/presenter/:sessionId" element={<Presenter />} />
+      <Route path="/presenter/:sessionId" element={<HabillageParSession><Presenter /></HabillageParSession>} />
       <Route path="/presenter/:sessionId/suivi" element={<SuiviAtelier />} />
       <Route path="/rapport/:jeton" element={<Rapport />} />
       <Route path="/newsletter/:jeton" element={<Newsletter />} />

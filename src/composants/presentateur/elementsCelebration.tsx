@@ -43,7 +43,7 @@ export function Etincelle({ className, style }: { className?: string; style?: CS
 export function TexteCinetique({ texte, delaiMs, pasMs = 150 }: { texte: string; delaiMs: number; pasMs?: number }) {
   const mots = texte.trim().split(/\s+/)
   return (
-    <span className="celeb-texte block text-balance font-titre font-normal [overflow-wrap:anywhere]" style={{ lineHeight: 1.1 }}>
+    <span className="celeb-texte block text-balance font-titre [font-weight:var(--graisse-titre)] [overflow-wrap:anywhere]" style={{ lineHeight: 1.1 }}>
       {mots.map((m, i) => (
         <span key={i}>
           <span className="celeb-masque">

@@ -4,6 +4,7 @@ import { demanderRapport, envoyerRapport } from '../../lib/rapport'
 import type { EtatRapport } from '../../lib/session'
 import Bouton from '../Bouton'
 import { Coche } from '../Pictos'
+import { useTexte } from '../../lib/adresse'
 
 const cleRepli = (sessionId: string) => `revolia-live:rapport-replie:${sessionId}`
 
@@ -29,7 +30,11 @@ type Phase =
   | { nom: 'envoye'; email: string } // email complet ou masqué
   | { nom: 'lien'; url: string } // envoi d'emails non configuré : lien direct
 
-const MENTION_90 = "Ton email sert uniquement à t'envoyer ce rapport. Il est supprimé avec les données du quiz après 90 jours."
+const mention90 = (t: (tu: string, vous: string) => string) =>
+  t(
+    "Ton email sert uniquement à t'envoyer ce rapport. Il est supprimé avec les données du quiz après 90 jours.",
+    "Votre email sert uniquement à vous envoyer ce rapport. Il est supprimé avec les données du quiz après 90 jours.",
+  )
 
 function Confidentialite({ url }: { url: string | null }) {
   if (!url) return null
@@ -45,6 +50,7 @@ function Confidentialite({ url }: { url: string | null }) {
 
 // Encart de fin de quiz : proposer d'envoyer le rapport par email. Facultatif, jamais bloquant.
 export default function EncartRapport({ sessionId, rapport }: { sessionId: string; rapport: EtatRapport }) {
+  const t = useTexte()
   const [replie, setReplie] = useState(() => lireRepli(sessionId))
   const [phase, setPhase] = useState<Phase>(() =>
     rapport.deja_demande && rapport.email_masque ? { nom: 'envoye', email: rapport.email_masque } : { nom: 'saisie' },
@@ -73,7 +79,7 @@ export default function EncartRapport({ sessionId, rapport }: { sessionId: strin
     e.preventDefault()
     const adresse = email.trim()
     if (!adresse) {
-      setErreur("Écris ton adresse email pour recevoir ton rapport.")
+      setErreur(t('Écris ton adresse email pour recevoir ton rapport.', 'Écrivez votre adresse email pour recevoir votre rapport.'))
       return
     }
     setErreur(null)
@@ -98,9 +104,9 @@ export default function EncartRapport({ sessionId, rapport }: { sessionId: strin
   if (phase.nom === 'lien') {
     return (
       <section aria-labelledby="titre-rapport" className={base}>
-        <h2 id="titre-rapport" className="text-xl leading-snug text-bleuViolet">Ton rapport est prêt</h2>
+        <h2 id="titre-rapport" className="text-xl leading-snug text-bleuViolet">{t('Ton rapport est prêt', 'Votre rapport est prêt')}</h2>
         <p className="mb-4 mt-1 text-base" role="status">
-          L'envoi d'emails n'est pas encore configuré. Ton rapport reste disponible ici.
+          {t("L'envoi d'emails n'est pas encore configuré. Ton rapport reste disponible ici.", "L'envoi d'emails n'est pas encore configuré. Votre rapport reste disponible ici.")}
         </p>
         <a
           href={phase.url}
@@ -120,7 +126,7 @@ export default function EncartRapport({ sessionId, rapport }: { sessionId: strin
           <span id="titre-rapport">{rapport.deja_demande && phase.email === rapport.email_masque ? `Rapport envoyé à ${phase.email}` : "C'est envoyé !"}</span>
         </p>
         {!(rapport.deja_demande && phase.email === rapport.email_masque) && (
-          <p className="mt-2 text-base">Regarde ta boîte mail (et les indésirables). Il est parti à <strong className="[overflow-wrap:anywhere]">{phase.email}</strong>.</p>
+          <p className="mt-2 text-base">{t('Regarde ta boîte mail (et les indésirables). Il est parti à', 'Regardez votre boîte mail (et les indésirables). Il est parti à')} <strong className="[overflow-wrap:anywhere]">{phase.email}</strong>.</p>
         )}
         <button
           type="button"
@@ -133,7 +139,7 @@ export default function EncartRapport({ sessionId, rapport }: { sessionId: strin
           Renvoyer le rapport
         </button>
         <p className="text-xs leading-relaxed text-sourdine">
-          Ton email est supprimé avec les données du quiz après 90 jours.
+          {t('Ton email est supprimé avec les données du quiz après 90 jours.', 'Votre email est supprimé avec les données du quiz après 90 jours.')}
           <Confidentialite url={rapport.url_confidentialite} />
         </p>
       </section>
@@ -143,15 +149,19 @@ export default function EncartRapport({ sessionId, rapport }: { sessionId: strin
   const occupe = phase.nom === 'envoi'
   return (
     <section aria-labelledby="titre-rapport" className={base}>
-      <h2 id="titre-rapport" className="text-xl leading-snug text-bleuViolet">Veux-tu recevoir le rapport de ton quiz par email ?</h2>
-      <p className="mb-4 mt-1 text-base text-sourdine">Tes réponses, les bonnes réponses et le « Pourquoi ? », à relire quand tu veux.</p>
+      <h2 id="titre-rapport" className="text-xl leading-snug text-bleuViolet">
+        {t('Veux-tu recevoir le rapport de ton quiz par email ?', 'Voulez-vous recevoir le rapport de votre quiz par email ?')}
+      </h2>
+      <p className="mb-4 mt-1 text-base text-sourdine">
+        {t('Tes réponses, les bonnes réponses et le « Pourquoi ? », à relire quand tu veux.', 'Vos réponses, les bonnes réponses et le « Pourquoi ? », à relire quand vous voulez.')}
+      </p>
       <form onSubmit={envoyer} noValidate className="flex flex-col gap-3">
         <input
           type="email"
           inputMode="email"
           autoComplete="email"
-          aria-label="Ton adresse email"
-          placeholder="ton.email@exemple.be"
+          aria-label={t('Ton adresse email', 'Votre adresse email')}
+          placeholder={t('ton.email@exemple.be', 'votre.email@exemple.be')}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           disabled={occupe}
@@ -178,7 +188,7 @@ export default function EncartRapport({ sessionId, rapport }: { sessionId: strin
         Non merci
       </button>
       <p className="text-center text-xs leading-relaxed text-sourdine">
-        {MENTION_90}
+        {mention90(t)}
         <Confidentialite url={rapport.url_confidentialite} />
       </p>
     </section>

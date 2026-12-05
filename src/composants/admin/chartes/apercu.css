@@ -1,0 +1,64 @@
+/* Aperçu des écrans (question projetée + question sur téléphone) : copie réduite des maquettes validées. Tout est préfixé .apch. */
+.apch .cadre-projete{container-type:size;width:100vw;height:100vh;overflow:hidden}
+.apch .cadre-projete.mini{width:1920px;height:1080px}
+.apch .ecran-projete{display:flex;flex-direction:column;width:100cqw;height:100cqh;overflow:hidden;position:relative;background:var(--couleur-bleu-violet);color:#fff;font-family:var(--police-texte)}
+.apch .p-logo{flex-shrink:0;padding:2cqh 5cqw 0}
+.apch .p-logo img{display:block;height:max(1.25rem,3cqh);width:auto;opacity:.9}
+.apch .p-logo img.cefora{height:max(1.75rem,4.4cqh)}
+.apch .p-haut{flex-shrink:0;padding:1.5cqh 5cqw 0}
+.apch .p-main{display:flex;flex:1;flex-direction:column;width:100%;min-height:0;overflow:hidden;padding:2cqh 5cqw;line-height:1.25;font-size:clamp(1.75rem,min(3.5cqw,5.2cqh),4rem)}
+.apch .zones{display:flex;flex:1;flex-direction:column;gap:2cqh;min-height:0}
+.apch .zones-contenu{position:relative;z-index:10;display:flex;flex:1;flex-direction:column;gap:2cqh;overflow:hidden;min-height:0}
+.apch .ajuste{display:flex;flex-direction:column;gap:2cqh;height:100%;position:relative;overflow:hidden;flex:1;min-height:0}
+.apch .pied{position:relative;z-index:10;display:flex;flex-shrink:0;align-items:flex-end;justify-content:space-between;gap:3cqw;font-size:.6em}
+.apch .pied-col{display:flex;width:100%;max-width:36rem;flex-direction:column;gap:1cqh}
+.apch .rappel{display:flex;min-width:0;align-items:center;gap:1.2cqw;font-size:max(16px,2.6cqh)}
+.apch .rappel .qr-boite{aspect-ratio:1;height:9cqh;flex-shrink:0;border-radius:var(--rayon-champ);background:#fff;padding:.6cqh}
+.apch .qr{width:100%;height:100%;color:var(--couleur-bleu-violet)}
+.apch .rappel p{line-height:1.25}
+.apch .rappel .code{display:block;font-weight:700;letter-spacing:.15em;color:var(--couleur-vert-clair)}
+.apch .bouton{display:flex;align-items:center;justify-content:center;min-height:56px;width:100%;border-radius:9999px;padding:0 2rem;font-size:18px;font-weight:600;border:2px solid transparent;line-height:1.5}
+.apch .p-main .bouton.principal{background:var(--couleur-vert);color:var(--couleur-sur-vert)}
+.apch .p-main .bouton.secondaire{background:#fff;color:var(--couleur-principale, var(--couleur-vert));border-color:var(--couleur-vert)}
+.apch .bouton.retour{background:transparent;border-color:#fff;color:#fff;font-size:.85em;font-weight:600}
+.apch .rangee-boutons{display:flex;gap:1cqw}
+.apch .rangee-boutons .bouton{flex:1}
+.apch .accent{color:var(--couleur-vert-clair)}
+.apch .surtitre{font-size:max(.5em,14px);font-weight:600;color:var(--couleur-vert-clair)}
+.apch h1.enonce{font-size:.95em;line-height:1.25;overflow-wrap:anywhere}
+.apch .jauge{font-size:max(1.1rem,2.6cqh)}
+.apch .jauge .lib{margin-bottom:1cqh;font-weight:600;display:flex;justify-content:space-between}
+.apch .jauge .barre{height:2.4cqh;width:100%;overflow:hidden;border-radius:9999px;border:2px solid #fff}
+.apch .jauge .rempli{height:100%;border-radius:9999px;background:var(--couleur-vert-clair)}
+.apch .entete-q{display:flex;flex-shrink:0;align-items:flex-start;justify-content:space-between;gap:3cqw}
+.apch .entete-q .consigne{margin-top:.5cqh;font-size:max(.5em,14px)}
+.apch .minuteur{min-width:2em;flex-shrink:0;text-align:right;font-family:var(--police-titre);font-weight:var(--graisse-titre);font-size:2.6em;line-height:1;font-variant-numeric:tabular-nums;color:var(--couleur-vert-clair)}
+.apch .choix{display:grid;flex-shrink:0;gap:1.5cqh;grid-template-columns:1fr 1fr}
+.apch .choix li{display:flex;align-items:center;gap:1.5cqw;border-radius:var(--rayon-carte);border:2px solid #fff;padding:1.5cqh 1.5cqw}
+.apch .lettre{display:flex;flex-shrink:0;align-items:center;justify-content:center;width:1.6em;height:1.6em;border-radius:9999px;background:#fff;color:var(--couleur-bleu-violet);font-weight:700}
+.apch .choix .txt{min-width:0;font-size:.75em;line-height:1.25;overflow-wrap:anywhere}
+.apch .compte{flex-shrink:0;padding-bottom:.6cqh;font-weight:600}
+.apch .tel{width:390px;height:844px;overflow:hidden;position:relative;background:#fff;color:var(--couleur-vert-fonce);font-family:var(--police-texte);display:flex;flex-direction:column;line-height:1.5}
+.apch .t-logo{padding:16px 16px 0}
+.apch .t-logo img{display:block;height:24px;width:auto}
+.apch .t-logo.cefora img{height:28px}
+.apch .t-haut{padding:12px 16px 8px;background:#fff}
+.apch .t-main{display:flex;flex:1;flex-direction:column;justify-content:center;gap:24px;padding:32px 16px}
+.apch .t-main h1{font-size:30px;line-height:36px}
+.apch .t-num{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.apch .t-num b{font-size:18px;line-height:28px}
+.apch .t-num b span{font-weight:400;color:var(--couleur-discret)}
+.apch .t-chrono{min-width:3.5ch;border-radius:9999px;border:2px solid var(--couleur-vert);padding:0 12px;text-align:center;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.apch .t-segs{display:flex;gap:4px;margin:-2px 0 12px}
+.apch .t-segs i{height:6px;flex:1;border-radius:9999px;border:1.5px solid var(--couleur-vert);background:#fff}
+.apch .t-segs i.f{background:var(--couleur-vert)}
+.apch .t-salle{display:flex;align-items:center;gap:12px}
+.apch .t-salle span{font-size:14px;font-weight:600}
+.apch .t-jauge{flex:1;height:8px;overflow:hidden;border-radius:9999px;border:1px solid var(--couleur-vert);background:#fff}
+.apch .t-jauge div{height:100%;border-radius:9999px;background:var(--couleur-vert)}
+.apch .t-enonce{font-size:24px;line-height:1.375}
+.apch .t-choix{display:flex;flex-direction:column;gap:12px}
+.apch .t-choix button{display:flex;min-height:64px;width:100%;align-items:center;gap:16px;border-radius:var(--rayon-champ);border:2px solid var(--couleur-vert);background:#fff;padding:12px 16px;text-align:left;font-size:18px;line-height:28px;font-weight:600;color:var(--couleur-vert-fonce)}
+.apch .t-choix .l{display:flex;width:40px;height:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:9999px;background:var(--couleur-vert);color:#fff}
+.apch .p-logo img.logo-mini{display:block;height:max(1.75rem,4.4cqh);width:auto;opacity:.9}
+.apch .t-logo img.logo-mini{display:block;height:28px;width:auto}

@@ -3,6 +3,7 @@ import Photo from '../Photo'
 import ZonesEcran from './ZonesEcran'
 import ContenuAjuste from './ContenuAjuste'
 import { lettre, type EtatSession } from '../../lib/session'
+import { useTexte } from '../../lib/adresse'
 
 interface Props {
   etat: EtatSession
@@ -18,6 +19,7 @@ interface Props {
 const LARGEUR_PHOTO = ['w-[42%]', 'w-[34%]', 'w-[28%]']
 
 export default function EcranQuestion({ etat, secondes, enCours, erreur, onArreter, totalReponses = null }: Props) {
+  const t = useTexte()
   const question = etat.question!
   const qcm = question.type === 'qcm' || question.type === 'qcm_multiple'
   const image = question.image ?? null
@@ -104,13 +106,15 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
                     {' · '}
                   </>
                 ) : null}
-                {multiples ? `Réponds sur ton téléphone (jusqu'à ${question.max_reponses} réponses)` : 'Réponds sur ton téléphone'}
+                {multiples
+                  ? t(`Réponds sur ton téléphone (jusqu'à ${question.max_reponses} réponses)`, `Répondez sur votre téléphone (jusqu'à ${question.max_reponses} réponses)`)
+                  : t('Réponds sur ton téléphone', 'Répondez sur votre téléphone')}
               </p>
             </div>
             <p
               role="timer"
               aria-label="Secondes restantes"
-              className="min-w-[2em] shrink-0 text-right font-titre text-[2.6em] font-normal leading-none tabular-nums text-vertClair"
+              className="min-w-[2em] shrink-0 text-right font-titre text-[2.6em] [font-weight:var(--graisse-titre)] leading-none tabular-nums text-vertClair"
             >
               {secondes ?? ''}
             </p>

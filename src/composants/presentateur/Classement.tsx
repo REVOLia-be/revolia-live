@@ -56,7 +56,7 @@ export function TopClassement({ top }: { top: LigneClassement[] }) {
           >
             <span
               className={`flex h-[1.5em] w-[1.5em] shrink-0 items-center justify-center rounded-pilule font-titre ${
-                premiere ? 'bg-vert text-blanc' : 'bg-blanc text-bleuViolet'
+                premiere ? 'bg-vert text-surVert' : 'bg-blanc text-bleuViolet'
               }`}
             >
               {l.rang}

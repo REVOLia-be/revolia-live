@@ -5,6 +5,7 @@ import ContenuAjuste from './ContenuAjuste'
 import ZonesEcran from './ZonesEcran'
 import { personnes } from '../../lib/atelier'
 import type { EtatSession } from '../../lib/session'
+import { useTexte } from '../../lib/adresse'
 
 interface Props {
   etat: EtatSession
@@ -16,6 +17,7 @@ interface Props {
 // Écran projeté pendant un atelier : progression collective uniquement (jamais de nom, jamais de classement).
 // Pas de compte à rebours, jamais de fermeture automatique : seul le bouton (ou la télécommande, deux pressions) termine l'atelier.
 export default function EcranAtelier({ etat, enCours, erreur, onTerminer }: Props) {
+  const t = useTexte()
   const question = etat.question!
   const etapes = question.etapes ?? []
   const repartition = etat.atelier?.repartition ?? []
@@ -53,7 +55,7 @@ export default function EcranAtelier({ etat, enCours, erreur, onTerminer }: Prop
         )
       })}
       <li className="flex items-center gap-[1.5vw]">
-        <span className="flex h-[1.4em] w-[1.4em] shrink-0 items-center justify-center rounded-pilule bg-vert text-blanc">
+        <span className="flex h-[1.4em] w-[1.4em] shrink-0 items-center justify-center rounded-pilule bg-vert text-surVert">
           <Coche taille={24} className="h-[70%] w-[70%]" />
         </span>
         <div className="min-w-0 flex-1">
@@ -87,7 +89,7 @@ export default function EcranAtelier({ etat, enCours, erreur, onTerminer }: Prop
           <>
             <div className="flex shrink-0 items-start justify-between gap-[3vw]">
               <div className="min-w-0">
-                <p className="[font-size:max(0.5em,14px)] font-semibold text-vertClair">Atelier · à ton rythme</p>
+                <p className="[font-size:max(0.5em,14px)] font-semibold text-vertClair">{t('Atelier · à ton rythme', 'Atelier · à votre rythme')}</p>
                 <h1 data-texte-principal className="text-[0.95em] leading-tight [overflow-wrap:anywhere]">{question.enonce}</h1>
               </div>
               <a

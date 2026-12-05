@@ -3,6 +3,7 @@ import Photo from './Photo'
 import { Coche, Personne } from './Pictos'
 import { urlPhoto } from '../lib/photos'
 import { lettre } from '../lib/session'
+import { useTexte } from '../lib/adresse'
 
 // Photo de la question sur le téléphone : pleine largeur, hauteur raisonnable, coins arrondis.
 // Un appui l'agrandit en plein écran (bouton « Fermer » ou touche Échap pour revenir).
@@ -151,6 +152,7 @@ export function TuileResultat({
   bonne: boolean
   mienne: boolean
 }) {
+  const t = useTexte()
   return (
     <div
       className={`flex flex-col gap-1.5 rounded-champ p-1.5 ${
@@ -169,7 +171,7 @@ export function TuileResultat({
           {mienne && (
             <span className="flex items-center justify-center gap-1 whitespace-nowrap rounded-pilule border-2 border-vertFonce px-1.5 py-0.5 text-[13px] font-bold text-vertFonce">
               <Personne taille={14} />
-              Ta réponse
+              {t('Ta réponse', 'Votre réponse')}
             </span>
           )}
         </span>

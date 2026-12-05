@@ -10,6 +10,7 @@ import {
   type EtapeAtelier,
   type PromptAtelier,
 } from '../../lib/atelier'
+import { useTexte } from '../../lib/adresse'
 
 // Copie dans le presse-papiers ; repli pour les navigateurs qui refusent l'API moderne.
 async function copier(texte: string): Promise<boolean> {
@@ -38,6 +39,7 @@ const LIEN_BOUTON =
   'flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-pilule border-2 border-vert bg-blanc px-3 py-2 text-center text-base font-semibold leading-tight text-vert transition-colors hover:bg-vert hover:text-blanc'
 
 function CartePrompt({ prompt, indice, total }: { prompt: PromptAtelier; indice: number; total: number }) {
+  const t = useTexte()
   const [copie, setCopie] = useState(false)
   const [echec, setEchec] = useState(false)
   const minuteur = useRef<number>()
@@ -73,7 +75,7 @@ function CartePrompt({ prompt, indice, total }: { prompt: PromptAtelier; indice:
         {copie && <span aria-hidden>✓</span>}
       </button>
       <p role="status" className={`-mt-1 text-sm font-semibold ${echec ? '' : 'sr-only'}`}>
-        {copie ? 'Le prompt est copié.' : echec ? 'La copie n\'a pas marché : sélectionne le texte du prompt et copie-le à la main.' : ''}
+        {copie ? 'Le prompt est copié.' : echec ? t('La copie n\'a pas marché : sélectionne le texte du prompt et copie-le à la main.', 'La copie n\'a pas marché : sélectionnez le texte du prompt et copiez-le à la main.') : ''}
       </p>
       <div className="flex gap-2">
         <a href={lienChatGpt(prompt.texte)} target="_blank" rel="noopener noreferrer" className={LIEN_BOUTON}>
