@@ -7,6 +7,8 @@ export default {
     extend: {
       colors: {
         vert: 'var(--couleur-vert)',
+        // Principale d'origine de la charte (reste lisible sur fond blanc même quand --couleur-vert devient l'accent à l'écran projeté).
+        principale: 'var(--couleur-principale, var(--couleur-vert))',
         vertFonce: 'var(--couleur-vert-fonce)',
         vertClair: 'var(--couleur-vert-clair)',
         bleuViolet: 'var(--couleur-bleu-violet)',

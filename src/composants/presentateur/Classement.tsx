@@ -56,7 +56,7 @@ export function TopClassement({ top }: { top: LigneClassement[] }) {
           >
             <span
               className={`flex h-[1.5em] w-[1.5em] shrink-0 items-center justify-center rounded-pilule font-titre ${
-                premiere ? 'bg-vert text-surVert' : 'bg-blanc text-bleuViolet'
+                premiere ? 'bg-principale text-blanc' : 'bg-blanc text-bleuViolet'
               }`}
             >
               {l.rang}
@@ -64,11 +64,11 @@ export function TopClassement({ top }: { top: LigneClassement[] }) {
             <div className="min-w-0 flex-1">
               <p className={`flex items-center gap-[0.8vw] leading-tight ${premiere ? 'text-[1em] font-bold' : 'text-[0.8em] font-semibold'}`}>
                 <span className="min-w-0 truncate">{l.pseudo}</span>
-                {premiere && <Etincelle className="h-[0.8em] w-[0.8em] shrink-0 text-vert" />}
+                {premiere && <Etincelle className="h-[0.8em] w-[0.8em] shrink-0 text-principale" />}
               </p>
               <div className={`mt-[0.6vh] h-[0.35em] overflow-hidden rounded-pilule ${premiere ? 'bg-doux' : 'bg-voileTrait'}`}>
                 <div
-                  className={`h-full rounded-pilule transition-[width] duration-1000 ease-out ${premiere ? 'bg-vert' : 'bg-vertClair'}`}
+                  className={`h-full rounded-pilule transition-[width] duration-1000 ease-out ${premiere ? 'bg-principale' : 'bg-vertClair'}`}
                   style={{ width: barres ? `${(l.score / maximum) * 100}%` : '0%', transitionDelay: `${delai + 300}ms` }}
                 />
               </div>

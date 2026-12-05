@@ -28,18 +28,30 @@ interface Props {
 const ECHELLE_MINI_ABSOLUE = 0.25
 // Tolérance (px) sur les blocs de texte : l'interligne serré fait dépasser le dessin des lettres de 1 à 3 px sans rien couper.
 const TOLERANCE_TEXTE = 4
+// Certaines polices de charte (ex. Rubik) ont une boîte de glyphes plus haute que l'interligne serré (leading-none) :
+// le « débordement » grandit avec la taille du texte. La tolérance suit donc la taille de police de chaque bloc.
+// Un bloc qui en contient un autre (ex. l'en-tête qui contient le minuteur) hérite de la plus grande police de ses descendants.
+const TOLERANCE_PROPORTIONNELLE = 0.2
 
 // Vrai si le contenu dépasse sa zone, ou si un de ses blocs dépasse de sa propre boîte.
 function deborde(zone: HTMLElement, contenu: HTMLElement): boolean {
   if (contenu.scrollHeight > zone.clientHeight + 2 || contenu.scrollWidth > zone.clientWidth + 2) return true
   const blocs = contenu.querySelectorAll<HTMLElement>('*')
+  const plusGrandePolice = new Map<HTMLElement, number>()
+  for (let i = 0; i < blocs.length; i++) {
+    const taille = parseFloat(getComputedStyle(blocs[i]).fontSize) || 0
+    for (let e: HTMLElement | null = blocs[i]; e && e !== contenu; e = e.parentElement) {
+      if ((plusGrandePolice.get(e) ?? 0) < taille) plusGrandePolice.set(e, taille)
+    }
+  }
   for (let i = 0; i < blocs.length; i++) {
     const b = blocs[i]
     if (b.classList.contains('sr-only')) continue
     // Zone qui se débrouille seule pour tenir dans sa place (ex. mur de cartes) : elle ne fait jamais réduire le reste.
     if (b.hasAttribute('data-ignorer-debordement')) continue // texte réservé aux lecteurs d'écran : boîte de 1 px, sans effet visible
-    if (b.clientHeight > 0 && b.scrollHeight > b.clientHeight + TOLERANCE_TEXTE) return true
-    if (b.clientWidth > 0 && b.scrollWidth > b.clientWidth + TOLERANCE_TEXTE) return true
+    const tolerance = Math.max(TOLERANCE_TEXTE, TOLERANCE_PROPORTIONNELLE * (plusGrandePolice.get(b) ?? 0))
+    if (b.clientHeight > 0 && b.scrollHeight > b.clientHeight + tolerance) return true
+    if (b.clientWidth > 0 && b.scrollWidth > b.clientWidth + tolerance) return true
   }
   return false
 }
