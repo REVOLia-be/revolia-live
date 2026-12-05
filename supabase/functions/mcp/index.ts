@@ -140,6 +140,8 @@ function refuser(...lignes: string[]): never {
 // deno-lint-ignore no-explicit-any
 function echec(e: any, action: string): never {
   console.error('Erreur base de données', action, e?.code ?? '')
+  // Refus du contrôle de charte (trigger) : le message est déjà clair, on le relaie tel quel.
+  if (typeof e?.message === 'string' && e.message.includes('charte graphique')) throw new ErreurMetier(`${e.message} Utilise lister_chartes pour voir celles qui te sont attribuées.`)
   if (e?.code === '42501') throw new ErreurMetier(`Action refusée : ton compte n'a pas le droit de ${action}.`)
   if (e?.code === '23514' || e?.code === '23502') {
     throw new ErreurMetier(`La base a refusé ces données lors de l'action « ${action} » : une règle de contenu n'est pas respectée. Vérifie les longueurs, les indices et les types.`)
@@ -187,6 +189,43 @@ async function chargerQuestions(ctx: Contexte, quizId: string): Promise<Ligne[]>
   const { data, error } = await ctx.sb.from('questions').select('*').eq('quiz_id', quizId).order('ordre')
   if (error) echec(error, 'lire les questions')
   return data ?? []
+}
+
+// ---------------------------------------------------------------------------
+// Chartes graphiques (lecture et choix seulement : le connecteur ne crée ni ne modifie jamais une charte)
+// ---------------------------------------------------------------------------
+const NOM_CHARTE_DEFAUT = 'REVOLia'
+interface CharteDispo {
+  id: string
+  nom: string
+  adresse: string
+  couleurs: unknown
+}
+
+// Chartes attribuées au formateur (admin : toutes), via la RPC mes_chartes (jeton de l'utilisateur).
+async function chartesDisponibles(ctx: Contexte): Promise<CharteDispo[]> {
+  const { data, error } = await ctx.sb.rpc('mes_chartes')
+  if (error) echec(error, 'lire tes chartes graphiques')
+  return (Array.isArray(data) ? data : []).map((c: Ligne) => ({ id: c.id, nom: c.nom, adresse: c.adresse, couleurs: c.couleurs }))
+}
+
+const listeChartes = (chartes: CharteDispo[]) => [NOM_CHARTE_DEFAUT, ...chartes.map((c) => c.nom)].map((n) => `« ${n} »`).join(', ')
+
+// Résout le paramètre `charte` (nom exact insensible à la casse, ou id) en id de charte (null = REVOLia, le défaut).
+async function resoudreCharte(ctx: Contexte, ref: string): Promise<string | null> {
+  const demande = String(ref ?? '').trim()
+  if (!demande || demande.toLowerCase() === NOM_CHARTE_DEFAUT.toLowerCase()) return null
+  const chartes = await chartesDisponibles(ctx)
+  const trouvee = chartes.find((c) => c.id.toLowerCase() === demande.toLowerCase()) ?? chartes.find((c) => c.nom.trim().toLowerCase() === demande.toLowerCase())
+  if (!trouvee) refuser(`Charte graphique « ${demande} » introuvable ou non attribuée à ton compte. Chartes disponibles : ${listeChartes(chartes)}. Rien n'a été enregistré.`)
+  return trouvee.id
+}
+
+// Nom de la charte d'un quiz à partir de la jointure (la RLS ne montre que les chartes attribuées).
+function nomCharte(charteId: string | null | undefined, jointure: { nom?: string } | { nom?: string }[] | null | undefined): string {
+  if (!charteId) return NOM_CHARTE_DEFAUT
+  const j = Array.isArray(jointure) ? jointure[0] : jointure
+  return j?.nom ?? 'autre charte'
 }
 
 // Les modifications de questions ne déclenchent pas le trigger du quiz : on met la date à jour nous-mêmes.
@@ -383,6 +422,11 @@ const sourceSchema = z
   })
   .describe(`La photo : EXACTEMENT un de { url: "https://…" } ou { base64: "…", type_mime: "image/jpeg" | "image/png" | "image/webp" }. JPEG, PNG ou WebP uniquement (vérifié sur le contenu). Elle est réduite automatiquement. ${RAPPEL_DROITS}`)
 
+const charteSchema = z
+  .string()
+  .optional()
+  .describe(`Facultatif : charte graphique du quiz (écran projeté et téléphones). Nom exact (insensible à la casse) ou id d'une charte renvoyée par lister_chartes ; « ${NOM_CHARTE_DEFAUT} » = charte par défaut. Ne la renseigne que si le formateur le demande ; absent = inchangée (défaut ${NOM_CHARTE_DEFAUT} à la création).`)
+
 const idQuiz = z.string().describe("Identifiant du quiz (uuid, fourni par lister_mes_quiz ou creer_quiz).")
 
 // ---------------------------------------------------------------------------
@@ -398,9 +442,10 @@ const INSTRUCTIONS =
   "Une source = EXACTEMENT une adresse https:// ({ url }) ou un contenu base64 ({ base64, type_mime }) ; JPEG, PNG ou WebP ; 5 Mo maximum par adresse, 1,5 Mo en base64 ; les photos sont réduites automatiquement (1280 px et 250 Ko pour une question, 640 px et 80 Ko pour une proposition) et celles qui restent trop lourdes sont refusées. " +
   "N'utilise que des images libres de droits ou fournies par le formateur, et aucune personne reconnaissable sans son accord ; en cas de doute, demande au formateur de fournir la photo. " +
   "Crée d'abord le quiz et ses questions, puis ajoute les photos question par question (lire_quiz indique les photos présentes et leur adresse publique). " +
+  "Chartes graphiques : lister_chartes donne celles du formateur ; ne choisis une charte (paramètre « charte » de creer_quiz / modifier_quiz) que si le formateur le demande, sinon laisse la charte REVOLia par défaut. Tu ne peux pas créer de charte. " +
   "Tu ne peux pas supprimer un quiz ni lancer une session en direct ; le formateur le fait dans l'application.";
 
-const VERSION_SERVEUR = '1.3.1'
+const VERSION_SERVEUR = '1.4.0'
 const SECURITE_OUTILS = [{ type: 'oauth2', scopes: ['openid', 'email', 'profile'] }]
 
 // Liens publics d'un quiz : participation (code permanent) et page de lancement.
@@ -458,25 +503,50 @@ function construireServeur(ctx: Contexte): McpServer {
     },
   )
 
+  // 0b. lister_chartes (lecture seule)
+  serveur.registerTool(
+    'lister_chartes',
+    {
+      title: 'Lister mes chartes graphiques',
+      description: "Use this when the formateur wants to choose or change the look (colors, tu/vous) of a quiz on the projected screen and phones. Liste les chartes graphiques attribuées au formateur connecté : id, nom, adresse ('tu' ou 'vous') et couleurs (principale, foncee, accent, fond). La charte REVOLia (défaut, id null) est toujours en tête. Le connecteur ne peut pas créer de charte. Aucune donnée n'est modifiée.",
+      inputSchema: {},
+      annotations: lecture,
+    },
+    outil(ctx, async () => {
+      const chartes = await chartesDisponibles(ctx)
+      return {
+        nb_chartes: chartes.length + 1,
+        chartes: [
+          { id: null, nom: NOM_CHARTE_DEFAUT, adresse: 'tu', couleurs: { principale: '#00824d', foncee: '#004d3d', accent: '#80bf9e', fond: '#030159' }, defaut: true },
+          ...chartes.map((c) => ({ id: c.id, nom: c.nom, adresse: c.adresse, couleurs: c.couleurs })),
+        ],
+        usage: "Passe le nom (ou l'id) dans le paramètre « charte » de creer_quiz ou modifier_quiz, seulement si le formateur le demande.",
+      }
+    }),
+  )
+
   // 1. lister_mes_quiz
   serveur.registerTool(
     'lister_mes_quiz',
     {
       title: 'Lister mes quiz',
-      description: "Use this to find the formateur's quizzes. Liste les quiz du formateur connecté (les siens uniquement), avec recherche facultative par titre : id, titre, description, nombre de questions, types de questions, mode compétition, code et lien de participation, date de dernière modification et lien d'édition. Commence par là pour retrouver l'id d'un quiz.",
+      description: "Use this to find the formateur's quizzes. Liste les quiz du formateur connecté (les siens uniquement), avec recherche facultative par titre : id, titre, description, nombre de questions, types de questions, mode compétition, charte graphique, code et lien de participation, date de dernière modification et lien d'édition. Commence par là pour retrouver l'id d'un quiz.",
       inputSchema: {
         recherche: z.string().optional().describe('Facultatif : mot ou partie du titre à rechercher (insensible à la casse).'),
       },
       annotations: lecture,
     },
     outil(ctx, async (a: { recherche?: string }) => {
-      let requete = ctx.sb
-        .from('quiz')
-        .select('id, titre, description, code, mode_competition, cree_le, modifie_le, questions(type)')
-        .eq('formateur_id', ctx.uid)
       const motif = (a?.recherche ?? '').trim().slice(0, 100).replace(/[%_\\,()]/g, ' ')
-      if (motif) requete = requete.ilike('titre', `%${motif}%`)
-      const { data, error } = await requete.order('modifie_le', { ascending: false }).limit(200)
+      // Jointure sur chartes (la RLS ne montre que les chartes attribuées) ; si elle échoue, on relit sans jointure.
+      const lire = async (colonnes: string) => {
+        let requete = ctx.sb.from('quiz').select(colonnes).eq('formateur_id', ctx.uid)
+        if (motif) requete = requete.ilike('titre', `%${motif}%`)
+        return await requete.order('modifie_le', { ascending: false }).limit(200)
+      }
+      const base = 'id, titre, description, code, mode_competition, cree_le, modifie_le, charte_id, questions(type)'
+      let { data, error } = await lire(`${base}, chartes(nom)`)
+      if (error) ({ data, error } = await lire(base))
       if (error) echec(error, 'lister tes quiz')
       const quiz = (data ?? []).map((q: Ligne) => ({
         id: q.id,
@@ -485,6 +555,7 @@ function construireServeur(ctx: Contexte): McpServer {
         nb_questions: q.questions.length,
         types: [...new Set(q.questions.map((x: Ligne) => x.type))],
         mode_competition: !!q.mode_competition,
+        charte: nomCharte(q.charte_id, q.chartes),
         modifie_le: q.modifie_le,
         lien: lienQuiz(q.id),
         code_participation: q.code ?? null,
@@ -499,13 +570,16 @@ function construireServeur(ctx: Contexte): McpServer {
     'lire_quiz',
     {
       title: 'Lire un quiz',
-      description: "Renvoie un quiz complet : titre, description, célébrations et toutes les questions dans l'ordre (numéro, type, énoncé, propositions, bonnes réponses en indices base 0, durée, explication, et adresses publiques des photos : photo_question, photos_propositions). Le numéro d'une question (à partir de 1) sert aux outils de modification.",
+      description: "Renvoie un quiz complet : titre, description, charte graphique (nom), célébrations et toutes les questions dans l'ordre (numéro, type, énoncé, propositions, bonnes réponses en indices base 0, durée, explication, et adresses publiques des photos : photo_question, photos_propositions). Le numéro d'une question (à partir de 1) sert aux outils de modification.",
       inputSchema: { quiz_id: idQuiz },
       annotations: lecture,
     },
     outil(ctx, async ({ quiz_id }: { quiz_id: string }) => {
       const quiz = await chargerQuiz(ctx, quiz_id)
       const questions = await chargerQuestions(ctx, quiz_id)
+      // Nom de la charte : jointure (RLS) ; si la lecture échoue, REVOLia si charte_id null, sinon « autre charte ».
+      const { data: jc, error: errC } = await ctx.sb.from('quiz').select('chartes(nom)').eq('id', quiz_id).maybeSingle()
+      const charte = nomCharte(quiz.charte_id, errC ? null : (jc as Ligne | null)?.chartes)
       return {
         id: quiz.id,
         titre: quiz.titre,
@@ -514,6 +588,7 @@ function construireServeur(ctx: Contexte): McpServer {
         modifie_le: quiz.modifie_le,
         lien: lienQuiz(quiz.id),
         mode_competition: !!quiz.mode_competition,
+        charte,
         ...liensQuiz(quiz.id, quiz.code ?? null),
         nb_questions: questions.length,
         questions: questions.map((q, i) => presenterQuestion(q, i + 1)),
@@ -526,17 +601,18 @@ function construireServeur(ctx: Contexte): McpServer {
     'creer_quiz',
     {
       title: 'Créer un quiz',
-      description: `Crée un quiz complet avec ses questions en une seule fois. Tout est vérifié avant l'écriture : en cas de problème rien n'est créé et la liste des corrections à faire est renvoyée. Au plus ${LIMITES.questionsParQuiz} questions. Pas de photos à la création : ajoute-les ensuite avec ajouter_photo_question / definir_photos_propositions. Renvoie l'id, le lien d'édition et un résumé.`,
+      description: `Crée un quiz complet avec ses questions en une seule fois. Tout est vérifié avant l'écriture : en cas de problème rien n'est créé et la liste des corrections à faire est renvoyée. Au plus ${LIMITES.questionsParQuiz} questions. Charte graphique facultative (paramètre charte, voir lister_chartes). Pas de photos à la création : ajoute-les ensuite avec ajouter_photo_question / definir_photos_propositions. Renvoie l'id, le lien d'édition et un résumé.`,
       inputSchema: {
         titre: z.string().describe(`Titre du quiz, ${LIMITES.titre} caractères maximum.`),
         description: z.string().optional().describe(`Description facultative, ${LIMITES.description} caractères maximum.`),
         questions: z.array(questionSchema).describe('Questions dans l\'ordre où elles seront posées (au moins une).'),
         celebrations: celebrationsSchema.optional(),
         mode_competition: modeCompetitionSchema,
+        charte: charteSchema,
       },
       annotations: ecriture,
     },
-    outil(ctx, async (a: { titre: string; description?: string; questions: unknown[]; celebrations?: unknown[]; mode_competition?: boolean }) => {
+    outil(ctx, async (a: { titre: string; description?: string; questions: unknown[]; celebrations?: unknown[]; mode_competition?: boolean; charte?: string }) => {
       const erreurs: string[] = []
       const t = validerTitre(a.titre)
       erreurs.push(...t.erreurs)
@@ -548,10 +624,11 @@ function construireServeur(ctx: Contexte): McpServer {
       const c = validerCelebrations(a.celebrations, Array.isArray(a.questions) ? a.questions.length : undefined)
       erreurs.push(...c.erreurs)
       if (erreurs.length > 0) rapport(erreurs)
+      const charteId = a.charte !== undefined ? await resoudreCharte(ctx, a.charte) : null
 
       const { data: quiz, error } = await ctx.sb
         .from('quiz')
-        .insert({ formateur_id: ctx.uid, titre: t.valeur, description: d.valeur, celebrations: c.valeur, mode_competition: a.mode_competition === true })
+        .insert({ formateur_id: ctx.uid, titre: t.valeur, description: d.valeur, celebrations: c.valeur, mode_competition: a.mode_competition === true, charte_id: charteId })
         .select('id, code')
         .single()
       if (error || !quiz) echec(error, 'créer le quiz')
@@ -568,6 +645,7 @@ function construireServeur(ctx: Contexte): McpServer {
         id: quiz.id,
         ...liensQuiz(quiz.id, quiz.code ?? null),
         mode_competition: a.mode_competition === true,
+        charte: charteId ? String(a.charte).trim() : NOM_CHARTE_DEFAUT,
         resume: {
           titre: t.valeur,
           nb_questions: lignes.length,
@@ -727,17 +805,18 @@ function construireServeur(ctx: Contexte): McpServer {
     'modifier_quiz',
     {
       title: 'Modifier le quiz',
-      description: "Modifie le titre, la description, les célébrations ou le mode compétition d'un quiz (seuls les champs fournis changent). Description : null ou vide pour l'effacer. Célébrations : la liste fournie REMPLACE l'ancienne ([] pour tout retirer).",
+      description: "Modifie le titre, la description, les célébrations, le mode compétition ou la charte graphique d'un quiz (seuls les champs fournis changent). Description : null ou vide pour l'effacer. Célébrations : la liste fournie REMPLACE l'ancienne ([] pour tout retirer).",
       inputSchema: {
         quiz_id: idQuiz,
         titre: z.string().optional().describe(`Nouveau titre, ${LIMITES.titre} caractères maximum.`),
         description: z.string().nullable().optional().describe(`Nouvelle description (${LIMITES.description} caractères maximum), ou null pour l'effacer.`),
         celebrations: celebrationsSchema.optional(),
         mode_competition: modeCompetitionSchema,
+        charte: charteSchema,
       },
       annotations: { ...ecriture, idempotentHint: true },
     },
-    outil(ctx, async (a: { quiz_id: string; titre?: string; description?: string | null; celebrations?: unknown[]; mode_competition?: boolean }) => {
+    outil(ctx, async (a: { quiz_id: string; titre?: string; description?: string | null; celebrations?: unknown[]; mode_competition?: boolean; charte?: string }) => {
       await chargerQuiz(ctx, a.quiz_id)
       const maj: Ligne = {}
       const erreurs: string[] = []
@@ -761,7 +840,8 @@ function construireServeur(ctx: Contexte): McpServer {
       }
       if (typeof a.mode_competition === 'boolean') maj.mode_competition = a.mode_competition
       if (erreurs.length > 0) rapport(erreurs)
-      if (Object.keys(maj).length === 0) refuser('Aucun champ à modifier : fournis titre, description, celebrations ou mode_competition.')
+      if (a.charte !== undefined) maj.charte_id = await resoudreCharte(ctx, a.charte)
+      if (Object.keys(maj).length === 0) refuser('Aucun champ à modifier : fournis titre, description, celebrations, mode_competition ou charte.')
       const { error } = await ctx.sb.from('quiz').update(maj).eq('id', a.quiz_id).eq('formateur_id', ctx.uid)
       if (error) echec(error, 'modifier le quiz')
       return { resultat: 'Quiz modifié.', champs_modifies: Object.keys(maj), ...(avertissement ? { avertissement } : {}), lien_edition: lienQuiz(a.quiz_id) }
