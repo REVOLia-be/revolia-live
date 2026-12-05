@@ -11,6 +11,7 @@ export default {
         vertClair: 'var(--couleur-vert-clair)',
         bleuViolet: 'var(--couleur-bleu-violet)',
         blanc: 'var(--couleur-blanc)',
+        surVert: 'var(--couleur-sur-vert)',
         discret: 'var(--couleur-discret)',
         inactif: 'var(--couleur-inactif)',
         doux: 'var(--couleur-doux)',
