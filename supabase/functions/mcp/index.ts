@@ -400,7 +400,7 @@ const INSTRUCTIONS =
   "Crée d'abord le quiz et ses questions, puis ajoute les photos question par question (lire_quiz indique les photos présentes et leur adresse publique). " +
   "Tu ne peux pas supprimer un quiz ni lancer une session en direct ; le formateur le fait dans l'application.";
 
-const VERSION_SERVEUR = '1.3.0'
+const VERSION_SERVEUR = '1.3.1'
 const SECURITE_OUTILS = [{ type: 'oauth2', scopes: ['openid', 'email', 'profile'] }]
 
 // Liens publics d'un quiz : participation (code permanent) et page de lancement.
@@ -417,7 +417,17 @@ function liensQuiz(id: string, code: string | null) {
 }
 
 function construireServeur(ctx: Contexte): McpServer {
-  const serveur = new McpServer({ name: 'revolia-live', version: VERSION_SERVEUR }, { instructions: INSTRUCTIONS })
+  // Liste d'outils identique pour tous (les droits sont vérifiés dans chaque outil) : cache public 5 min,
+  // sinon le protocole 2026-07-28 la déclare périmée immédiatement et ChatGPT la relit en boucle.
+  // Serveur sans état : pas de notification de changement de liste.
+  const serveur = new McpServer({ name: 'revolia-live', version: VERSION_SERVEUR }, {
+    instructions: INSTRUCTIONS,
+    capabilities: { tools: { listChanged: false } },
+    cacheHints: {
+      'tools/list': { ttlMs: 300_000, cacheScope: 'public' },
+      'server/discover': { ttlMs: 3_600_000, cacheScope: 'public' },
+    },
+  })
   // ChatGPT (Apps SDK) : chaque outil déclare qu'il exige OAuth (securitySchemes, en miroir dans _meta).
   // deno-lint-ignore no-explicit-any
   const enregistrer = serveur.registerTool.bind(serveur) as any
