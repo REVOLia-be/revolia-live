@@ -181,6 +181,8 @@ export interface QuizEdition {
   celebrations: CelebrationEdition[]
   /** Mode compétition : points + classement (éteint par défaut, quiz 100 % coopératif). */
   modeCompetition: boolean
+  /** Charte graphique (quiz.charte_id) : null = REVOLia. */
+  charteId: string | null
   questions: QuestionEdition[]
 }
 

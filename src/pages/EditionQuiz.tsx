@@ -6,6 +6,7 @@ import LogoMarque from '../composants/LogoMarque'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import EditeurQuestion from '../composants/edition/EditeurQuestion'
 import EditeurAtelier from '../composants/edition/EditeurAtelier'
+import ChoixCharte from '../composants/edition/ChoixCharte'
 import PanneauCode from '../composants/edition/PanneauCode'
 import PanneauCelebrations from '../composants/edition/PanneauCelebrations'
 import PanneauLancement from '../composants/edition/PanneauLancement'
@@ -103,7 +104,7 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
     setChargement('en_cours')
     const { data: q, error } = await supabase
       .from('quiz')
-      .select('id, titre, description, code, celebrations, formateur_id, mode_competition')
+      .select('id, titre, description, code, celebrations, formateur_id, mode_competition, charte_id')
       .eq('id', quizId)
       .maybeSingle()
     if (error) {
@@ -155,6 +156,7 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
       code: (q.code as string | null) ?? '',
       celebrations: celebrationsDepuisBase(q.celebrations),
       modeCompetition: Boolean(q.mode_competition),
+      charteId: (q.charte_id as string | null) ?? null,
       questions: lignesQ.map((l) => depuisLigne(l, (parAtelier.get(l.id) ?? []).map(etapeDepuisLigne))),
     }
     idsEtapesEnBase.current = new Set([...parAtelier.values()].flat().map((e) => e.id))
@@ -265,6 +267,7 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
           ...(aEnregistrer.code ? { code: aEnregistrer.code } : {}),
           celebrations: celebrationsVersBase(aEnregistrer.celebrations),
           mode_competition: aEnregistrer.modeCompetition,
+          charte_id: aEnregistrer.charteId,
           modifie_le: new Date().toISOString(),
         })
         .eq('id', quizId)
@@ -422,6 +425,8 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
           </p>
         </div>
       </Carte>
+
+      <ChoixCharte charteId={courant.charteId} onChange={(charteId) => changer({ charteId })} />
 
       <PanneauCode
         codeEnBase={codeEnBase}

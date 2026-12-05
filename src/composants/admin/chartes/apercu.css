@@ -62,3 +62,6 @@
 .apch .t-choix .l{display:flex;width:40px;height:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:9999px;background:var(--couleur-vert);color:#fff}
 .apch .p-logo img.logo-mini{display:block;height:max(1.75rem,4.4cqh);width:auto;opacity:.9}
 .apch .t-logo img.logo-mini{display:block;height:28px;width:auto}
+.apch .cadre-projete{container-type:size;width:100vw;height:100vh;overflow:hidden}
+.apch .cadre-projete.mini{width:1920px;height:1080px}
+.apch .legende{margin-top:8px;font-size:14px;line-height:20px;font-weight:600}

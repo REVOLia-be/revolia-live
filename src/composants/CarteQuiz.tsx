@@ -16,6 +16,8 @@ export interface DonneesCarteQuiz {
   modifie_le: string | null
   code?: string | null // code permanent du quiz
   mode_competition?: boolean
+  charte_id?: string | null // charte graphique (null = REVOLia)
+  charte_nom?: string | null // nom de la charte si ≠ REVOLia
 }
 
 interface QuestionResumee {
@@ -127,6 +129,9 @@ export default function CarteQuiz({
           </span>
           {quiz.mode_competition && (
             <span className="rounded-pilule bg-vertFonce px-2.5 py-0.5 text-xs font-semibold text-blanc">Compétition</span>
+          )}
+          {quiz.charte_nom && (
+            <span className="rounded-pilule border border-vert px-2.5 py-0.5 text-xs font-semibold text-vert">Charte : {quiz.charte_nom}</span>
           )}
           {quiz.types.map((t) => (
             <span key={t} className="rounded-pilule border border-vertFonce px-2.5 py-0.5 text-xs font-semibold text-vertFonce">

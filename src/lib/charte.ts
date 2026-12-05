@@ -435,18 +435,7 @@ export async function televerserFichierCharte(charteId: string, fichier: File): 
   return chemin
 }
 
-/** Supprime des fichiers (au mieux : un fichier orphelin n'est pas grave). */
-export async function supprimerFichiersCharte(chemins: string[]): Promise<void> {
-  const utiles = chemins.filter((c) => c && !c.startsWith('blob:'))
-  if (utiles.length === 0) return
-  await supabase.storage.from(BUCKET).remove(utiles)
-}
-
-/** Supprime tout le dossier d'une charte (après sa suppression). */
-export async function supprimerDossierCharte(charteId: string): Promise<void> {
-  const { data } = await supabase.storage.from(BUCKET).list(charteId, { limit: 100 })
-  if (data && data.length > 0) await supabase.storage.from(BUCKET).remove(data.map((f) => `${charteId}/${f.name}`))
-}
+// Aucun fichier du bucket n'est jamais supprimé : les sessions déjà lancées (charte figée) pointent vers eux.
 
 /** Chemins de stockage utilisés par une charte (logos + fichiers de polices). */
 export function cheminsUtilises(c: Pick<CharteAdmin, 'logo_clair' | 'logo_fonce' | 'police_titres' | 'police_texte'>): string[] {

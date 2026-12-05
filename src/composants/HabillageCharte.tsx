@@ -10,7 +10,7 @@
 // les éléments de mise en valeur (--couleur-vert) passent en couleur d'accent, avec le fond comme couleur de texte posé dessus.
 import { createContext, useContext, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { FournisseurAdresse } from '../lib/adresse'
-import { cssPolice, doitAdapterProjete, estHex, pileCss, type ChartesSession } from '../lib/charte'
+import { cssPolice, doitAdapterProjete, estHex, pileCss, type ChartesSession, type PoliceCharte } from '../lib/charte'
 
 export type ZoneCharte = 'projete' | 'telephone' | 'neutre'
 
@@ -30,20 +30,24 @@ export function useCharteCourante(): ContexteCharte {
 
 const declarees = new Set<string>()
 
+/** Déclare les @font-face d'une police (aperçus, échantillons de la console). Sans effet si déjà faite. */
+export function declarerPolice(police: PoliceCharte) {
+  const css = cssPolice(police)
+  if (!css || declarees.has(css)) return
+  declarees.add(css)
+  const style = document.createElement('style')
+  style.setAttribute('data-charte-polices', '')
+  style.textContent = css
+  document.head.appendChild(style)
+}
+
 function useInjecterPolices(charte: ChartesSession | null) {
-  const css = useMemo(() => {
-    if (!charte) return ''
-    return [cssPolice(charte.police_titres), cssPolice(charte.police_texte)].filter(Boolean).join('\n')
-  }, [charte])
   useEffect(() => {
-    if (!css || declarees.has(css)) return
-    declarees.add(css)
-    const style = document.createElement('style')
-    style.setAttribute('data-charte-polices', '')
-    style.textContent = css
-    document.head.appendChild(style)
-    // On laisse la balise en place : une même police sert à tous les écrans de la page.
-  }, [css])
+    if (!charte) return
+    declarerPolice(charte.police_titres)
+    declarerPolice(charte.police_texte)
+    // On laisse les balises en place : une même police sert à tous les écrans de la page.
+  }, [charte])
 }
 
 /** Variables CSS d'une charte (exporté pour les rares cas où il faut les poser à la main). */

@@ -9,6 +9,7 @@ import SelecteurVue, { usePreferenceVue } from '../composants/SelecteurVue'
 import PanneauLancement from '../composants/edition/PanneauLancement'
 import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
+import { useNomsChartes } from '../lib/useNomsChartes'
 import { dupliquerQuiz } from '../lib/quiz'
 import { supabase } from '../lib/supabase'
 
@@ -97,11 +98,12 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
   const [vue, setVue] = usePreferenceVue('revolia-live:vue-quiz:mes-quiz', 'cartes')
   const [occupe, setOccupe] = useState<string | null>(null)
   const navigate = useNavigate()
+  const nomsChartes = useNomsChartes()
 
   const charger = useCallback(async () => {
     const { data, error } = await supabase
       .from('quiz')
-      .select('id, titre, description, code, mode_competition, modifie_le, cree_le, questions(type, image_question, ordre)')
+      .select('id, titre, description, code, mode_competition, charte_id, modifie_le, cree_le, questions(type, image_question, ordre)')
       .eq('formateur_id', formateurId) // un admin voit tous les quiz : ici, seulement les siens
       .order('cree_le', { ascending: false })
     if (error) {
@@ -117,6 +119,7 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
           description: string | null
           code?: string | null
           mode_competition?: boolean | null
+          charte_id?: string | null
           modifie_le: string | null
           cree_le: string
           questions: { type: string; image_question: string | null; ordre: number }[]
@@ -126,6 +129,7 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
           description: q.description,
           code: q.code ?? null,
           mode_competition: Boolean(q.mode_competition),
+          charte_id: q.charte_id ?? null,
           modifie_le: q.modifie_le ?? q.cree_le,
           ...resumerQuestions(q.questions),
         }),
@@ -136,6 +140,8 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
   useEffect(() => {
     void charger()
   }, [charger])
+
+  const avecCharte = (q: LigneQuiz): LigneQuiz => ({ ...q, charte_nom: q.charte_id ? (nomsChartes.get(q.charte_id) ?? null) : null })
 
   async function dupliquerCarte(q: LigneQuiz) {
     setOccupe(q.id)
@@ -243,13 +249,13 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
           <p className="text-lg">Tu n'as pas encore de quiz. Crée un nouveau quiz, ou le quiz de démonstration pour essayer.</p>
         </Carte>
       )}
-      {quiz && quiz.length > 0 && vue === 'liste' && quiz.map((q) => <LigneListeQuiz key={q.id} quiz={q} formateurId={formateurId} onChange={charger} onErreur={setErreur} />)}
+      {quiz && quiz.length > 0 && vue === 'liste' && quiz.map((q) => <LigneListeQuiz key={q.id} quiz={avecCharte(q)} formateurId={formateurId} onChange={charger} onErreur={setErreur} />)}
       {quiz && quiz.length > 0 && vue === 'cartes' && (
         <GrilleQuiz>
           {quiz.map((q) => (
             <CarteQuiz
               key={q.id}
-              quiz={q}
+              quiz={avecCharte(q)}
               lancement
               occupe={occupe === q.id}
               menu={[
@@ -324,6 +330,7 @@ function LigneListeQuiz({
               {' · '}Code <span data-testid="code-liste" className="font-bold tracking-widest">{quiz.code}</span>
             </>
           )}
+          {quiz.charte_nom && <> · Charte {quiz.charte_nom}</>}
         </p>
         {quiz.description && <p className="mt-1 text-base">{quiz.description}</p>}
       </div>

@@ -8,8 +8,11 @@
     @apply bg-blanc font-texte text-vertFonce antialiased;
   }
   /* Les titres suivent la graisse de la charte (--graisse-titre, 400 par défaut : iBrand n'a qu'une graisse). */
-  h1, h2, h3, .font-titre {
-    @apply font-titre;
+  h1, h2, h3 {
+    font-family: var(--police-titre);
+    font-weight: var(--graisse-titre);
+  }
+  .font-titre {
     font-weight: var(--graisse-titre);
   }
   /* Un seul style de focus pour toute l'appli : anneau vert foncé de 3 px (blanc sur l'écran projeté). */

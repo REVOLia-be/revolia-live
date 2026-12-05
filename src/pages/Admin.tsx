@@ -4,6 +4,7 @@ import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import CarteQuiz, { GrilleQuiz, resumerQuestions, type DonneesCarteQuiz } from '../composants/CarteQuiz'
 import Interrupteur from '../composants/admin/Interrupteur'
+import OngletChartes from '../composants/admin/chartes/OngletChartes'
 import OngletRapport from '../composants/admin/OngletRapport'
 import PanneauRapportQuiz from '../composants/admin/PanneauRapportQuiz'
 import LogoMarque from '../composants/LogoMarque'
@@ -13,6 +14,7 @@ import { appelerRpc } from '../lib/api'
 import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
 import { autoriserRapportFormateur } from '../lib/rapport'
+import { useNomsChartes } from '../lib/useNomsChartes'
 import { dupliquerQuiz } from '../lib/quiz'
 import { supabase } from '../lib/supabase'
 import { VueUtilisation, type LigneJournal } from './Utilisation'
@@ -35,13 +37,14 @@ interface LigneQuizAdmin extends DonneesCarteQuiz {
   cree_le: string
 }
 
-type Onglet = 'quiz' | 'formateurs' | 'rapport' | 'utilisation'
+type Onglet = 'quiz' | 'formateurs' | 'rapport' | 'utilisation' | 'chartes'
 
 const ONGLETS: { cle: Onglet; libelle: string }[] = [
   { cle: 'quiz', libelle: 'Tous les quiz' },
   { cle: 'formateurs', libelle: 'Formateurs' },
   { cle: 'rapport', libelle: 'Rapport & suivi' },
   { cle: 'utilisation', libelle: 'Utilisation globale' },
+  { cle: 'chartes', libelle: 'Chartes' },
 ]
 
 function dateCourte(iso: string | null): string {
@@ -158,6 +161,7 @@ function Administration({ moi }: { moi: string }) {
       )}
       {onglet === 'rapport' && <OngletRapport />}
       {onglet === 'utilisation' && <OngletUtilisation auteurs={auteurs} />}
+      {onglet === 'chartes' && <OngletChartes />}
     </main>
   )
 }
@@ -174,6 +178,8 @@ function OngletQuiz({
   onChangeQuiz: () => Promise<void>
 }) {
   const navigate = useNavigate()
+  const nomsChartes = useNomsChartes()
+  const nomCharte = (q: LigneQuizAdmin) => (q.charte_id ? (nomsChartes.get(q.charte_id) ?? null) : null)
   const [quiz, setQuiz] = useState<LigneQuizAdmin[] | null>(null)
   const [recherche, setRecherche] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
@@ -186,7 +192,7 @@ function OngletQuiz({
   const charger = useCallback(async () => {
     const { data, error } = await supabase
       .from('quiz')
-      .select('id, titre, description, code, mode_competition, formateur_id, modifie_le, cree_le, questions(type, image_question, ordre)')
+      .select('id, titre, description, code, mode_competition, charte_id, formateur_id, modifie_le, cree_le, questions(type, image_question, ordre)')
       .order('modifie_le', { ascending: false, nullsFirst: false })
     if (error) {
       setErreur(messageErreur(error))
@@ -200,6 +206,7 @@ function OngletQuiz({
           description: string | null
           code?: string | null
           mode_competition?: boolean | null
+          charte_id?: string | null
           formateur_id: string
           modifie_le: string | null
           cree_le: string
@@ -210,6 +217,7 @@ function OngletQuiz({
           description: q.description,
           code: q.code ?? null,
           mode_competition: Boolean(q.mode_competition),
+          charte_id: q.charte_id ?? null,
           formateur_id: q.formateur_id,
           modifie_le: q.modifie_le,
           cree_le: q.cree_le,
@@ -306,7 +314,7 @@ function OngletQuiz({
           {visibles.map((q) => (
             <CarteQuiz
               key={q.id}
-              quiz={{ ...q, modifie_le: q.modifie_le ?? q.cree_le }}
+              quiz={{ ...q, modifie_le: q.modifie_le ?? q.cree_le, charte_nom: nomCharte(q) }}
               auteur={`${nomAuteur(q)}${q.formateur_id === moi ? ' (toi)' : ''}`}
               action={{ libelle: 'Modifier', onChoisir: () => navigate(`/formateur/quiz/${q.id}`) }}
               menu={[
@@ -335,6 +343,7 @@ function OngletQuiz({
                   {' · '}Code <span data-testid="code-liste" className="font-bold tracking-widest">{q.code}</span>
                 </>
               )}
+              {nomCharte(q) && <> · Charte {nomCharte(q)}</>}
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
