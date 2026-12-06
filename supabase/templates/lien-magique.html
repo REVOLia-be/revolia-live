@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Ton lien de connexion à REVOLia Live</title>
+</head>
+<body style="margin:0;padding:0;background:#f2f8f5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Un clic suffit pour retrouver tes quiz. Ce lien ne fonctionne qu’une seule fois.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f8f5;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;">
+        <tr>
+          <td style="background:#030159;padding:28px 36px;">
+            <img src="https://quiz.revolia.be/marque/logo-blanc.png" width="120" alt="REVOLia" style="display:block;width:120px;height:auto;border:0;">
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:36px 36px 8px 36px;font-family:Poppins,Arial,Helvetica,sans-serif;color:#004d3d;">
+            <h1 style="margin:0 0 16px 0;font-size:24px;line-height:32px;font-weight:600;color:#004d3d;">BonjourBonjour, content de te revoir&nbsp;!nbsp;! Ton lien de connexion est prêt</h1>
+            <p style="margin:0 0 24px 0;font-size:16px;line-height:26px;">Tu as demandé à te connecter à ton espace formateur REVOLia Live. Pas de mot de passe à retenir&nbsp;: clique simplement sur le bouton ci-dessous et tu retrouveras tes quiz.</p>
+          </td>
+        </tr>
+        <tr>
+          <td align="left" style="padding:0 36px 28px 36px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td align="center" style="background:#00824d;border-radius:9999px;">
+                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:16px 32px;font-family:Poppins,Arial,Helvetica,sans-serif;font-size:17px;line-height:22px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:9999px;">Me connecter à REVOLia Live</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:0 36px 32px 36px;font-family:Poppins,Arial,Helvetica,sans-serif;color:#004d3d;">
+            <p style="margin:0 0 12px 0;font-size:14px;line-height:22px;">Ce lien ne fonctionne qu'<strong>une seule fois</strong> et pendant une durée limitée. S'il a expiré, aucun souci&nbsp;: redemande-en un depuis la page de connexion.</p>
+            <p style="margin:0;font-size:14px;line-height:22px;">Ce n'est pas toi qui as fait la demande&nbsp;? Tu peux ignorer cet email en toute tranquillité&nbsp;: personne ne pourra se connecter à ta place sans ce lien.</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:20px 36px;background:#f2f8f5;font-family:Poppins,Arial,Helvetica,sans-serif;color:#4d7f74;font-size:12px;line-height:19px;">
+            Le bouton ne marche pas&nbsp;? Copie cette adresse dans ton navigateur&nbsp;:<br>
+            <a href="{{ .ConfirmationURL }}" style="color:#00824d;word-break:break-all;">{{ .ConfirmationURL }}</a><br><br>
+            REVOLia · Formations à l'IA · <a href="https://quiz.revolia.be" style="color:#00824d;">quiz.revolia.be</a>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>
