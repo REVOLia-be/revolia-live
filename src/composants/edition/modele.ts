@@ -183,6 +183,11 @@ export interface QuizEdition {
   modeCompetition: boolean
   /** Charte graphique (quiz.charte_id) : null = REVOLia. */
   charteId: string | null
+  /** Logo de l'organisateur (chemins dans le bucket `organisateurs`) : seulement avec la charte REVOLia. */
+  logoOrganisateur: string | null
+  logoOrganisateurFonce: string | null
+  /** Taille du logo de l'organisateur en % (75 à 250, 100 par défaut). */
+  tailleLogoOrganisateur: number
   questions: QuestionEdition[]
 }
 

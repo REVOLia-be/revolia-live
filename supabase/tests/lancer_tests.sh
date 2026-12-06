@@ -19,4 +19,5 @@ psql -v ON_ERROR_STOP=1 -d "$BASE" -f 60_code_permanent_reponses_multiples.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 70_rapport_email.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 80_precedente_competition.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 90_chartes.sql
+psql -v ON_ERROR_STOP=1 -d "$BASE" -f 95_logo_organisateur.sql
 echo "✅ Tous les tests SQL sont passés."

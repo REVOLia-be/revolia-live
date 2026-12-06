@@ -7,6 +7,7 @@ import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import EditeurQuestion from '../composants/edition/EditeurQuestion'
 import EditeurAtelier from '../composants/edition/EditeurAtelier'
 import ChoixCharte from '../composants/edition/ChoixCharte'
+import ChoixOrganisateur from '../composants/edition/ChoixOrganisateur'
 import PanneauCode from '../composants/edition/PanneauCode'
 import PanneauCelebrations from '../composants/edition/PanneauCelebrations'
 import PanneauLancement from '../composants/edition/PanneauLancement'
@@ -104,7 +105,7 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
     setChargement('en_cours')
     const { data: q, error } = await supabase
       .from('quiz')
-      .select('id, titre, description, code, celebrations, formateur_id, mode_competition, charte_id')
+      .select('id, titre, description, code, celebrations, formateur_id, mode_competition, charte_id, logo_organisateur, logo_organisateur_fonce, taille_logo_organisateur')
       .eq('id', quizId)
       .maybeSingle()
     if (error) {
@@ -157,6 +158,9 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
       celebrations: celebrationsDepuisBase(q.celebrations),
       modeCompetition: Boolean(q.mode_competition),
       charteId: (q.charte_id as string | null) ?? null,
+      logoOrganisateur: (q.logo_organisateur as string | null) ?? null,
+      logoOrganisateurFonce: (q.logo_organisateur_fonce as string | null) ?? null,
+      tailleLogoOrganisateur: Number(q.taille_logo_organisateur ?? 100),
       questions: lignesQ.map((l) => depuisLigne(l, (parAtelier.get(l.id) ?? []).map(etapeDepuisLigne))),
     }
     idsEtapesEnBase.current = new Set([...parAtelier.values()].flat().map((e) => e.id))
@@ -268,6 +272,9 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
           celebrations: celebrationsVersBase(aEnregistrer.celebrations),
           mode_competition: aEnregistrer.modeCompetition,
           charte_id: aEnregistrer.charteId,
+          logo_organisateur: aEnregistrer.logoOrganisateur,
+          logo_organisateur_fonce: aEnregistrer.logoOrganisateur ? aEnregistrer.logoOrganisateurFonce : null,
+          taille_logo_organisateur: aEnregistrer.tailleLogoOrganisateur,
           modifie_le: new Date().toISOString(),
         })
         .eq('id', quizId)
@@ -427,6 +434,14 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
       </Carte>
 
       <ChoixCharte charteId={courant.charteId} onChange={(charteId) => changer({ charteId })} />
+
+      <ChoixOrganisateur
+        valeur={courant}
+        charteId={courant.charteId}
+        formateurId={moi}
+        onChange={(partiel) => changer(partiel)}
+        signalerEnvoi={(d) => setEnvoisPhotos((n) => Math.max(0, n + d))}
+      />
 
       <PanneauCode
         codeEnBase={codeEnBase}
@@ -606,7 +621,7 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
             )}
           </div>
           <Bouton type="button" className="sm:w-auto" onClick={() => void enregistrer()} disabled={enregistrement || !modifie || envoisPhotos > 0}>
-            {enregistrement ? 'Enregistrement…' : envoisPhotos > 0 ? 'Envoi des photos…' : 'Enregistrer'}
+            {enregistrement ? 'Enregistrement…' : envoisPhotos > 0 ? 'Envoi en cours…' : 'Enregistrer'}
           </Bouton>
         </div>
       </div>

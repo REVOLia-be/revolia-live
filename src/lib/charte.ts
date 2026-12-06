@@ -40,6 +40,22 @@ export interface ChartesSession {
   taille_logo: number
 }
 
+/** Logo de l'organisateur figé dans `sessions.organisateur` (voir docs/SPEC-LOGO-ORGANISATEUR.md). Jamais présent avec une charte. */
+export interface OrganisateurSession {
+  /** URL publique complète du logo pour fond clair (obligatoire). */
+  logo_clair: string
+  /** URL publique complète du logo pour fond foncé (facultatif). */
+  logo_fonce: string | null
+  /** Taille en % (75 à 250, 100 par défaut). */
+  taille: number
+}
+
+/** Ce qui habille une session : charte (null = REVOLia) et logo de l'organisateur (null = aucun). */
+export interface HabillageDonnees {
+  charte: ChartesSession | null
+  organisateur: OrganisateurSession | null
+}
+
 /** Une charte telle que la console l'édite (chemins de stockage, formateurs attribués). */
 export interface CharteAdmin {
   id: string
@@ -342,7 +358,29 @@ function normaliserSession(b: Brut): ChartesSession {
 /** `sessions.charte` / `etat_session.charte` / `infos_session.charte` / `charte_par_code` → forme interne. null = REVOLia. */
 export function charteDepuisServeur(brut: unknown): ChartesSession | null {
   if (!brut || typeof brut !== 'object') return null
+  // `charte_par_code` renvoie {organisateur: …} (sans nom) pour un quiz REVOLia avec logo d'organisateur : ce n'est pas une charte.
+  if (typeof (brut as Brut).nom !== 'string') return null
   return normaliserSession(brut as Brut)
+}
+
+/** `sessions.organisateur` / `etat_session.organisateur` / … → forme interne. null = pas de logo d'organisateur. */
+export function organisateurDepuisServeur(brut: unknown): OrganisateurSession | null {
+  if (!brut || typeof brut !== 'object') return null
+  const b = brut as Brut
+  const clair = urlPubliqueFichier(typeof b.logo_clair === 'string' ? b.logo_clair : null)
+  if (!clair) return null
+  return {
+    logo_clair: clair,
+    logo_fonce: urlPubliqueFichier(typeof b.logo_fonce === 'string' ? b.logo_fonce : null),
+    taille: lireTailleLogo(b.taille),
+  }
+}
+
+/** Habillage complet depuis un objet serveur portant `charte` et `organisateur` (etat_session, infos_session). */
+function habillageDepuisChamps(brut: { charte?: unknown; organisateur?: unknown } | null | undefined): HabillageDonnees {
+  const charte = charteDepuisServeur(brut?.charte)
+  // Le serveur garantit déjà « charte ⇒ pas d'organisateur » ; on le garantit aussi ici.
+  return { charte, organisateur: charte ? null : organisateurDepuisServeur(brut?.organisateur) }
 }
 
 function normaliserAdmin(b: Brut): CharteAdmin {
@@ -408,8 +446,12 @@ export async function mesChartes(): Promise<CharteChoisissable[]> {
   return (lignes ?? []).map((b) => ({ id: String(b.id), ...normaliserSession(b) }))
 }
 
-export async function charteParCode(code: string): Promise<ChartesSession | null> {
-  return charteDepuisServeur(await appelerRpc<unknown>('charte_par_code', { p_code: code }))
+/** `charte_par_code` : la charte (avec la clé `organisateur`), ou {organisateur} seul, ou null (REVOLia sans logo). */
+export async function charteParCode(code: string): Promise<HabillageDonnees> {
+  const brut = await appelerRpc<unknown>('charte_par_code', { p_code: code })
+  const charte = charteDepuisServeur(brut)
+  const organisateur = charte ? null : organisateurDepuisServeur((brut as Brut | null)?.organisateur)
+  return { charte, organisateur }
 }
 
 // --- Fichiers du bucket `chartes` -------------------------------------------------------------------
@@ -485,51 +527,50 @@ export const COULEURS_REVOLIA: CouleursCharte = {
   fond: '#030159',
 }
 
-// --- Charte d'une session (cache léger, partagé par les écrans participant et présentateur) ----------
+// --- Habillage d'une session : charte + logo de l'organisateur (cache léger, partagé par les écrans participant et présentateur) ----------
 
 const TTL_CACHE_MS = 60_000
-const cache = new Map<string, { le: number; charte: ChartesSession | null }>()
+const cache = new Map<string, { le: number; habillage: HabillageDonnees }>()
 
-function lireCache(cle: string): { charte: ChartesSession | null } | null {
+function lireCache(cle: string): HabillageDonnees | null {
   const e = cache.get(cle)
   if (!e || Date.now() - e.le > TTL_CACHE_MS) return null
-  return { charte: e.charte }
+  return e.habillage
 }
-function ecrireCache(cle: string, charte: ChartesSession | null) {
-  cache.set(cle, { le: Date.now(), charte })
-}
-
-/** Charte déjà connue pour ce code / cette session (sans appel réseau), ou undefined. */
-export function charteEnCache(cle: string): ChartesSession | null | undefined {
-  const e = lireCache(cle)
-  return e ? e.charte : undefined
+function ecrireCache(cle: string, habillage: HabillageDonnees) {
+  cache.set(cle, { le: Date.now(), habillage })
 }
 
-/** Écran participant : `infos_session` (charte figée de la session en cours), sinon `charte_par_code` (quiz pas encore lancé). */
-export async function chargerCharteParCode(code: string, assurerConnexion: () => Promise<void>): Promise<ChartesSession | null> {
+/** Habillage déjà connu pour ce code / cette session (sans appel réseau), ou undefined. */
+export function habillageEnCache(cle: string): HabillageDonnees | undefined {
+  return lireCache(cle) ?? undefined
+}
+
+/** Écran participant : `infos_session` (copie figée de la session en cours), sinon `charte_par_code` (quiz pas encore lancé). */
+export async function chargerHabillageParCode(code: string, assurerConnexion: () => Promise<void>): Promise<HabillageDonnees> {
   const cle = `code:${code}`
-  const connue = lireCache(cle)
-  if (connue) return connue.charte
-  let charte: ChartesSession | null
+  const connu = lireCache(cle)
+  if (connu) return connu
+  let habillage: HabillageDonnees
   try {
     await assurerConnexion()
-    const infos = await appelerRpc<{ charte?: unknown } | null>('infos_session', { p_code: code })
-    charte = charteDepuisServeur(infos?.charte)
+    const infos = await appelerRpc<{ charte?: unknown; organisateur?: unknown } | null>('infos_session', { p_code: code })
+    habillage = habillageDepuisChamps(infos)
   } catch {
     // Pas de session : le quiz existe peut-être sans être lancé. Si cet appel échoue aussi, on lance l'erreur au demandeur.
-    charte = await charteParCode(code)
+    habillage = await charteParCode(code)
   }
-  ecrireCache(cle, charte)
-  return charte
+  ecrireCache(cle, habillage)
+  return habillage
 }
 
-/** Écran présentateur : `etat_session` contient la charte (copie figée). */
-export async function chargerCharteParSession(sessionId: string): Promise<ChartesSession | null> {
+/** Écran présentateur : `etat_session` contient la charte et l'organisateur (copies figées). */
+export async function chargerHabillageParSession(sessionId: string): Promise<HabillageDonnees> {
   const cle = `session:${sessionId}`
-  const connue = lireCache(cle)
-  if (connue) return connue.charte
-  const etat = await appelerRpc<{ charte?: unknown } | null>('etat_session', { p_session: sessionId, p_vue: 'auto' })
-  const charte = charteDepuisServeur(etat?.charte)
-  ecrireCache(cle, charte)
-  return charte
+  const connu = lireCache(cle)
+  if (connu) return connu
+  const etat = await appelerRpc<{ charte?: unknown; organisateur?: unknown } | null>('etat_session', { p_session: sessionId, p_vue: 'auto' })
+  const habillage = habillageDepuisChamps(etat)
+  ecrireCache(cle, habillage)
+  return habillage
 }

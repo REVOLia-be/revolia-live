@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import ContenuEtape from './ContenuEtape'
-import LogoMarque from '../LogoMarque'
+import LogosEnTete from '../LogosEnTete'
 import Markdown from '../../lib/markdown'
 import { Aide, Coche, Fleche, FlecheGauche } from '../Pictos'
 import { appelerRpc } from '../../lib/api'
@@ -119,7 +119,7 @@ export default function EcranAtelierParticipant({
 
   const entete = (
     <div className="mx-auto w-full max-w-md px-4 pt-4">
-      <LogoMarque variante="vif" className="h-6" />
+      <LogosEnTete variante="vif" className="h-6" />
       {etat.moi?.pseudo && <span className="sr-only">Connecté en tant que {etat.moi.pseudo}</span>}
     </div>
   )

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import LogoMarque from './LogoMarque'
+import LogosEnTete from './LogosEnTete'
 
 // Écran projeté : plein écran, fond bleu violet, très grande typographie lisible à 10 m.
 // `haut` : bandeau fixe en haut (jauge de la salle).
@@ -18,7 +18,7 @@ export default function MiseEnPagePresentateur({
   return (
     <div className={`ecran-projete flex w-screen flex-col bg-bleuViolet text-blanc ${plein ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}>
       <div className="shrink-0 px-[5vw] pt-[2vh]">
-        <LogoMarque variante="clair" className="h-[max(1.25rem,3vh)] opacity-90" />
+        <LogosEnTete variante="clair" className="h-[max(1.25rem,3vh)] opacity-90" />
       </div>
       {haut && <div className="shrink-0 px-[5vw] pt-[1.5vh]">{haut}</div>}
       <main

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import JaugeCollective from '../composants/JaugeCollective'
-import LogoMarque from '../composants/LogoMarque'
+import LogosEnTete from '../composants/LogosEnTete'
 import MiseEnPagePresentateur from '../composants/MiseEnPagePresentateur'
 import EcranAttente from '../composants/presentateur/EcranAttente'
 import EcranClassement from '../composants/presentateur/EcranClassement'
@@ -367,7 +367,7 @@ function PresenterConnecte({ sessionId }: { sessionId: string }) {
     )}
     {noir && (
       <div aria-label="Écran noir" className="fixed inset-0 z-50 flex items-center justify-center bg-bleuViolet">
-        <LogoMarque variante="clair" className="h-[10vh]" />
+        <LogosEnTete variante="clair" className="h-[10vh]" />
       </div>
     )}
     </RetourQuestionContext.Provider>
