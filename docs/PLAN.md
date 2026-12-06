@@ -2,7 +2,7 @@
 
 ## Décisions validées avec JF
 
-- 100 % coopératif : jauge collective, mentions individuelles, bilan de salle. **Aucun classement, jamais.**
+- Coopératif par défaut : jauge collective, mentions individuelles, bilan de salle. **Aucun classement**, sauf dans le « mode compétition » optionnel, activé par le formateur quiz par quiz (décision du 30/11/2026, voir `SPEC-PRECEDENTE-COMPETITION.md` : top 5 projeté, rang personnel sur le téléphone uniquement). Jamais de classement par tables.
 - Mode « par table » optionnel : le participant choisit sa table en rejoignant. Les tables contribuent à la jauge commune, elles ne sont jamais comparées.
 - Vite + React + TS + Tailwind, hébergé sur Cloudflare Pages ; Supabase (Frankfurt).
 - Données supprimées après 90 jours (réglable par session).
