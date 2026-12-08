@@ -32,7 +32,7 @@ export default function EcranClassement({ etat, enCours, erreur, onRetour, onSui
       <div className="flex shrink-0 items-baseline justify-between gap-[2vw]">
         <h1 className="text-[1.2em] leading-tight">Classement</h1>
         {question && (
-          <p className="[font-size:max(0.5em,14px)] font-semibold text-vertClair">
+          <p className="[font-size:max(0.5em,14px)] font-semibold text-pAccent">
             Après la question {question.ordre} sur {etat.nb_questions}
           </p>
         )}

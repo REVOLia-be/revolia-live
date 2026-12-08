@@ -50,13 +50,13 @@ export function TopClassement({ top }: { top: LigneClassement[] }) {
           <li
             key={`${l.rang}-${l.pseudo}`}
             className={`entree-classement relative flex shrink-0 items-center gap-[1.6vw] overflow-hidden rounded-carte px-[1.6vw] ${
-              premiere ? 'eclat-premiere bg-blanc py-[1.2vh] text-bleuViolet' : 'border-2 border-voileTrait bg-voile py-[0.8vh]'
+              premiere ? 'eclat-premiere border-2 border-pBordCarte bg-pCarte py-[1.2vh] text-pSurCarte' : 'border-2 border-pVoileTrait bg-pVoile py-[0.8vh]'
             }`}
             style={{ animationDelay: `${delai}ms`,  }}
           >
             <span
               className={`flex h-[1.5em] w-[1.5em] shrink-0 items-center justify-center rounded-pilule font-titre ${
-                premiere ? 'bg-principale text-blanc' : 'bg-blanc text-bleuViolet'
+                premiere ? 'bg-vertFonce text-blanc' : 'bg-pPastille text-pSurPastille'
               }`}
             >
               {l.rang}
@@ -66,9 +66,9 @@ export function TopClassement({ top }: { top: LigneClassement[] }) {
                 <span className="min-w-0 truncate">{l.pseudo}</span>
                 {premiere && <Etincelle className="h-[0.8em] w-[0.8em] shrink-0 text-principale" />}
               </p>
-              <div className={`mt-[0.6vh] h-[0.35em] overflow-hidden rounded-pilule ${premiere ? 'bg-doux' : 'bg-voileTrait'}`}>
+              <div className={`mt-[0.6vh] h-[0.35em] overflow-hidden rounded-pilule ${premiere ? 'bg-doux' : 'bg-pVoileTrait'}`}>
                 <div
-                  className={`h-full rounded-pilule transition-[width] duration-1000 ease-out ${premiere ? 'bg-principale' : 'bg-vertClair'}`}
+                  className={`h-full rounded-pilule transition-[width] duration-1000 ease-out ${premiere ? 'bg-principale' : 'bg-pJauge'}`}
                   style={{ width: barres ? `${(l.score / maximum) * 100}%` : '0%', transitionDelay: `${delai + 300}ms` }}
                 />
               </div>
@@ -92,21 +92,21 @@ export function Podium({ podium }: { podium: LigneClassement[] }) {
   const delais = [700, 1400, 0]
   return (
     <div className="flex h-full min-h-0 flex-col gap-[2vh]">
-      <p className="shrink-0 font-semibold text-vertClair">Le podium</p>
+      <p className="shrink-0 font-semibold text-pAccent">Le podium</p>
       <div className="flex min-h-0 flex-1 items-end justify-center gap-[1.5vw]">
         {ordre.map((l, i) =>
           l ? (
             <div key={`${l.rang}-${l.pseudo}`} className="flex w-[26%] flex-col items-center">
               <div className="entree-classement mb-[1vh] flex max-w-full flex-col items-center text-center" style={{ animationDelay: `${delais[i] + 500}ms` }}>
-                {l.rang === 1 && <Etincelle className="mb-[0.4vh] h-[0.9em] w-[0.9em] text-vertClair" />}
+                {l.rang === 1 && <Etincelle className="mb-[0.4vh] h-[0.9em] w-[0.9em] text-pAccent" />}
                 <span className={`max-w-full truncate font-bold ${l.rang === 1 ? 'text-[1.05em]' : 'text-[0.8em]'}`}>{l.pseudo}</span>
-                <span className="font-titre text-[0.8em] text-vertClair">
+                <span className="font-titre text-[0.8em] text-pAccent">
                   <Compteur valeur={l.score} delaiMs={delais[i] + 500} />
                 </span>
               </div>
               <div
                 className={`montee-marche flex w-full items-start justify-center rounded-t-carte pt-[1vh] font-titre text-[1.4em] ${hauteurs[i]} ${
-                  l.rang === 1 ? 'bg-blanc text-bleuViolet' : 'border-2 border-b-0 border-voileTrait bg-voile'
+                  l.rang === 1 ? 'border-2 border-b-0 border-pBordCarte bg-pCarte text-pSurCarte' : 'border-2 border-b-0 border-pVoileTrait bg-pVoile'
                 }`}
                 style={{ animationDelay: `${delais[i]}ms` }}
               >
@@ -121,10 +121,10 @@ export function Podium({ podium }: { podium: LigneClassement[] }) {
       {suite.length > 0 && (
         <ul className="grid shrink-0 grid-cols-2 gap-[1.5vw]">
           {suite.map((l) => (
-            <li key={`${l.rang}-${l.pseudo}`} className="entree-classement flex items-center gap-[1vw] rounded-carte border-2 border-voileTrait bg-voile px-[1.2vw] py-[1vh]" style={{ animationDelay: '1900ms' }}>
-              <span className="flex h-[1.4em] w-[1.4em] shrink-0 items-center justify-center rounded-pilule bg-blanc text-[0.7em] font-bold text-bleuViolet">{l.rang}</span>
+            <li key={`${l.rang}-${l.pseudo}`} className="entree-classement flex items-center gap-[1vw] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[1.2vw] py-[1vh]" style={{ animationDelay: '1900ms' }}>
+              <span className="flex h-[1.4em] w-[1.4em] shrink-0 items-center justify-center rounded-pilule bg-pPastille text-[0.7em] font-bold text-pSurPastille">{l.rang}</span>
               <span className="min-w-0 flex-1 truncate text-[0.7em] font-semibold">{l.pseudo}</span>
-              <span className="shrink-0 font-titre text-[0.7em] text-vertClair">{formaterScore(l.score)}</span>
+              <span className="shrink-0 font-titre text-[0.7em] text-pAccent">{formaterScore(l.score)}</span>
             </li>
           ))}
         </ul>

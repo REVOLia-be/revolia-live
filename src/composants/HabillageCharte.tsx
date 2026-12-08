@@ -7,10 +7,12 @@
 // Les variables dérivées (color-mix : discret, doux, trait, voile…) sont redéclarées sur l'élément par la classe
 // `.habillage-charte` (voir theme.css), sinon elles garderaient leurs valeurs REVOLia calculées sur :root.
 // Adaptation automatique (zone « projete » seulement) : si la couleur principale ne se distingue pas du fond (< 3:1),
-// les éléments de mise en valeur (--couleur-vert) passent en couleur d'accent, avec le fond comme couleur de texte posé dessus.
+// les éléments de mise en valeur (--couleur-vert) passent en couleur d'accent, avec le fond comme couleur de texte posé dessus
+// (mode foncé). Le mode clair reçoit ses propres couleurs, contrôlées à 7:1 (--charte-projete-*, src/lib/projection.ts).
 import { createContext, useContext, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { FournisseurAdresse } from '../lib/adresse'
 import { cssPolice, doitAdapterProjete, estHex, pileCss, type ChartesSession, type PoliceCharte } from '../lib/charte'
+import { variablesProjeteesCharte } from '../lib/projection'
 
 export type ZoneCharte = 'projete' | 'telephone' | 'neutre'
 
@@ -72,6 +74,8 @@ export function variablesCharte(charte: ChartesSession, zone: ZoneCharte): CSSPr
     '--graisse-titre': String(charte.graisse_titres || 400),
     '--police-titre': pileCss(charte.police_titres),
     '--police-texte': pileCss(charte.police_texte),
+    // Écran projeté en mode clair (défaut) : couleurs calculées pour garantir 7:1 (voir src/lib/projection.ts).
+    ...(zone === 'projete' ? variablesProjeteesCharte(c) : {}),
   }
   return v as CSSProperties
 }

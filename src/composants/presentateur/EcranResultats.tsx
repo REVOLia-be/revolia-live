@@ -27,10 +27,10 @@ function BandeauCelebration({ texte, anime }: { texte: string; anime: boolean })
   return (
     <p
       role="status"
-      className={`celeb-banniere ${anime ? 'celeb-banniere-anime' : ''} flex shrink-0 items-center gap-[1.2vw] rounded-carte px-[1.6vw] py-[1.1vh] text-blanc`}
+      className={`celeb-banniere ${anime ? 'celeb-banniere-anime' : ''} flex shrink-0 items-center gap-[1.2vw] rounded-carte px-[1.6vw] py-[1.1vh] text-pTexte`}
       style={{ ['--celeb-delai' as string]: `${mouvementReduit() ? 0 : DELAI_BANDEAU_MS}ms` }}
     >
-      <Etincelle className="h-[1.1em] w-[1.1em] shrink-0 text-vertClair" />
+      <Etincelle className="h-[1.1em] w-[1.1em] shrink-0 text-pAccent" />
       <span data-texte-principal className="min-w-0 font-titre text-[0.78em] leading-tight [overflow-wrap:anywhere]">{texte}</span>
     </p>
   )
@@ -38,9 +38,9 @@ function BandeauCelebration({ texte, anime }: { texte: string; anime: boolean })
 
 function BlocPourquoiProjete({ texte, dessous }: { texte: string; dessous: boolean }) {
   return (
-    <section className={`flex shrink-0 flex-col rounded-carte bg-blanc p-[1.2vw] text-bleuViolet ${dessous ? 'w-full' : 'w-[42%] self-start'}`}>
+    <section className={`flex shrink-0 flex-col rounded-carte border-2 border-pBordCarte bg-pCarte p-[1.2vw] text-pSurCarte ${dessous ? 'w-full' : 'w-[42%] self-start'}`}>
       <h2 className="mb-[0.8vh] flex shrink-0 items-center gap-[0.8vw] text-[0.8em] leading-tight text-vertFonce">
-        <span className="flex h-[1.3em] w-[1.3em] shrink-0 items-center justify-center rounded-pilule bg-vert text-surVert">
+        <span className="flex h-[1.3em] w-[1.3em] shrink-0 items-center justify-center rounded-pilule bg-vertFonce text-blanc">
           <Ampoule taille={28} className="h-[70%] w-[70%]" />
         </span>
         Pourquoi ?
@@ -120,12 +120,12 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
                     chemin={question.image}
                     alt="Photo de la question"
                     fond="projete"
-                    className={`shrink-0 rounded-champ border-2 border-blanc ${compact ? 'h-[2.6em] w-[3.4em]' : 'h-[3.4em] w-[4.4em]'}`}
+                    className={`shrink-0 rounded-champ border-2 border-pTrait ${compact ? 'h-[2.6em] w-[3.4em]' : 'h-[3.4em] w-[4.4em]'}`}
                   />
                 )}
                 <div className="min-w-0">
                   {(!compact || !aEnonce) && (
-                    <p className="[font-size:max(0.5em,14px)] font-semibold text-vertClair">
+                    <p className="[font-size:max(0.5em,14px)] font-semibold text-pAccent">
                       Question {question.ordre} sur {etat.nb_questions}
                       {multiple && ` · ${nbBonnesChoix} bonnes réponses`}
                       {sondage && ' · Sondage'}
@@ -143,7 +143,7 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
 
               {aPropositions(question.type) && resultats ? (
                 <>
-                  {/* Le libellé est AU-DESSUS de la barre : toujours blanc sur bleu violet, quel que soit le remplissage.
+                  {/* Le libellé est AU-DESSUS de la barre : toujours dans la couleur du texte projeté, quel que soit le remplissage.
                       La barre ne sert qu'à mesurer. Bonne réponse : ✓, texte en gras, barre verte ; les autres restent neutres (pas de rouge). */}
                   <div className={`min-h-0 flex-1 ${rangee}`}>
                     {/* Centrage par marges automatiques : si ça déborde, rien n'est poussé hors de la zone. */}
@@ -155,7 +155,7 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
                         return (
                           <li key={i} className={`flex items-center gap-[1.5vw] ${compact ? '' : 'first:mt-auto last:mb-auto'}`}>
                             <span
-                              className={`flex h-[1.4em] w-[1.4em] shrink-0 items-center justify-center rounded-pilule bg-blanc font-bold text-bleuViolet ${bonne ? 'halo-bonne-reponse' : ''}`}
+                              className={`flex h-[1.4em] w-[1.4em] shrink-0 items-center justify-center rounded-pilule bg-pPastille font-bold text-pSurPastille ${bonne ? 'halo-bonne-reponse' : ''}`}
                             >
                               {lettre(i)}
                             </span>
@@ -165,7 +165,7 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
                                 alt={`Proposition ${lettre(i)}`}
                                 fond="projete"
                                 ajuste="cover"
-                                className={`h-[1.9em] w-[1.9em] shrink-0 rounded-champ border-2 ${bonne ? 'border-vert' : 'border-blanc'}`}
+                                className={`h-[1.9em] w-[1.9em] shrink-0 rounded-champ border-2 ${bonne ? 'border-pMarque' : 'border-pTrait'}`}
                               />
                             )}
                             <div className="min-w-0 flex-1">
@@ -173,25 +173,25 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
                                 {bonne && <Coche taille={24} className="h-[1em] w-[1em] shrink-0" />}
                                 <span data-texte-principal className="min-w-0 [overflow-wrap:anywhere]">{imagesChoix && !texte.trim() ? `Photo ${lettre(i)}` : texte}</span>
                                 {bonne && (
-                                  <span className="shrink-0 rounded-pilule bg-vert px-[0.7em] py-[0.05em] text-[0.7em] font-bold text-surVert">Bonne réponse</span>
+                                  <span className="shrink-0 rounded-pilule bg-pPastille px-[0.7em] py-[0.05em] text-[0.7em] font-bold text-pSurPastille">Bonne réponse</span>
                                 )}
                               </p>
-                              <div className="mt-[0.3vh] h-[0.5em] overflow-hidden rounded-pilule border-2 border-blanc">
+                              <div className="mt-[0.3vh] h-[0.5em] overflow-hidden rounded-pilule border-2 border-pTrait">
                                 <div
-                                  className={`h-full rounded-pilule transition-[width] duration-1000 ease-out ${bonne ? 'bg-vert' : 'bg-blanc opacity-70'}`}
+                                  className={`h-full rounded-pilule transition-[width] duration-1000 ease-out ${bonne ? 'bg-pMarque' : 'bg-pBarre'}`}
                                   style={{ width: affiche ? `${part}%` : '0%' }}
                                 />
                               </div>
                             </div>
                             <span className={`w-[1.3em] text-right tabular-nums ${bonne ? 'font-bold' : ''}`}>{nombre}</span>
-                            <span className="w-[3.2em] text-[0.55em] font-semibold tabular-nums text-vertClair">{Math.round(part)} %</span>
+                            <span className="w-[3.2em] text-[0.55em] font-semibold tabular-nums text-pAccent">{Math.round(part)} %</span>
                           </li>
                         )
                       })}
                     </ul>
                     {explication && <BlocPourquoiProjete texte={explication} dessous={dessous} />}
                   </div>
-                  <p className="shrink-0 text-[0.75em] font-semibold text-vertClair">
+                  <p className="shrink-0 text-[0.75em] font-semibold text-pAccent">
                     {total === 0
                       ? "Personne n'a répondu cette fois."
                       : sondage

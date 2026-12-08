@@ -48,7 +48,7 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
               chemin={image}
               alt="Photo de la question"
               fond="projete"
-              className={`min-h-0 self-stretch rounded-carte border-2 border-blanc ${imagesChoix || (qcm && nbChoix > 0) ? `shrink-0 ${LARGEUR_PHOTO[Math.min(niveau, 2)]}` : 'w-full flex-1'}`}
+              className={`min-h-0 self-stretch rounded-carte border-2 border-pTrait ${imagesChoix || (qcm && nbChoix > 0) ? `shrink-0 ${LARGEUR_PHOTO[Math.min(niveau, 2)]}` : 'w-full flex-1'}`}
             />
           ) : null
           // Propositions en photos : grille de vignettes (lettre, photo, légende), les rangées se partagent la hauteur.
@@ -59,10 +59,10 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
               style={{ gridTemplateColumns: `repeat(${colonnes}, minmax(0, 1fr))` }}
             >
               {imagesChoix.map((chemin, i) => (
-                <li key={i} className="flex min-h-0 min-w-0 flex-col gap-[0.6vh] rounded-carte border-2 border-blanc p-[0.8vh]">
+                <li key={i} className="flex min-h-0 min-w-0 flex-col gap-[0.6vh] rounded-carte border-2 border-pTrait p-[0.8vh]">
                   <div className="relative min-h-0 flex-1">
                     <Photo chemin={chemin} alt={`Proposition ${lettre(i)}`} fond="projete" className="absolute inset-0 rounded-champ" />
-                    <span className="absolute left-[0.6vh] top-[0.6vh] flex h-[1.5em] w-[1.5em] items-center justify-center rounded-pilule bg-blanc text-[0.8em] font-bold text-bleuViolet">
+                    <span className="absolute left-[0.6vh] top-[0.6vh] flex h-[1.5em] w-[1.5em] items-center justify-center rounded-pilule bg-pPastille text-[0.8em] font-bold text-pSurPastille">
                       {lettre(i)}
                     </span>
                   </div>
@@ -79,8 +79,8 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
             qcm && !imagesChoix ? (
               <ul className={`grid shrink-0 gap-[1.5vh] ${deuxColonnes && !image ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {(question.choix ?? []).map((texte, i) => (
-                  <li key={i} className="flex items-center gap-[1.5vw] rounded-carte border-2 border-blanc px-[1.5vw] py-[1.5vh]">
-                    <span className="flex h-[1.6em] w-[1.6em] shrink-0 items-center justify-center rounded-pilule bg-blanc font-bold text-bleuViolet">
+                  <li key={i} className="flex items-center gap-[1.5vw] rounded-carte border-2 border-pTrait px-[1.5vw] py-[1.5vh]">
+                    <span className="flex h-[1.6em] w-[1.6em] shrink-0 items-center justify-center rounded-pilule bg-pPastille font-bold text-pSurPastille">
                       {lettre(i)}
                     </span>
                     <span data-texte-principal className="min-w-0 text-[0.75em] leading-tight [overflow-wrap:anywhere]">{texte}</span>
@@ -92,7 +92,7 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
             <>
           <div className="flex shrink-0 items-start justify-between gap-[3vw]">
             <div className="min-w-0">
-              <p className="[font-size:max(0.5em,14px)] font-semibold text-vertClair">
+              <p className="[font-size:max(0.5em,14px)] font-semibold text-pAccent">
                 Question {question.ordre} sur {etat.nb_questions}
               </p>
               {aEnonce && <h1 data-texte-principal className="[overflow-wrap:anywhere] text-[0.95em] leading-tight">{question.enonce}</h1>}
@@ -100,14 +100,14 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
               <p className="mt-[0.5vh] [font-size:max(0.5em,14px)]">
                 {estSondage(question.type) ? (
                   <>
-                    <strong className="font-bold text-vertClair">
+                    <strong className="font-bold text-pAccent">
                       {question.type === 'sondage_multiple' ? 'Sondage · plusieurs choix possibles' : 'Sondage'}
                     </strong>
                     {' · '}
                   </>
                 ) : question.type === 'qcm_multiple' ? (
                   <>
-                    <strong className="font-bold text-vertClair">
+                    <strong className="font-bold text-pAccent">
                       {question.nb_bonnes ? `${question.nb_bonnes} bonnes réponses` : 'Plusieurs réponses possibles'}
                     </strong>
                     {' · '}
@@ -121,7 +121,7 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
             <p
               role="timer"
               aria-label="Secondes restantes"
-              className="min-w-[2em] shrink-0 text-right font-titre text-[2.6em] [font-weight:var(--graisse-titre)] leading-none tabular-nums text-vertClair"
+              className="min-w-[2em] shrink-0 text-right font-titre text-[2.6em] [font-weight:var(--graisse-titre)] leading-none tabular-nums text-pAccent"
             >
               {secondes ?? ''}
             </p>

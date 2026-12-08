@@ -258,11 +258,12 @@ export function controlesLisibilite(c: CouleursCharte): ControleLisibilite[] {
     },
     {
       id: 'fond',
-      titre: 'Texte blanc sur l’écran projeté',
-      detail: 'Questions et réponses projetées sur le fond choisi',
+      titre: 'Texte blanc sur l’écran projeté (mode foncé)',
+      detail: 'Questions et réponses projetées sur le fond choisi, quand le formateur passe l’écran en foncé',
       fg: '#FFFFFF',
       bg: c.fond,
-      min: 4.5,
+      // 7:1 (niveau AAA) pour tout texte projeté : un projecteur en salle éclairée divise le contraste par deux à trois.
+      min: 7,
       champ: 'fond' as const,
       qui: 'bg' as const,
       info: false,
@@ -271,11 +272,11 @@ export function controlesLisibilite(c: CouleursCharte): ControleLisibilite[] {
     },
     {
       id: 'accent',
-      titre: 'Accent sur l’écran projeté',
+      titre: 'Accent sur l’écran projeté (mode foncé)',
       detail: 'Numéro de question, minuteur, pourcentages et code de la salle',
       fg: c.accent,
       bg: c.fond,
-      min: 4.5,
+      min: 7,
       champ: 'accent' as const,
       qui: 'fg' as const,
       info: false,
@@ -284,7 +285,7 @@ export function controlesLisibilite(c: CouleursCharte): ControleLisibilite[] {
     },
     {
       id: 'relief',
-      titre: 'Boutons et barres sur l’écran projeté',
+      titre: 'Barres sur l’écran projeté (mode foncé)',
       detail: 'La couleur principale doit se distinguer du fond (minimum 3 : 1)',
       fg: c.principale,
       bg: c.fond,

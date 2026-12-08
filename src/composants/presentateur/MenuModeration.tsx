@@ -20,7 +20,7 @@ export default function MenuModeration({
           type="button"
           onClick={() => setOuvert(true)}
           aria-expanded="false"
-          className="rounded-pilule px-3 py-1 text-blanc underline opacity-80 hover:opacity-100"
+          className="rounded-pilule px-3 py-1 text-pTexte underline opacity-80 hover:opacity-100"
           style={{ fontSize: 'max(14px, 2vh)' }}
         >
           Modération

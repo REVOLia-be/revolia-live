@@ -11,7 +11,7 @@ export default function Confettis() {
         delai: Math.random() * 2,
         taille: 1 + Math.random() * 1.5,
         symbole: ['●', '■', '▲', '★'][i % 4],
-        couleur: i % 2 === 0 ? 'text-blanc' : 'text-vertClair',
+        couleur: i % 2 === 0 ? 'text-pTexte' : 'text-pAccent',
       })),
     [],
   )

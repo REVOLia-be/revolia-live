@@ -47,11 +47,16 @@ JF (formateur, propriétaire du produit). Il n'est pas développeur : explique l
 | Vert | `#00824d` — boutons, texte blanc dessus |
 | Vert foncé | `#004d3d` — texte sur blanc, fonds |
 | Vert clair | `#80bf9e` — texte/accent sur fond foncé uniquement, **jamais en fond** |
-| Bleu violet | `#030159` — fond de l'écran projeté, texte sur blanc |
+| Bleu violet | `#030159` — texte de l'écran projeté (mode clair), fond de l'écran projeté en mode foncé, texte sur blanc |
 | Titres | iBrand Regular (`public/fonts`, licence web OK) → repli : Poppins |
 | Texte | Poppins |
 
-Écran projeté : fond bleu violet, texte blanc, accent vert clair. Téléphone : fond blanc, texte vert foncé, gros boutons verts.
+Écran projeté (décision de JF du 08/12/2026, retour terrain : le blanc sur vert était illisible sur certains projecteurs) :
+- **mode clair, par défaut** : fond blanc cassé teinté vert (`--couleur-fond`), texte bleu violet, petits titres en vert foncé ; le vert ne sert qu'aux contours, barres, jauge et anneaux, **jamais sous du texte** ;
+- **mode foncé** en un clic sur l'écran présentateur (salle très sombre) : fond bleu violet, texte blanc, accent vert clair ; pastilles et boutons blancs ;
+- **tout texte projeté ≥ 7:1** (niveau AAA). Les composants de l'écran projeté n'utilisent que les variables `--projete-*` (couleurs Tailwind `p…`), voir `src/theme.css` et `src/lib/projection.ts`.
+
+Téléphone : fond blanc, texte vert foncé, gros boutons verts.
 
 ## Conventions
 

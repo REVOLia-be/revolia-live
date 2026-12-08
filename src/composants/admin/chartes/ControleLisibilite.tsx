@@ -9,6 +9,7 @@ import {
   type CleCouleur,
   type CouleursCharte,
 } from '../../../lib/charte'
+import { controlesProjectionClaire } from '../../../lib/projection'
 import { IconeCoche } from './ui'
 
 const IconeAttention = ({ t = 20 }: { t?: number }) => (
@@ -108,6 +109,33 @@ export default function ControleLisibilite({
             </div>
           )
         })}
+      <ProjectionClaire couleurs={couleurs} />
+    </div>
+  )
+}
+
+// Écran projeté en mode clair (par défaut) : les couleurs sont calculées à partir de la charte pour tenir 7:1 (src/lib/projection.ts).
+// Rien à corriger : on montre seulement le résultat, pour rassurer.
+function ProjectionClaire({ couleurs }: { couleurs: CouleursCharte }) {
+  const liste = controlesProjectionClaire(couleurs)
+  if (liste.length === 0) return null
+  return (
+    <div className="rounded-champ border-[1.5px] border-trait px-3.5 py-2.5">
+      <div className="text-base font-semibold leading-snug">Écran projeté en mode clair (par défaut)</div>
+      <p className="mb-2 text-sm">Fond très clair à la couleur de la charte. Les couleurs du texte sont ajustées automatiquement pour rester lisibles sur n’importe quel projecteur.</p>
+      <ul className="flex flex-col gap-1 text-sm">
+        {liste.map((k) => (
+          <li key={k.libelle} className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2">
+              <span className="h-5 w-5 shrink-0 rounded-pilule border border-trait" style={{ background: k.fg }} aria-hidden />
+              {k.libelle}
+            </span>
+            <b className="tabular-nums">
+              {formaterRatio(k.ratio)} : 1 {k.bon ? '✓' : `(minimum ${String(k.min).replace('.', ',')} : 1)`}
+            </b>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

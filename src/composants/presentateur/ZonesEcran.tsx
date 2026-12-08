@@ -30,12 +30,12 @@ export default function ZonesEcran({ children, pied, erreur, code }: Props) {
         {code && <RappelRejoindre code={code} />}
         <div className="flex w-full max-w-xl flex-col gap-[1vh]">
           {connexionPerdue && (
-            <p role="status" className="rounded-carte border-4 border-blanc bg-bleuViolet px-[1.2vw] py-[1vh] text-[0.8em] font-semibold leading-snug">
+            <p role="status" className="rounded-carte border-4 border-pTrait bg-pFond px-[1.2vw] py-[1vh] text-[0.8em] font-semibold leading-snug">
               Connexion perdue : tes participants peuvent ne plus recevoir les questions. On réessaie.
             </p>
           )}
           {erreur && (
-            <p role="alert" className="rounded-carte border-4 border-vertClair bg-blanc px-[1.2vw] py-[1vh] text-[0.8em] font-semibold leading-snug text-bleuViolet">
+            <p role="alert" className="rounded-carte border-4 border-pAccent bg-pCarte px-[1.2vw] py-[1vh] text-[0.8em] font-semibold leading-snug text-pSurCarte">
               {erreur} Clique encore une fois.
             </p>
           )}
@@ -47,7 +47,7 @@ export default function ZonesEcran({ children, pied, erreur, code }: Props) {
               title="Touche ← ou « précédent » de la télécommande"
               onClick={retour.onRevenir}
               disabled={retour.enCours}
-              className="min-h-[56px] w-full rounded-pilule border-2 border-blanc bg-transparent px-8 text-[0.85em] font-semibold text-blanc transition-colors hover:bg-voile disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-[56px] w-full rounded-pilule border-2 border-pTrait bg-transparent px-8 text-[0.85em] font-semibold text-pTexte transition-colors hover:bg-pVoile disabled:cursor-not-allowed disabled:opacity-60"
             >
               ← Question précédente
             </button>
@@ -63,12 +63,12 @@ function RappelRejoindre({ code }: { code: string }) {
   const lien = `${window.location.origin}/rejoindre/${code}`
   return (
     <div className="flex min-w-0 shrink items-center gap-[1.2vw]" style={{ fontSize: 'max(16px, 2.6vh)' }}>
-      <div className="aspect-square h-[9vh] shrink-0 rounded-champ bg-blanc p-[0.6vh]">
+      <div className="aspect-square h-[9vh] shrink-0 rounded-champ border-2 border-pBordCarte bg-blanc p-[0.6vh]">
         <QRCodeSVG value={lien} size={96} bgColor="var(--couleur-blanc)" fgColor="var(--couleur-bleu-violet)" className="h-full w-full" />
       </div>
       <p className="min-w-0 leading-tight">
         <span className="block">Rejoindre : {window.location.host}</span>
-        <span className="block font-bold tracking-[0.15em] text-vertClair">{code}</span>
+        <span className="block font-bold tracking-[0.15em] text-pAccent">{code}</span>
       </p>
     </div>
   )
