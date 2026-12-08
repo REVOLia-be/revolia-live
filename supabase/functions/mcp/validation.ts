@@ -4,7 +4,11 @@
 // Les messages d'erreur sont écrits pour être compris et corrigés par une IA : ils disent
 // quelle question, quel champ, quelle règle, et quoi faire.
 
-export const TYPES = ['qcm', 'qcm_multiple', 'nuage', 'ouverte', 'echelle'] as const
+export const TYPES = ['qcm', 'qcm_multiple', 'sondage', 'sondage_multiple', 'nuage', 'ouverte', 'echelle'] as const
+
+/** Types à propositions (QCM avec bonne(s) réponse(s), sondage sans bonne réponse). */
+export const aPropositions = (t: unknown) => t === 'qcm' || t === 'qcm_multiple' || t === 'sondage' || t === 'sondage_multiple'
+export const estSondage = (t: unknown) => t === 'sondage' || t === 'sondage_multiple'
 export type TypeQuestion = (typeof TYPES)[number]
 
 export const LIMITES = {
@@ -115,8 +119,8 @@ export function validerQuestion(
   const brutChoix = q.choix
   const brutBonnes = q.bonnes_reponses
 
-  if (type === 'qcm' || type === 'qcm_multiple') {
-    const nom = type === 'qcm' ? 'un QCM' : 'un QCM à plusieurs bonnes réponses'
+  if (aPropositions(type)) {
+    const nom = { qcm: 'un QCM', qcm_multiple: 'un QCM à plusieurs bonnes réponses', sondage: 'un sondage', sondage_multiple: 'un sondage à plusieurs choix' }[type as string]
     if (!Array.isArray(brutChoix) || brutChoix.length < LIMITES.choix.min || brutChoix.length > LIMITES.choix.max) {
       erreurs.push(`${etiquette} : ${nom} doit avoir ${LIMITES.choix.min} à ${LIMITES.choix.max} propositions (« choix », liste de textes)${Array.isArray(brutChoix) ? `, il en a ${brutChoix.length}` : ''}.`)
     } else {
@@ -137,9 +141,13 @@ export function validerQuestion(
       if (vues.size !== propositions.length) erreurs.push(`${etiquette} : deux propositions sont identiques. Chaque proposition doit être différente.`)
       choix = propositions
 
-      // Bonnes réponses : indices entiers, base 0, dans les bornes, sans doublon.
+      // Bonnes réponses : indices entiers, base 0, dans les bornes, sans doublon (aucune pour un sondage).
       const n = brutChoix.length
-      if (!Array.isArray(brutBonnes) || brutBonnes.length === 0) {
+      if (estSondage(type)) {
+        if (Array.isArray(brutBonnes) ? brutBonnes.length > 0 : !absent(brutBonnes)) {
+          erreurs.push(`${etiquette} : un sondage n'a pas de bonne réponse : retire « bonnes_reponses ». Pour une question avec bonne réponse, utilise le type « qcm » ou « qcm_multiple ».`)
+        }
+      } else if (!Array.isArray(brutBonnes) || brutBonnes.length === 0) {
         erreurs.push(`${etiquette} : « bonnes_reponses » est obligatoire (indices des bonnes propositions, en partant de 0 : la 1re proposition a l'indice 0).`)
       } else if (brutBonnes.some((b) => !estEntier(b) || b < 0 || b >= n)) {
         erreurs.push(`${etiquette} : « bonnes_reponses » doit contenir des entiers entre 0 et ${n - 1} (indices en partant de 0, il y a ${n} propositions).`)

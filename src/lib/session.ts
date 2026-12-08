@@ -8,7 +8,12 @@ import type { EtapeAtelier } from './atelier'
 // --- Formats renvoyés par la base (voir supabase/migrations/…_fonctions.sql) ----------------
 
 export type NomEtat = 'attente' | 'question' | 'resultats' | 'bilan' | 'terminee'
-export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
+export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
+
+/** Question à propositions : QCM (avec bonne(s) réponse(s)) ou sondage (sans bonne réponse). */
+export const aPropositions = (type: TypeQuestion) => type === 'qcm' || type === 'qcm_multiple' || type === 'sondage' || type === 'sondage_multiple'
+/** Sondage : des propositions, aucune bonne réponse (ni juste ni faux). */
+export const estSondage = (type: TypeQuestion) => type === 'sondage' || type === 'sondage_multiple'
 
 export interface Jauge {
   points: number

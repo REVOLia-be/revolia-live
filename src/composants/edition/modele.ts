@@ -2,11 +2,13 @@
 
 import { LIMITES_ATELIER, estLienHttps, type FichierAtelier, type LienAtelier, type PromptAtelier } from '../../lib/atelier'
 
-export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
+export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
 
 export const TYPES: { valeur: TypeQuestion; libelle: string }[] = [
   { valeur: 'qcm', libelle: 'Choix multiple (une bonne réponse)' },
   { valeur: 'qcm_multiple', libelle: 'Choix multiple (plusieurs bonnes réponses)' },
+  { valeur: 'sondage', libelle: 'Sondage (un seul choix, pas de bonne réponse)' },
+  { valeur: 'sondage_multiple', libelle: 'Sondage (plusieurs choix, pas de bonne réponse)' },
   { valeur: 'nuage', libelle: 'Nuage de mots' },
   { valeur: 'ouverte', libelle: 'Question ouverte' },
   { valeur: 'echelle', libelle: 'Échelle de 1 à 5' },
@@ -191,14 +193,19 @@ export interface QuizEdition {
   questions: QuestionEdition[]
 }
 
-export const estQcm = (type: TypeQuestion) => type === 'qcm' || type === 'qcm_multiple'
+/** Question à propositions (QCM ou sondage) : propositions, photos des propositions, mélange… */
+export const estQcm = (type: TypeQuestion) => type === 'qcm' || type === 'qcm_multiple' || type === 'sondage' || type === 'sondage_multiple'
+/** Sondage : des propositions, mais aucune bonne réponse (ni juste ni faux, pas de score). */
+export const estSondage = (type: TypeQuestion) => type === 'sondage' || type === 'sondage_multiple'
+/** Plusieurs propositions cochables (QCM à plusieurs bonnes réponses ou sondage à plusieurs choix). */
+export const estMultiple = (type: TypeQuestion) => type === 'qcm_multiple' || type === 'sondage_multiple'
 
 export function nouvelleQuestion(type: TypeQuestion): QuestionEdition {
   return {
     id: crypto.randomUUID(),
     type,
     enonce: '',
-    choix: type === 'qcm' ? ['', ''] : type === 'qcm_multiple' ? ['', '', ''] : [],
+    choix: type === 'qcm' || type === 'sondage' ? ['', ''] : estMultiple(type) ? ['', '', ''] : [],
     bonne: null,
     bonnes: [],
     annoncerNombre: true,
@@ -254,9 +261,13 @@ export function retirerProposition(q: QuestionEdition, i: number): QuestionEditi
   }
 }
 
-// Passe une question à choix entre « une bonne réponse » et « plusieurs bonnes réponses » sans toucher aux propositions.
-export function convertirQcm(q: QuestionEdition, vers: 'qcm' | 'qcm_multiple'): QuestionEdition {
+// Passe une question à propositions d'un type à l'autre (QCM ⇄ sondage, un choix ⇄ plusieurs) sans toucher aux propositions.
+export function convertirQcm(q: QuestionEdition, vers: 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple'): QuestionEdition {
   if (q.type === vers || !estQcm(q.type)) return q
+  // Vers un sondage : les bonnes réponses sont oubliées.
+  if (estSondage(vers)) return { ...q, type: vers, bonne: null, bonnes: [] }
+  // D'un sondage vers un QCM : aucune bonne réponse cochée, le formateur la choisira.
+  if (estSondage(q.type)) return { ...q, type: vers, bonne: null, bonnes: [] }
   if (vers === 'qcm_multiple') {
     return { ...q, type: vers, bonnes: q.bonne !== null ? [q.bonne] : [], bonne: null }
   }
@@ -405,7 +416,9 @@ export function validerQuestion(q: QuestionEdition): ErreursQuestion {
     if (q.imagesChoix && !e.choix && (q.imagesChoix.length !== q.choix.length || q.imagesChoix.some((c) => !c))) {
       e.photosChoix = 'Ajoute une photo à chaque proposition, ou désactive « Propositions en photos ».'
     }
-    if (q.type === 'qcm') {
+    if (estSondage(q.type)) {
+      // Sondage : pas de bonne réponse à indiquer.
+    } else if (q.type === 'qcm') {
       if (q.bonne === null || q.bonne < 0 || q.bonne >= q.choix.length) {
         e.bonne = 'Indique la bonne réponse en cochant une proposition.'
       }

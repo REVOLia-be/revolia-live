@@ -212,6 +212,7 @@ function Ecran({
         </>
       )
     }
+    // Sondage : pas de bonne réponse, donc l'écran « Merci ! » (comme une échelle ou un nuage).
     const resultatsQuestion =
       etat.question.type === 'qcm_multiple' ? <EcranResultatsMultiple etat={etat} /> : etat.question.type === 'qcm' ? <EcranResultats etat={etat} /> : <EcranResultatsLibre etat={etat} />
     return (
@@ -346,10 +347,10 @@ function EcranQuestion({
           {erreur}
         </p>
       )}
-      {question.type === 'qcm' && question.images_choix && (
+      {(question.type === 'qcm' || question.type === 'sondage') && question.images_choix && (
         <GrilleChoixPhotos choix={question.choix ?? []} images={question.images_choix} bloque={bloque} onChoisir={(i) => repondre(i)} />
       )}
-      {question.type === 'qcm' && !question.images_choix && (
+      {(question.type === 'qcm' || question.type === 'sondage') && !question.images_choix && (
         <div className="flex flex-col gap-3">
           {(question.choix ?? []).map((texte, i) => (
             <button
@@ -367,7 +368,7 @@ function EcranQuestion({
           ))}
         </div>
       )}
-      {question.type === 'qcm_multiple' && (
+      {(question.type === 'qcm_multiple' || question.type === 'sondage_multiple') && (
         <ChoixMultiples question={question} bloque={bloque} onValider={repondre} />
       )}
       {question.type === 'echelle' && (
@@ -411,10 +412,10 @@ function EcranQuestion({
 function libelleReponse(question: NonNullable<EtatSession['question']>, valeur: number | number[] | string): string {
   // Proposition en photo sans légende : « A » seulement (pas de tiret orphelin).
   const nom = (i: number) => (question.choix?.[i]?.trim() ? `${lettre(i)} — ${question.choix[i]}` : question.images_choix ? `Photo ${lettre(i)}` : lettre(i))
-  if (question.type === 'qcm_multiple' && Array.isArray(valeur)) {
+  if ((question.type === 'qcm_multiple' || question.type === 'sondage_multiple') && Array.isArray(valeur)) {
     return [...valeur].sort((a, b) => a - b).map(nom).join(' ; ')
   }
-  if (typeof valeur === 'number' && question.type === 'qcm') return nom(valeur)
+  if (typeof valeur === 'number' && (question.type === 'qcm' || question.type === 'sondage')) return nom(valeur)
   if (question.type === 'echelle') return `${valeur} sur 5`
   return `« ${valeur} »`
 }
@@ -927,7 +928,7 @@ function ReponsesMultiples({
   )
 }
 
-// Résultats d'une question sans bonne réponse (nuage, ouverte, échelle) : jamais de juste/faux.
+// Résultats d'une question sans bonne réponse (nuage, ouverte, échelle, sondage) : jamais de juste/faux.
 function EcranResultatsLibre({ etat }: { etat: EtatSession }) {
   const t = useTexte()
   const question = etat.question!
@@ -945,7 +946,7 @@ function EcranResultatsLibre({ etat }: { etat: EtatSession }) {
         <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
       )}
       {aRepondu &&
-        (plusieurs ? mes : [libelleReponse(question, (resultats.ma_reponse ?? mes[0]) as number | string)]).map((texte, i) => (
+        (plusieurs ? mes : [libelleReponse(question, (resultats.ma_reponse ?? mes[0]) as number | number[] | string)]).map((texte, i) => (
           <div key={i} className="flex min-h-[60px] items-center gap-3 rounded-champ border-2 border-vertFonce px-3 py-2 text-base font-semibold leading-tight">
             <span className="min-w-0 [overflow-wrap:anywhere]">{plusieurs ? `« ${texte} »` : texte}</span>
             <span className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap rounded-pilule border-[1.5px] border-vertFonce px-2 py-0.5 text-xs font-bold">

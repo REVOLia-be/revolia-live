@@ -12,13 +12,16 @@ import { formaterDate, lireRapportParJeton, type QuestionRapport, type RapportCo
 const TYPES: Record<string, string> = {
   qcm: 'QCM · une seule réponse',
   qcm_multiple: 'QCM · plusieurs réponses',
+  sondage: 'Sondage · pas de bonne réponse',
+  sondage_multiple: 'Sondage · plusieurs choix, pas de bonne réponse',
   nuage: 'Nuage de mots · pas de bonne réponse',
   echelle: 'Échelle · pas de bonne réponse',
   ouverte: 'Question ouverte · pas de bonne réponse',
   atelier: 'Atelier · à ton rythme',
 }
 
-const estQcm = (q: QuestionRapport) => q.type === 'qcm' || q.type === 'qcm_multiple'
+// QCM ou sondage : liste des propositions (un sondage n'a jamais de bonnes_reponses, donc ni juste ni faux).
+const estQcm = (q: QuestionRapport) => q.type === 'qcm' || q.type === 'qcm_multiple' || q.type === 'sondage' || q.type === 'sondage_multiple'
 
 function indices(q: QuestionRapport): number[] {
   return (q.mes_reponses ?? []).map((v) => Number(v)).filter((n) => Number.isInteger(n))
