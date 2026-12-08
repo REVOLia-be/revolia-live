@@ -143,7 +143,7 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
 
               {aPropositions(question.type) && resultats ? (
                 <>
-                  {/* Le libellé est AU-DESSUS de la barre : toujours blanc sur bleu violet, quel que soit le remplissage.
+                  {/* Le libellé est AU-DESSUS de la barre : toujours dans la couleur du texte projeté, quel que soit le remplissage.
                       La barre ne sert qu'à mesurer. Bonne réponse : ✓, texte en gras, barre verte ; les autres restent neutres (pas de rouge). */}
                   <div className={`min-h-0 flex-1 ${rangee}`}>
                     {/* Centrage par marges automatiques : si ça déborde, rien n'est poussé hors de la zone. */}
@@ -165,7 +165,7 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
                                 alt={`Proposition ${lettre(i)}`}
                                 fond="projete"
                                 ajuste="cover"
-                                className={`h-[1.9em] w-[1.9em] shrink-0 rounded-champ border-2 ${bonne ? 'border-vert' : 'border-pTrait'}`}
+                                className={`h-[1.9em] w-[1.9em] shrink-0 rounded-champ border-2 ${bonne ? 'border-pMarque' : 'border-pTrait'}`}
                               />
                             )}
                             <div className="min-w-0 flex-1">

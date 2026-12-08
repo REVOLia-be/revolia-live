@@ -100,7 +100,7 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
               <p className="mt-[0.5vh] [font-size:max(0.5em,14px)]">
                 {estSondage(question.type) ? (
                   <>
-                    <strong className="font-bold text-vertClair">
+                    <strong className="font-bold text-pAccent">
                       {question.type === 'sondage_multiple' ? 'Sondage · plusieurs choix possibles' : 'Sondage'}
                     </strong>
                     {' · '}
