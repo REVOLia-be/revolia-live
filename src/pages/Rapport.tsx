@@ -12,8 +12,8 @@ import { formaterDate, lireRapportParJeton, type QuestionRapport, type RapportCo
 const TYPES: Record<string, string> = {
   qcm: 'QCM · une seule réponse',
   qcm_multiple: 'QCM · plusieurs réponses',
-  sondage: 'Sondage · pas de bonne réponse',
-  sondage_multiple: 'Sondage · plusieurs choix, pas de bonne réponse',
+  sondage: 'Sondage',
+  sondage_multiple: 'Sondage · plusieurs choix',
   nuage: 'Nuage de mots · pas de bonne réponse',
   echelle: 'Échelle · pas de bonne réponse',
   ouverte: 'Question ouverte · pas de bonne réponse',

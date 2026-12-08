@@ -7,8 +7,8 @@ export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multipl
 export const TYPES: { valeur: TypeQuestion; libelle: string }[] = [
   { valeur: 'qcm', libelle: 'Choix multiple (une bonne réponse)' },
   { valeur: 'qcm_multiple', libelle: 'Choix multiple (plusieurs bonnes réponses)' },
-  { valeur: 'sondage', libelle: 'Sondage (un seul choix, pas de bonne réponse)' },
-  { valeur: 'sondage_multiple', libelle: 'Sondage (plusieurs choix, pas de bonne réponse)' },
+  { valeur: 'sondage', libelle: 'Sondage (un seul choix)' },
+  { valeur: 'sondage_multiple', libelle: 'Sondage (plusieurs choix)' },
   { valeur: 'nuage', libelle: 'Nuage de mots' },
   { valeur: 'ouverte', libelle: 'Question ouverte' },
   { valeur: 'echelle', libelle: 'Échelle de 1 à 5' },

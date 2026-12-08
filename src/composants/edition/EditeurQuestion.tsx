@@ -168,7 +168,7 @@ export default function EditeurQuestion({
         <fieldset>
           <legend className="mb-1 text-base font-semibold">
             {sondage
-              ? 'Propositions (pas de bonne réponse : chacun donne son avis)'
+              ? 'Propositions'
               : multiple
                 ? 'Propositions (coche toutes les bonnes réponses, au moins 2)'
                 : 'Propositions (coche la bonne réponse)'}
@@ -409,7 +409,7 @@ export default function EditeurQuestion({
                 )
               }
             >
-              {sondage ? 'Transformer en QCM (avec bonne réponse)' : 'Transformer en sondage (sans bonne réponse)'}
+              {sondage ? 'Transformer en QCM' : 'Transformer en sondage'}
             </button>
             <p className="mt-1 text-sm">
               {sondage

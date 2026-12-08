@@ -101,7 +101,7 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
                 {estSondage(question.type) ? (
                   <>
                     <strong className="font-bold text-vertClair">
-                      {question.type === 'sondage_multiple' ? 'Sondage · plusieurs choix possibles' : 'Sondage · pas de bonne réponse'}
+                      {question.type === 'sondage_multiple' ? 'Sondage · plusieurs choix possibles' : 'Sondage'}
                     </strong>
                     {' · '}
                   </>
