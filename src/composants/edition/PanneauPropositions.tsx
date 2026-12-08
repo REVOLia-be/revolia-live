@@ -6,7 +6,7 @@ import Bouton from '../Bouton'
 import Carte from '../Carte'
 import { messageErreur } from '../../lib/erreurs'
 import { supabase } from '../../lib/supabase'
-import { TYPES, type QuestionEdition, type TypeQuestion } from './modele'
+import { TYPES, estSondage, type QuestionEdition, type TypeQuestion } from './modele'
 
 type Niveau = 'decouverte' | 'intermediaire' | 'expert'
 
@@ -291,7 +291,8 @@ export default function PanneauPropositions({ onAjouter, onFermer }: Props) {
           <fieldset>
             <legend className="mb-1 text-base font-semibold">Types de questions</legend>
             <div className="flex flex-col gap-2">
-              {TYPES.map((t) => (
+              {/* Les sondages n'ont pas de bonne réponse à tirer d'un document : ils ne sont pas proposés ici. */}
+              {TYPES.filter((t) => !estSondage(t.valeur)).map((t) => (
                 <label key={t.valeur} className="flex min-h-[44px] items-center gap-3 text-lg">
                   <input
                     type="checkbox"

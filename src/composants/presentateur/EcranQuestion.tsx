@@ -2,7 +2,7 @@ import Bouton from '../Bouton'
 import Photo from '../Photo'
 import ZonesEcran from './ZonesEcran'
 import ContenuAjuste from './ContenuAjuste'
-import { lettre, type EtatSession } from '../../lib/session'
+import { aPropositions, estSondage, lettre, type EtatSession } from '../../lib/session'
 import { useTexte } from '../../lib/adresse'
 
 interface Props {
@@ -21,7 +21,7 @@ const LARGEUR_PHOTO = ['w-[42%]', 'w-[34%]', 'w-[28%]']
 export default function EcranQuestion({ etat, secondes, enCours, erreur, onArreter, totalReponses = null }: Props) {
   const t = useTexte()
   const question = etat.question!
-  const qcm = question.type === 'qcm' || question.type === 'qcm_multiple'
+  const qcm = aPropositions(question.type) // QCM ou sondage : les propositions s'affichent
   const image = question.image ?? null
   const imagesChoix = qcm ? question.images_choix ?? null : null
   const aEnonce = question.enonce.trim().length > 0
@@ -98,7 +98,14 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
               {aEnonce && <h1 data-texte-principal className="[overflow-wrap:anywhere] text-[0.95em] leading-tight">{question.enonce}</h1>}
               {!aEnonce && <h1 className="sr-only">Question {question.ordre} sur {etat.nb_questions}</h1>}
               <p className="mt-[0.5vh] [font-size:max(0.5em,14px)]">
-                {question.type === 'qcm_multiple' ? (
+                {estSondage(question.type) ? (
+                  <>
+                    <strong className="font-bold text-vertClair">
+                      {question.type === 'sondage_multiple' ? 'Sondage · plusieurs choix possibles' : 'Sondage'}
+                    </strong>
+                    {' · '}
+                  </>
+                ) : question.type === 'qcm_multiple' ? (
                   <>
                     <strong className="font-bold text-vertClair">
                       {question.nb_bonnes ? `${question.nb_bonnes} bonnes réponses` : 'Plusieurs réponses possibles'}

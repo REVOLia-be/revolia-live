@@ -20,6 +20,8 @@ import { z } from 'npm:zod@4.6.7'
 import {
   LIMITES,
   TYPES,
+  aPropositions,
+  estSondage,
   validerCelebrations,
   validerDescription,
   validerQuestion,
@@ -383,17 +385,17 @@ const decrire = (p: PhotoPreparee, chemin: string) => ({
 const questionSchema = z
   .object({
     type: z.enum(TYPES).describe(
-      "qcm = une seule bonne réponse ; qcm_multiple = plusieurs bonnes réponses ; nuage = réponse en un mot (nuage de mots) ; ouverte = réponse libre courte ; echelle = note de 1 à 5.",
+      "qcm = une seule bonne réponse ; qcm_multiple = plusieurs bonnes réponses ; sondage = un seul choix parmi des propositions, sans bonne réponse (avis, habitudes, attentes) ; sondage_multiple = plusieurs choix possibles, sans bonne réponse ; nuage = réponse en un mot (nuage de mots) ; ouverte = réponse libre courte ; echelle = note de 1 à 5.",
     ),
     enonce: z.string().describe(`Texte de la question, ${LIMITES.enonce} caractères maximum. Court, clair, sans piège.`),
     choix: z
       .array(z.string())
       .optional()
-      .describe(`Propositions (qcm et qcm_multiple uniquement) : ${LIMITES.choix.min} à ${LIMITES.choix.max}, de ${LIMITES.proposition} caractères maximum chacune, toutes différentes. Interdit pour les autres types.`),
+      .describe(`Propositions (qcm, qcm_multiple, sondage et sondage_multiple uniquement) : ${LIMITES.choix.min} à ${LIMITES.choix.max}, de ${LIMITES.proposition} caractères maximum chacune, toutes différentes. Interdit pour les autres types.`),
     bonnes_reponses: z
       .array(z.number().int())
       .optional()
-      .describe('Indices des bonnes propositions, en partant de 0 (la 1re proposition = 0). qcm : exactement 1 indice, ex. [2]. qcm_multiple : au moins 2 indices et jamais toutes les propositions. Interdit pour les autres types.'),
+      .describe('Indices des bonnes propositions, en partant de 0 (la 1re proposition = 0). qcm : exactement 1 indice, ex. [2]. qcm_multiple : au moins 2 indices et jamais toutes les propositions. Interdit pour les autres types (sondages compris : un sondage n\'a pas de bonne réponse).'),
     annoncer_nombre: z.boolean().optional().describe('qcm_multiple uniquement : annoncer aux participants combien de réponses cocher (défaut true).'),
     libelle_min: z.string().optional().describe(`echelle uniquement : texte de la note 1 (ex. « Pas du tout »), ${LIMITES.libelle} caractères maximum.`),
     libelle_max: z.string().optional().describe(`echelle uniquement : texte de la note 5 (ex. « Tout à fait »), ${LIMITES.libelle} caractères maximum.`),
@@ -436,7 +438,8 @@ const INSTRUCTIONS =
   "REVOLia Live est un outil de quiz en direct, pédagogique et coopératif par défaut, pour des formations en présentiel auprès de débutants en IA. " +
   "Ne propose jamais de classement ni de comparaison entre personnes. Seule exception : le « mode compétition » d'un quiz (points + top 5), à n'activer que si le formateur le demande explicitement. " +
   "Écris des questions courtes, bienveillantes et adaptées à des débutants (vocabulaire simple, jamais piégeux). " +
-  `Propositions de QCM : ${LIMITES.proposition} caractères maximum, de même longueur et de même forme. ` +
+  `Propositions de QCM et de sondage : ${LIMITES.proposition} caractères maximum, de même longueur et de même forme. ` +
+  "Pour recueillir un avis, des habitudes ou des attentes (pas de bonne réponse), utilise le type « sondage » (un seul choix) ou « sondage_multiple » (plusieurs choix) : les résultats s'affichent en répartition, sans juste ni faux. " +
   "Ajoute si possible un « Pourquoi ? » (explication) à chaque question. " +
   "Photos : tu peux en ajouter avec ajouter_photo_question (une photo pour la question) ou definir_photos_propositions (une photo par proposition d'un QCM : toutes ou aucune), et les retirer avec retirer_photo_question / retirer_photos_propositions. " +
   "Une source = EXACTEMENT une adresse https:// ({ url }) ou un contenu base64 ({ base64, type_mime }) ; JPEG, PNG ou WebP ; 5 Mo maximum par adresse, 1,5 Mo en base64 ; les photos sont réduites automatiquement (1280 px et 250 Ko pour une question, 640 px et 80 Ko pour une proposition) et celles qui restent trop lourdes sont refusées. " +
@@ -445,7 +448,7 @@ const INSTRUCTIONS =
   "Chartes graphiques : lister_chartes donne celles du formateur ; ne choisis une charte (paramètre « charte » de creer_quiz / modifier_quiz) que si le formateur le demande, sinon laisse la charte REVOLia par défaut. Tu ne peux pas créer de charte. " +
   "Tu ne peux pas supprimer un quiz ni lancer une session en direct ; le formateur le fait dans l'application.";
 
-const VERSION_SERVEUR = '1.4.0'
+const VERSION_SERVEUR = '1.5.0'
 const SECURITE_OUTILS = [{ type: 'oauth2', scopes: ['openid', 'email', 'profile'] }]
 
 // Liens publics d'un quiz : participation (code permanent) et page de lancement.
@@ -729,7 +732,9 @@ function construireServeur(ctx: Contexte): McpServer {
       const champs = a.champs ?? {}
       if (Object.keys(champs).length === 0) refuser("« champs » est vide : indique au moins un champ à modifier.")
 
-      if (cible.images_choix && (champs.choix !== undefined || champs.type !== undefined)) {
+      // Avec des photos sur les propositions : le type peut seulement passer d'un QCM à un sondage (ou l'inverse), propositions inchangées.
+      const typeCompatiblePhotos = champs.type === undefined || (aPropositions(champs.type) && aPropositions(cible.type))
+      if (cible.images_choix && (champs.choix !== undefined || !typeCompatiblePhotos)) {
         refuser(`question ${numero} : ses propositions ont des photos ; son type et ses propositions ne peuvent pas être changés ici. Utilise retirer_photos_propositions d'abord, ou definir_photos_propositions (avec legendes) pour changer les textes. Tu peux modifier les autres champs.`)
       }
 
@@ -740,11 +745,12 @@ function construireServeur(ctx: Contexte): McpServer {
         else fusion[cle] = v
       }
       // Passage d'un QCM à un autre type sans propositions fournies : on retire les propositions devenues sans objet.
-      const famille = (t: unknown) => t === 'qcm' || t === 'qcm_multiple'
-      if (champs.type !== undefined && !famille(champs.type)) {
+      if (champs.type !== undefined && !aPropositions(champs.type)) {
         if (champs.choix === undefined) delete fusion.choix
         if (champs.bonnes_reponses === undefined) delete fusion.bonnes_reponses
       }
+      // Vers un sondage : les bonnes réponses de l'ancien QCM disparaissent (un sondage n'en a pas).
+      if (champs.type !== undefined && estSondage(champs.type) && champs.bonnes_reponses === undefined) delete fusion.bonnes_reponses
       const r = validerQuestion(fusion, `question ${numero}`, { enonceVideAutorise: !!cible.image_question, propositionMax: cible.images_choix ? LIMITES_PHOTO.legende : undefined })
       if (!r.ligne) rapport(r.erreurs)
 
@@ -903,10 +909,10 @@ function construireServeur(ctx: Contexte): McpServer {
     {
       title: 'Définir les photos des propositions',
       description:
-        `Met une photo sur CHAQUE proposition d'un QCM ou d'un QCM à plusieurs réponses (toutes ou aucune ; remplace les anciennes). \`sources\` : une source par proposition, dans l'ordre des propositions, et leur nombre doit être égal au nombre de propositions de la question. \`legendes\` (facultatif) : un texte par proposition, ${LIMITES_PHOTO.legende} caractères maximum, qui REMPLACE le texte des propositions (le texte affiché sous la photo) ; elles doivent être toutes différentes. Chaque photo est contrôlée (JPEG, PNG ou WebP, vérifié sur le contenu) puis réduite à ${REGLAGES.choix.cote} px et ${REGLAGES.choix.maxOctets / 1024} Ko au plus. Limites : 5 Mo par adresse, ${(LIMITES_PHOTO.base64Octets / 1048576).toFixed(1).replace('.', ',')} Mo par photo en base64, ${LIMITES_PHOTO.totalOctetsParAppel / 1048576} Mo de base64 au total par appel. Si une photo est refusée, rien n'est enregistré. ${RAPPEL_DROITS}`,
+        `Met une photo sur CHAQUE proposition d'un QCM ou d'un sondage (toutes ou aucune ; remplace les anciennes). \`sources\` : une source par proposition, dans l'ordre des propositions, et leur nombre doit être égal au nombre de propositions de la question. \`legendes\` (facultatif) : un texte par proposition, ${LIMITES_PHOTO.legende} caractères maximum, qui REMPLACE le texte des propositions (le texte affiché sous la photo) ; elles doivent être toutes différentes. Chaque photo est contrôlée (JPEG, PNG ou WebP, vérifié sur le contenu) puis réduite à ${REGLAGES.choix.cote} px et ${REGLAGES.choix.maxOctets / 1024} Ko au plus. Limites : 5 Mo par adresse, ${(LIMITES_PHOTO.base64Octets / 1048576).toFixed(1).replace('.', ',')} Mo par photo en base64, ${LIMITES_PHOTO.totalOctetsParAppel / 1048576} Mo de base64 au total par appel. Si une photo est refusée, rien n'est enregistré. ${RAPPEL_DROITS}`,
       inputSchema: {
         quiz_id: idQuiz,
-        numero: z.number().int().describe('Numéro de la question (à partir de 1). Doit être un QCM ou un QCM à plusieurs réponses.'),
+        numero: z.number().int().describe('Numéro de la question (à partir de 1). Doit être un QCM ou un sondage.'),
         sources: z.array(sourceSchema).describe('Une source par proposition, dans l\'ordre.'),
         legendes: z.array(z.string()).optional().describe(`Facultatif : un texte par proposition (${LIMITES_PHOTO.legende} caractères maximum chacun), qui remplace le texte actuel des propositions.`),
       },
@@ -915,8 +921,8 @@ function construireServeur(ctx: Contexte): McpServer {
     outil(ctx, async (a: { quiz_id: string; numero: number; sources: SourcePhoto[]; legendes?: string[] }) => {
       await chargerQuiz(ctx, a.quiz_id)
       const cible = trouverQuestion(await chargerQuestions(ctx, a.quiz_id), a.numero)
-      if (cible.type !== 'qcm' && cible.type !== 'qcm_multiple') {
-        refuser(`La question ${a.numero} est de type « ${cible.type} » : des photos sur les propositions ne sont possibles que pour un QCM ou un QCM à plusieurs réponses.`)
+      if (!aPropositions(cible.type)) {
+        refuser(`La question ${a.numero} est de type « ${cible.type} » : des photos sur les propositions ne sont possibles que pour un QCM ou un sondage.`)
       }
       const nb = (cible.choix as string[]).length
       if (!Array.isArray(a.sources) || a.sources.length !== nb) {

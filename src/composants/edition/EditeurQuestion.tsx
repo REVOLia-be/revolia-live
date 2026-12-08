@@ -11,6 +11,8 @@ import {
   deplacerProposition,
   melangerPropositions,
   estQcm,
+  estMultiple,
+  estSondage,
   DUREES,
   LIMITES,
   TYPES,
@@ -68,7 +70,8 @@ export default function EditeurQuestion({
 }) {
   const err = afficherErreurs ? erreurs : {}
   const libelleType = TYPES.find((t) => t.valeur === question.type)?.libelle ?? ''
-  const multiple = question.type === 'qcm_multiple'
+  const multiple = question.type === 'qcm_multiple' // QCM à plusieurs BONNES réponses
+  const sondage = estSondage(question.type) // aucune bonne réponse
   const maj = (partiel: Partial<QuestionEdition>) => onChange({ ...question, ...partiel })
 
   const enPhotos = question.imagesChoix !== null
@@ -164,13 +167,17 @@ export default function EditeurQuestion({
       {estQcm(question.type) && (
         <fieldset>
           <legend className="mb-1 text-base font-semibold">
-            {multiple ? 'Propositions (coche toutes les bonnes réponses, au moins 2)' : 'Propositions (coche la bonne réponse)'}
+            {sondage
+              ? 'Propositions'
+              : multiple
+                ? 'Propositions (coche toutes les bonnes réponses, au moins 2)'
+                : 'Propositions (coche la bonne réponse)'}
           </legend>
           <div className="flex flex-col gap-2">
             {question.choix.map((c, i) => (
               <div key={i}>
               <div className="flex items-center gap-3">
-                {multiple ? (
+                {sondage ? null : multiple ? (
                   <input
                     type="checkbox"
                     checked={question.bonnes.includes(i)}
@@ -367,15 +374,49 @@ export default function EditeurQuestion({
       )}
 
       {estQcm(question.type) && (
-        <div>
-          <button type="button" className={PETIT_BOUTON} onClick={() => onChange(convertirQcm(question, multiple ? 'qcm' : 'qcm_multiple'))}>
-            {multiple ? 'Passer en une seule bonne réponse' : 'Passer en plusieurs bonnes réponses'}
-          </button>
-          <p className="mt-1 text-sm">
-            {multiple
-              ? 'Tes propositions sont gardées ; seule la première bonne réponse cochée sera conservée.'
-              : 'Tes propositions sont gardées ; la bonne réponse actuelle reste cochée, tu pourras en cocher d\'autres.'}
-          </p>
+        <div className="flex flex-col gap-2">
+          {!sondage && (
+            <div>
+              <button type="button" className={PETIT_BOUTON} onClick={() => onChange(convertirQcm(question, multiple ? 'qcm' : 'qcm_multiple'))}>
+                {multiple ? 'Passer en une seule bonne réponse' : 'Passer en plusieurs bonnes réponses'}
+              </button>
+              <p className="mt-1 text-sm">
+                {multiple
+                  ? 'Tes propositions sont gardées ; seule la première bonne réponse cochée sera conservée.'
+                  : 'Tes propositions sont gardées ; la bonne réponse actuelle reste cochée, tu pourras en cocher d\'autres.'}
+              </p>
+            </div>
+          )}
+          {sondage && (
+            <div>
+              <button
+                type="button"
+                className={PETIT_BOUTON}
+                onClick={() => onChange(convertirQcm(question, question.type === 'sondage' ? 'sondage_multiple' : 'sondage'))}
+              >
+                {question.type === 'sondage' ? 'Permettre plusieurs choix' : 'Un seul choix par personne'}
+              </button>
+              <p className="mt-1 text-sm">Tes propositions sont gardées.</p>
+            </div>
+          )}
+          <div>
+            <button
+              type="button"
+              className={PETIT_BOUTON}
+              onClick={() =>
+                onChange(
+                  convertirQcm(question, sondage ? (estMultiple(question.type) ? 'qcm_multiple' : 'qcm') : estMultiple(question.type) ? 'sondage_multiple' : 'sondage'),
+                )
+              }
+            >
+              {sondage ? 'Transformer en QCM' : 'Transformer en sondage'}
+            </button>
+            <p className="mt-1 text-sm">
+              {sondage
+                ? 'Tes propositions sont gardées ; tu cocheras ensuite la bonne réponse.'
+                : 'Tes propositions sont gardées ; les bonnes réponses cochées sont retirées.'}
+            </p>
+          </div>
         </div>
       )}
 
@@ -384,7 +425,9 @@ export default function EditeurQuestion({
           Pourquoi ? (facultatif)
         </label>
         <p id={`aide-explication-${question.id}`} className="mb-1 text-sm">
-          2 ou 3 phrases qui expliquent la bonne réponse ou l'idée à retenir. Elles s'affichent après la question, jamais avant.
+          {sondage
+            ? "2 ou 3 phrases pour commenter les résultats ou donner l'idée à retenir. Elles s'affichent après la question, jamais avant."
+            : "2 ou 3 phrases qui expliquent la bonne réponse ou l'idée à retenir. Elles s'affichent après la question, jamais avant."}
         </p>
         <textarea
           id={`explication-${question.id}`}
@@ -438,6 +481,7 @@ function Apercu({ question }: { question: QuestionEdition }) {
         {(question.enonce.trim() || !question.image) && (
           <p className="text-lg font-semibold">{question.enonce.trim() || 'Ta question apparaîtra ici'}</p>
         )}
+        {question.type === 'sondage_multiple' && <p className="text-base font-semibold">Plusieurs réponses possibles</p>}
         {question.type === 'qcm_multiple' && (
           <p className="text-base font-semibold">
             {question.annoncerNombre && question.bonnes.length >= 2 ? `Choisis ${question.bonnes.length} réponses` : 'Plusieurs réponses possibles'}
@@ -462,20 +506,20 @@ function Apercu({ question }: { question: QuestionEdition }) {
             ))}
           </div>
         )}
-        {question.type === 'qcm' && !question.imagesChoix &&
+        {(question.type === 'qcm' || question.type === 'sondage') && !question.imagesChoix &&
           question.choix.map((c, i) => (
             <div key={i} className={cases}>
               {c.trim() || `Proposition ${i + 1}`}
             </div>
           ))}
-        {question.type === 'qcm_multiple' && !question.imagesChoix &&
+        {estMultiple(question.type) && !question.imagesChoix &&
           question.choix.map((c, i) => (
             <div key={i} className={`${cases} gap-3`}>
               <span aria-hidden className="h-5 w-5 shrink-0 rounded-sm border-2 border-vert" />
               {c.trim() || `Proposition ${i + 1}`}
             </div>
           ))}
-        {question.type === 'qcm_multiple' && <div className={`${cases} justify-center bg-vert font-semibold text-blanc`}>Valider</div>}
+        {estMultiple(question.type) && <div className={`${cases} justify-center bg-vert font-semibold text-blanc`}>Valider</div>}
         {question.type === 'nuage' && <div className={`${cases} text-discret`}>Un mot ou une expression courte…</div>}
         {question.type === 'ouverte' && <div className={`${cases} min-h-[88px] items-start py-2 text-discret`}>Ta réponse…</div>}
         {question.type === 'echelle' && (

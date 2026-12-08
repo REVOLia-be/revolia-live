@@ -57,7 +57,7 @@ Métadonnées du serveur d'autorisation : `https://igwnzxyraxxyaprdkkvu.supabase
 
 Il n'existe **aucun outil pour supprimer un quiz** ni pour lancer une session.
 
-Format d'une question : `{ type, enonce, choix?, bonnes_reponses?, annoncer_nombre?, libelle_min?, libelle_max?, duree_secondes?, explication? }`. `bonnes_reponses` = indices en base 0 (exactement 1 pour `qcm`, au moins 2 et pas toutes pour `qcm_multiple`). Propositions limitées à 100 caractères (confort d'affichage ; la base n'impose pas cette limite).
+Format d'une question : `{ type, enonce, choix?, bonnes_reponses?, annoncer_nombre?, libelle_min?, libelle_max?, duree_secondes?, explication? }`. `bonnes_reponses` = indices en base 0 (exactement 1 pour `qcm`, au moins 2 et pas toutes pour `qcm_multiple`, aucun pour `sondage` et `sondage_multiple`, qui n'ont pas de bonne réponse). Propositions limitées à 100 caractères (confort d'affichage ; la base n'impose pas cette limite).
 
 ## Photos
 
