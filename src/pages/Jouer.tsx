@@ -4,6 +4,7 @@ import BlocPourquoi from '../composants/BlocPourquoi'
 import Bouton from '../composants/Bouton'
 import JaugeCollective from '../composants/JaugeCollective'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
+import BarreValidation from '../composants/BarreValidation'
 import { Ampoule, Coche, Fleche, Personne } from '../composants/Pictos'
 import { appelerRpc } from '../lib/api'
 import { assurerConnexionAnonyme } from '../lib/auth'
@@ -289,6 +290,20 @@ function EcranQuestion({
     }
   }
 
+  // Fin du temps : si une réponse était prête (texte tapé, cases cochées) mais pas encore envoyée,
+  // on l'envoie automatiquement (le serveur accepte encore 2 secondes après la fin).
+  const brouillon = useRef<number[] | string | null>(null)
+  const envoiAutomatique = useRef(false)
+  useEffect(() => {
+    if (!tempsEcoule || aRepondu || envoiAutomatique.current || brouillon.current === null) return
+    envoiAutomatique.current = true
+    void repondre(brouillon.current)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tempsEcoule, aRepondu])
+  const garderBrouillon = (valeur: number[] | string) => {
+    brouillon.current = (typeof valeur === 'string' ? valeur.trim() : valeur.length) ? valeur : null
+  }
+
   // Question ouverte à réponses multiples : envoi une par une, la liste « Tes réponses » se remplit.
   const maxReponses = question.type === 'ouverte' ? Math.max(1, question.max_reponses ?? 1) : 1
   if (maxReponses > 1) {
@@ -318,6 +333,10 @@ function EcranQuestion({
         <p className="text-lg">{t("Regarde l'écran pour découvrir les résultats.", "Regardez l'écran pour découvrir les résultats.")}</p>
       </>
     )
+  }
+
+  if (tempsEcoule && envoi) {
+    return <h1 className="text-3xl">{t('On envoie ta réponse…', 'On envoie votre réponse…')}</h1>
   }
 
   if (tempsEcoule) {
@@ -369,7 +388,7 @@ function EcranQuestion({
         </div>
       )}
       {(question.type === 'qcm_multiple' || question.type === 'sondage_multiple') && (
-        <ChoixMultiples question={question} bloque={bloque} onValider={repondre} />
+        <ChoixMultiples question={question} bloque={bloque} onValider={repondre} onBrouillon={garderBrouillon} />
       )}
       {question.type === 'echelle' && (
         <div className="flex flex-col gap-2">
@@ -399,10 +418,11 @@ function EcranQuestion({
           indication="Un mot ou une courte expression"
           envoi={bloque}
           onEnvoyer={repondre}
+          onBrouillon={garderBrouillon}
         />
       )}
       {question.type === 'ouverte' && (
-        <ChampTexte maximum={280} indication={t('Écris ta réponse', 'Écrivez votre réponse')} envoi={bloque} onEnvoyer={repondre} />
+        <ChampTexte maximum={280} indication={t('Écris ta réponse', 'Écrivez votre réponse')} envoi={bloque} onEnvoyer={repondre} onBrouillon={garderBrouillon} />
       )}
     </>
   )
@@ -556,10 +576,13 @@ function ChoixMultiples({
   question,
   bloque,
   onValider,
+  onBrouillon,
 }: {
   question: NonNullable<EtatSession['question']>
   bloque: boolean
   onValider: (indices: number[]) => void
+  /** Cases cochées, pour les envoyer automatiquement quand le temps se termine. */
+  onBrouillon?: (indices: number[]) => void
 }) {
   const t = useTexte()
   const [choisis, setChoisis] = useState<number[]>([])
@@ -568,7 +591,9 @@ function ChoixMultiples({
   const bonNombre = choisis.length > 0 && (attendu === null || choisis.length === attendu)
 
   function basculer(i: number) {
-    setChoisis((c) => (c.includes(i) ? c.filter((x) => x !== i) : [...c, i]))
+    const suivants = choisis.includes(i) ? choisis.filter((x) => x !== i) : [...choisis, i]
+    setChoisis(suivants)
+    onBrouillon?.([...suivants].sort((a, b) => a - b))
   }
 
   return (
@@ -616,12 +641,14 @@ function ChoixMultiples({
         })}
       </div>
       )}
-      <p role="status" className="text-base font-semibold text-discret">
-        {attendu !== null ? `${choisis.length} / ${attendu} choisie${choisis.length > 1 ? 's' : ''}` : `${choisis.length} choisie${choisis.length > 1 ? 's' : ''}`}
-      </p>
-      <Bouton type="submit" disabled={!bonNombre || bloque || envoye}>
-        Valider
-      </Bouton>
+      <BarreValidation>
+        <p role="status" className="mb-2 text-center text-base font-semibold text-discret">
+          {attendu !== null ? `${choisis.length} / ${attendu} choisie${choisis.length > 1 ? 's' : ''}` : `${choisis.length} choisie${choisis.length > 1 ? 's' : ''}`}
+        </p>
+        <Bouton type="submit" disabled={!bonNombre || bloque || envoye}>
+          Valider
+        </Bouton>
+      </BarreValidation>
     </form>
   )
 }
@@ -716,69 +743,97 @@ function EcranResultatsMultiple({ etat }: { etat: EtatSession }) {
   )
 }
 
-// Champ de saisie avec compteur de caractères et bouton Envoyer (nuage et question ouverte).
+// Champ de saisie avec compteur de caractères et bouton d'envoi (nuage et question ouverte).
+// Le bouton est sur la même ligne que le champ, comme dans une messagerie : quand le clavier s'ouvre,
+// le téléphone fait défiler jusqu'au champ, donc le bouton reste visible (même sur iPhone).
+// La touche « Envoyer » du clavier envoie aussi (enterKeyHint), et le brouillon est remonté
+// pour un envoi automatique à la fin du temps (onBrouillon).
 function ChampTexte({
   maximum,
   ligneUnique = false,
   indication,
   envoi,
   onEnvoyer,
+  onBrouillon,
   vider = false,
-  libelleBouton = 'Envoyer',
 }: {
   maximum: number
   ligneUnique?: boolean
   indication: string
   envoi: boolean
   onEnvoyer: (texte: string) => void | boolean | Promise<boolean | void>
+  /** Texte en cours de saisie, pour l'envoyer automatiquement quand le temps se termine. */
+  onBrouillon?: (texte: string) => void
   /** Vide le champ après un envoi réussi (réponses multiples). */
   vider?: boolean
-  libelleBouton?: string
 }) {
   const [texte, setTexte] = useState('')
   const vide = texte.trim().length === 0
+  const formulaire = useRef<HTMLFormElement>(null)
   const classes =
-    'w-full rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-xl text-vertFonce placeholder:text-discret'
+    'min-w-0 flex-1 rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-xl text-vertFonce placeholder:text-discret'
+
+  function changer(valeur: string) {
+    setTexte(valeur)
+    onBrouillon?.(valeur)
+  }
 
   return (
     <form
-      className="flex flex-col gap-3"
+      ref={formulaire}
+      className="flex flex-col gap-2"
       onSubmit={async (e) => {
         e.preventDefault()
-        if (vide) return
+        if (vide || envoi) return
         const ok = await onEnvoyer(texte.trim())
-        if (vider && ok !== false) setTexte('')
+        if (vider && ok !== false) changer('')
       }}
     >
       <label className="text-lg" htmlFor="saisie">
         {indication}
       </label>
-      {ligneUnique ? (
-        <input
-          id="saisie"
-          type="text"
-          autoComplete="off"
-          maxLength={maximum}
-          value={texte}
-          onChange={(e) => setTexte(e.target.value)}
-          className={`${classes} min-h-[64px]`}
-        />
-      ) : (
-        <textarea
-          id="saisie"
-          rows={5}
-          maxLength={maximum}
-          value={texte}
-          onChange={(e) => setTexte(e.target.value)}
-          className={classes}
-        />
-      )}
+      <div className="flex items-end gap-3">
+        {ligneUnique ? (
+          <input
+            id="saisie"
+            type="text"
+            autoComplete="off"
+            enterKeyHint="send"
+            maxLength={maximum}
+            value={texte}
+            onChange={(e) => changer(e.target.value)}
+            className={`${classes} min-h-[64px]`}
+          />
+        ) : (
+          <textarea
+            id="saisie"
+            rows={3}
+            enterKeyHint="send"
+            maxLength={maximum}
+            value={texte}
+            onChange={(e) => changer(e.target.value)}
+            onKeyDown={(e) => {
+              // Touche « Envoyer » du clavier : on envoie au lieu d'aller à la ligne.
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                formulaire.current?.requestSubmit()
+              }
+            }}
+            className={`${classes} resize-none`}
+          />
+        )}
+        <button
+          type="submit"
+          disabled={envoi || vide}
+          className="mb-1 flex min-h-[56px] shrink-0 items-center gap-1 rounded-pilule bg-bouton px-5 text-lg font-semibold text-surBouton transition-colors hover:bg-boutonSurvol disabled:cursor-not-allowed disabled:bg-inactif disabled:text-blanc"
+        >
+          Envoyer
+          <Fleche taille={20} />
+        </button>
+      </div>
       <p className="text-right text-sm font-semibold tabular-nums">
         {texte.length} / {maximum} caractères
       </p>
-      <Bouton type="submit" disabled={envoi || vide}>
-        {libelleBouton}
-      </Bouton>
     </form>
   )
 }
@@ -820,6 +875,16 @@ function ReponsesMultiples({
   const liste = locales.length > serveur.length ? locales : serveur
   const n = liste.length
   const auMaximum = n >= max || termineParServeur
+
+  // Fin du temps : la réponse en cours d'écriture part automatiquement.
+  const brouillon = useRef('')
+  const envoiAutomatique = useRef(false)
+  useEffect(() => {
+    if (!tempsEcoule || auMaximum || termine || envoiAutomatique.current || !brouillon.current.trim()) return
+    envoiAutomatique.current = true
+    void envoyer(brouillon.current.trim())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tempsEcoule])
 
   async function envoyer(texte: string): Promise<boolean> {
     if (envoi) return false
@@ -916,8 +981,8 @@ function ReponsesMultiples({
         indication={n === 0 ? t('Écris ta réponse', 'Écrivez votre réponse') : t('Écris une autre réponse', 'Écrivez une autre réponse')}
         envoi={bloque}
         onEnvoyer={envoyer}
+        onBrouillon={(texte) => (brouillon.current = texte)}
         vider
-        libelleBouton={n === 0 ? 'Envoyer' : 'Envoyer cette réponse'}
       />
       {n > 0 && (
         <Bouton type="button" variante="secondaire" onClick={() => setTermine(true)} disabled={bloque}>
