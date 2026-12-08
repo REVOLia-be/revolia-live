@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { messageErreur } from '../../lib/erreurs'
 import {
   enregistrerReglagesQuiz,
+  lireParametres,
   lireReglagesQuiz,
   liensValides,
   nettoyerLiens,
   type LienSuivi,
   type ModeReglage,
+  type ParametresRapport,
   type ReglagesQuiz,
 } from '../../lib/rapport'
 import Bouton from '../Bouton'
@@ -54,6 +56,7 @@ function ChoixMode({ legende, valeur, onChange, aide, disabled }: { legende: str
 // Panneau « Rapport & liens » d'un quiz : l'administration garde le dernier mot à chaque niveau.
 export default function PanneauRapportQuiz({ quizId, titre, onFermer }: { quizId: string; titre: string; onFermer: () => void }) {
   const [r, setR] = useState<ReglagesQuiz | null>(null)
+  const [generaux, setGeneraux] = useState<ParametresRapport | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
@@ -64,6 +67,10 @@ export default function PanneauRapportQuiz({ quizId, titre, onFermer }: { quizId
     lireReglagesQuiz(quizId)
       .then((x) => actif && setR(x))
       .catch((e) => actif && setErreur(messageErreur(e)))
+    // Réglages généraux : seulement pour l'avertissement ci-dessous (un échec ne bloque pas le panneau).
+    lireParametres()
+      .then((g) => actif && setGeneraux(g))
+      .catch(() => undefined)
     return () => {
       actif = false
     }
@@ -92,6 +99,10 @@ export default function PanneauRapportQuiz({ quizId, titre, onFermer }: { quizId
   }
 
   const liensAffiches = r ? (r.liens_suivi ?? r.liens_generaux) : []
+  // Piège rencontré le 08/12/2026 : « Activé pour ce quiz » alors que l'interrupteur général est éteint
+  // → aucun encart sur les téléphones. On le dit clairement, au-dessus des choix.
+  const rapportBloque = !!r && !!generaux && r.rapport !== 'inactif' && !generaux.rapport_actif
+  const newsletterBloquee = !!r && !!generaux && !rapportBloque && r.rapport !== 'inactif' && r.newsletter !== 'inactif' && !generaux.newsletter_active
 
   return (
     <div className="flex flex-col gap-4 rounded-champ border-2 border-vert p-4" role="region" aria-label={`Rapport et liens : ${titre}`}>
@@ -100,6 +111,18 @@ export default function PanneauRapportQuiz({ quizId, titre, onFermer }: { quizId
       {!r && !erreur && <p className="text-lg">Un instant…</p>}
       {r && (
         <>
+          {rapportBloque && (
+            <p role="note" className="rounded-champ border-2 border-vertFonce p-3 text-lg font-semibold">
+              Attention : le rapport par email est éteint dans les réglages généraux. Les participants ne le verront pas, même si
+              ce quiz est réglé sur « Activé ». Pour l'allumer : onglet « Rapport & suivi ».
+            </p>
+          )}
+          {newsletterBloquee && (
+            <p role="note" className="rounded-champ border-2 border-vertFonce p-3 text-lg font-semibold">
+              Attention : l'invitation à la newsletter est éteinte dans les réglages généraux. Pour l'allumer : onglet « Rapport &
+              suivi ».
+            </p>
+          )}
           <ChoixMode legende="Rapport par email" valeur={r.rapport} onChange={(rapport) => setR({ ...r, rapport })} aide={AIDE_RAPPORT[r.rapport]} disabled={occupe} />
           <ChoixMode legende="Invitation à la newsletter" valeur={r.newsletter} onChange={(newsletter) => setR({ ...r, newsletter })} aide={AIDE_NEWSLETTER[r.newsletter]} disabled={occupe} />
 
