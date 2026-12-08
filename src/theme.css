@@ -71,4 +71,79 @@
   --couleur-blanc-doux: color-mix(in srgb, var(--couleur-blanc) 82%, var(--couleur-bleu-violet)); /* texte secondaire sur bleu violet */
   --couleur-voile: color-mix(in srgb, var(--couleur-blanc) 8%, transparent); /* cartes sur bleu violet */
   --couleur-voile-trait: color-mix(in srgb, var(--couleur-blanc) 18%, transparent);
+
+  /* Boutons (composant Bouton). Téléphone et interface formateur : bouton vert, texte blanc. L'écran projeté les redéfinit plus bas. */
+  --bouton-fond: var(--couleur-vert);
+  --bouton-texte: var(--couleur-sur-vert);
+  --bouton-survol: var(--couleur-vert-survol);
+  --bouton-secondaire-fond: var(--couleur-blanc);
+  --bouton-contour: var(--couleur-principale, var(--couleur-vert));
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Écran projeté : deux modes, choisis par le formateur sur l'écran présentateur (bouton « Écran clair / foncé »).
+   - clair (par défaut, décision de JF du 08/12/2026) : fond blanc cassé teinté vert, texte bleu violet.
+     Le vert moyen ne porte JAMAIS de texte : il sert aux contours, barres, jauge et anneaux.
+   - foncé (salle très sombre) : fond bleu violet, texte blanc, accent vert clair.
+   Règle : tout texte projeté a un contraste d'au moins 7:1 (niveau AAA) avec ce qui est derrière lui,
+   en salle éclairée un projecteur divise ce contraste par deux ou trois. Contrôle : src/lib/projection.ts.
+   Les composants de l'écran projeté n'utilisent QUE ces variables (couleurs Tailwind « p… »).
+   Une charte peut imposer ses propres valeurs du mode clair via --charte-projete-* (posées par HabillageCharte).
+   --------------------------------------------------------------------------------------------- */
+.ecran-projete {
+  --projete-fond: var(--charte-projete-fond, var(--couleur-fond));
+  --projete-texte: var(--charte-projete-texte, var(--couleur-bleu-violet));
+  /* Petits titres, numéros, minuteur, pourcentages : vert foncé (9,3:1 sur le fond). */
+  --projete-accent: var(--charte-projete-accent, var(--couleur-vert-fonce));
+  /* Contours des cartes et propositions (jamais du texte) : vert. */
+  --projete-trait: var(--charte-projete-trait, var(--couleur-vert));
+  /* Barres « bonne réponse », jauge, anneaux : vert (jamais sous du texte). */
+  --projete-marque: var(--charte-projete-trait, var(--couleur-vert));
+  --projete-jauge: var(--projete-marque);
+  /* Pastilles (lettres A B C, badge « Bonne réponse », numéros) : texte clair sur vert foncé. */
+  --projete-pastille: var(--projete-accent);
+  --projete-sur-pastille: var(--couleur-blanc);
+  /* Cartes posées sur l'écran (Pourquoi ?, coups de cœur) : blanches, bordées de vert. */
+  --projete-carte: var(--couleur-blanc);
+  --projete-sur-carte: var(--projete-texte);
+  --projete-bord-carte: var(--projete-trait);
+  --projete-barre: color-mix(in srgb, var(--projete-texte) 30%, var(--projete-fond));
+  --projete-piste: color-mix(in srgb, var(--projete-texte) 8%, var(--projete-fond));
+  --projete-voile: color-mix(in srgb, var(--projete-texte) 6%, transparent);
+  --projete-voile-trait: color-mix(in srgb, var(--projete-texte) 20%, transparent);
+  --projete-lueur: var(--projete-marque);
+  --projete-eclat: var(--projete-marque);
+  /* Boutons du formateur : vert foncé + texte blanc (9,9:1) ; secondaire blanc bordé de vert foncé. */
+  --bouton-fond: var(--projete-pastille);
+  --bouton-texte: var(--projete-sur-pastille);
+  --bouton-survol: var(--projete-texte);
+  --bouton-secondaire-fond: var(--couleur-blanc);
+  --bouton-contour: var(--projete-accent);
+  background-color: var(--projete-fond);
+  color: var(--projete-texte);
+}
+.ecran-projete[data-projection='fonce'] {
+  --projete-fond: var(--couleur-bleu-violet);
+  --projete-texte: var(--couleur-blanc);
+  --projete-accent: var(--couleur-vert-clair);
+  --projete-trait: var(--couleur-blanc);
+  --projete-marque: var(--couleur-vert);
+  --projete-jauge: var(--couleur-vert-clair);
+  /* Pastilles blanches, texte bleu violet (18:1) : plus jamais de texte blanc sur vert. */
+  --projete-pastille: var(--couleur-blanc);
+  --projete-sur-pastille: var(--couleur-bleu-violet);
+  --projete-carte: var(--couleur-blanc);
+  --projete-sur-carte: var(--couleur-bleu-violet);
+  --projete-bord-carte: transparent;
+  --projete-barre: color-mix(in srgb, var(--couleur-blanc) 70%, transparent);
+  --projete-piste: color-mix(in srgb, var(--couleur-blanc) 12%, transparent);
+  --projete-voile: var(--couleur-voile);
+  --projete-voile-trait: var(--couleur-voile-trait);
+  --projete-lueur: var(--couleur-vert-clair);
+  --projete-eclat: var(--couleur-blanc);
+  --bouton-fond: var(--couleur-blanc);
+  --bouton-texte: var(--couleur-bleu-violet);
+  --bouton-survol: var(--couleur-vert-clair);
+  --bouton-secondaire-fond: transparent;
+  --bouton-contour: var(--couleur-blanc);
 }

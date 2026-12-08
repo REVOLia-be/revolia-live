@@ -3,7 +3,7 @@ import type { Jauge } from '../lib/session'
 
 // Jauge que toute la salle remplit ensemble. Jamais de comparaison entre personnes.
 //  - variante « fine »   : mini-barre en haut du téléphone (fond blanc)
-//  - variante « grande » : écran projeté (fond bleu violet). Les célébrations ne dépendent plus de la jauge (moments choisis par le formateur).
+//  - variante « grande » : écran projeté (mode clair ou foncé, couleurs --projete-*). Les célébrations ne dépendent plus de la jauge (moments choisis par le formateur).
 
 export default function JaugeCollective({ jauge, variante }: { jauge: Jauge; variante: 'fine' | 'grande' }) {
   const part = jauge.maximum > 0 ? Math.min(1, Math.max(0, jauge.points / jauge.maximum)) : 0
@@ -48,8 +48,8 @@ function JaugeGrande({ pourcentage }: { pourcentage: string }) {
       }
       animations.forEach((a) => a.cancel())
       animations.length = 0
-      const rien = '0 0 0 0 color-mix(in srgb, var(--couleur-vert-clair) 0%, transparent)'
-      const lueur = '0 0 2.6vh 0.5vh color-mix(in srgb, var(--couleur-vert-clair) 60%, transparent)'
+      const rien = '0 0 0 0 color-mix(in srgb, var(--projete-lueur) 0%, transparent)'
+      const lueur = '0 0 2.6vh 0.5vh color-mix(in srgb, var(--projete-lueur) 60%, transparent)'
       animations.push(
         b.animate(
           [
@@ -81,10 +81,10 @@ function JaugeGrande({ pourcentage }: { pourcentage: string }) {
       <div className="mb-[1vh] flex items-center justify-between">
         <span className="font-semibold">Jauge de la salle</span>
       </div>
-      <div ref={barre} role="progressbar" aria-label="Jauge de la salle" aria-valuemin={0} aria-valuemax={100} aria-valuenow={parseInt(pourcentage)} className="h-[2.4vh] w-full overflow-hidden rounded-pilule border-2 border-blanc">
+      <div ref={barre} role="progressbar" aria-label="Jauge de la salle" aria-valuemin={0} aria-valuemax={100} aria-valuenow={parseInt(pourcentage)} className="h-[2.4vh] w-full overflow-hidden rounded-pilule border-2 border-pTrait bg-pPiste">
         <div className="relative h-full rounded-pilule transition-[width] duration-1000" style={{ width: pourcentage }}>
-          <div ref={remplissage} className="h-full w-full rounded-pilule bg-vertClair" />
-          <span ref={reflet} aria-hidden className="absolute inset-y-0 left-0 w-[16%] opacity-0" style={{ background: 'linear-gradient(90deg, transparent, var(--couleur-blanc), transparent)' }} />
+          <div ref={remplissage} className="h-full w-full rounded-pilule bg-pJauge" />
+          <span ref={reflet} aria-hidden className="absolute inset-y-0 left-0 w-[16%] opacity-0" style={{ background: 'linear-gradient(90deg, transparent, var(--projete-eclat), transparent)' }} />
         </div>
       </div>
     </div>

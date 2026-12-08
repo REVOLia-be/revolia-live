@@ -1,11 +1,12 @@
 // Aperçu en direct d'une charte : une question sur l'écran projeté et sur un téléphone, en miniature.
 // Copie réduite des maquettes validées ; elle applique la charte avec HabillageCharte, comme les vrais écrans.
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import HabillageCharte from '../../HabillageCharte'
 import LogoMarque from '../../LogoMarque'
 import { useTexte } from '../../../lib/adresse'
 import type { ChartesSession } from '../../../lib/charte'
+import type { ModeProjection } from '../../../lib/projection'
 import './apercu.css'
 
 const CHOIX = [
@@ -39,14 +40,14 @@ function useAjuste(ref: React.RefObject<HTMLElement>, cle: unknown) {
   }, [ref, cle])
 }
 
-function EcranProjete({ cle }: { cle: unknown }) {
+function EcranProjete({ cle, mode }: { cle: unknown; mode: ModeProjection }) {
   const t = useTexte()
   const zone = useRef<HTMLDivElement>(null)
   useAjuste(zone, cle)
   return (
-    <div className="ecran-projete">
+    <div className="ecran-projete" data-projection={mode}>
       <div className="p-logo">
-        <LogoMarque variante="clair" className="logo-mini" />
+        <LogoMarque variante={mode === 'clair' ? 'vif' : 'clair'} cadre="projete" className="logo-mini" />
       </div>
       <div className="p-haut">
         <div className="jauge">
@@ -169,15 +170,32 @@ export default function ApercuCharte({
   const sP = largeurProjete / 1920
   const hT = Math.round(largeurTelephone * (844 / 390)) + 12
   const sT = (largeurTelephone - 12) / 390
+  const [mode, setMode] = useState<ModeProjection>('clair')
   const cle = charte ? JSON.stringify([charte.couleurs, charte.police_titres, charte.police_texte, charte.graisse_titres, charte.adresse]) : 'revolia'
   return (
     <div className="apch flex flex-wrap items-start gap-6 rounded-carte bg-doux p-5">
       <div>
-        {legendes && <div className="legende" style={{ marginTop: 0, marginBottom: 8 }}>{libelleProjete}</div>}
+        <div className="mb-2 flex flex-wrap items-center gap-3">
+          {legendes && <div className="legende" style={{ marginTop: 0 }}>{libelleProjete}</div>}
+          {/* Les deux modes de l'écran projeté : clair (par défaut) et foncé (salle très sombre). */}
+          <div role="group" aria-label="Mode de l’écran projeté" className="flex gap-1 text-sm font-semibold">
+            {(['clair', 'fonce'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+                className={`min-h-[36px] rounded-pilule border-2 border-vertFonce px-3 ${mode === m ? 'bg-vertFonce text-blanc' : 'bg-blanc text-vertFonce'}`}
+              >
+                {m === 'clair' ? 'Clair' : 'Foncé'}
+              </button>
+            ))}
+          </div>
+        </div>
         <div style={{ width: largeurProjete, height: hP }} className="relative shrink-0 overflow-hidden rounded-[10px] border border-trait">
           <div style={{ position: 'absolute', left: 0, top: 0, transform: `scale(${sP})`, transformOrigin: '0 0' }}>
             <HabillageCharte charte={charte} zone="projete" className="cadre-projete mini">
-              <EcranProjete cle={cle} />
+              <EcranProjete cle={cle} mode={mode} />
             </HabillageCharte>
           </div>
         </div>

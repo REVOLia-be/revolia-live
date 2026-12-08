@@ -1,9 +1,9 @@
 // Nuage de mots : la taille de chaque mot dépend du nombre de fois où il a été écrit.
 // Disposition simple (flex-wrap centré), apparition progressive, couleurs du thème.
-const COULEURS = ['text-blanc', 'text-vertClair']
+const COULEURS = ['text-pTexte', 'text-pAccent']
 
 export default function NuageDeMots({ mots }: { mots: { mot: string; nombre: number }[] }) {
-  if (mots.length === 0) return <p className="text-vertClair">Pas encore de mots.</p>
+  if (mots.length === 0) return <p className="text-pAccent">Pas encore de mots.</p>
   const maximum = Math.max(...mots.map((m) => m.nombre))
 
   return (

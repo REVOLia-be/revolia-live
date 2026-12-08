@@ -150,12 +150,12 @@ function MurDeCartes({ resultats, onAction, dense }: Pick<Props, 'resultats' | '
     return () => window.removeEventListener('mur-page', ecouteur)
   }, [aller])
 
-  if (total === 0) return <p className="text-vertClair">Aucune réponse cette fois.</p>
+  if (total === 0) return <p className="text-pAccent">Aucune réponse cette fois.</p>
 
   const personnes = resultats.nb_participants_ayant_repondu
   return (
     <div ref={racine} className={`flex min-h-0 flex-1 flex-col gap-[1vh] ${reglage.colonnes >= 4 ? 'mur-dense' : ''}`} style={reglage.px ? { fontSize: reglage.px } : { fontSize: '0.6em' }}>
-      <p className="shrink-0 [font-size:max(0.8em,14px)] text-vertClair">
+      <p className="shrink-0 [font-size:max(0.8em,14px)] text-pAccent">
         Clique sur ♡ pour mettre une réponse à l'honneur au bilan
         {personnes !== undefined && (
           <>
@@ -176,7 +176,7 @@ function MurDeCartes({ resultats, onAction, dense }: Pick<Props, 'resultats' | '
               key={r.id}
               hidden={i < debut || i >= fin}
               className={`animation-apparition flex flex-col justify-between gap-[0.8vh] rounded-carte border-2 p-[0.9vw] [&[hidden]]:hidden ${
-                r.coup_de_coeur ? 'border-vertClair bg-blanc text-bleuViolet' : 'border-blanc'
+                r.coup_de_coeur ? 'border-pAccent bg-pCarte text-pSurCarte' : 'border-pTrait'
               }`}
             >
               <p data-texte-principal className="[overflow-wrap:anywhere]">{r.texte}</p>
@@ -205,7 +205,7 @@ function MurDeCartes({ resultats, onAction, dense }: Pick<Props, 'resultats' | '
             Réponses {debut + 1} à {fin} sur {total} · <span data-testid="mur-autres">+ {total - (fin - debut)} autres</span>
           </p>
           <div className="flex items-center gap-[1vw]">
-            <span className="text-vertClair">Page {pageCourante + 1} / {nbPages} · touches ← et N</span>
+            <span className="text-pAccent">Page {pageCourante + 1} / {nbPages} · touches ← et N</span>
             <button type="button" onClick={() => aller(-1)} className="min-h-[36px] rounded-pilule border-2 border-current px-3 font-semibold" aria-label="Page précédente du mur">
               ← Précédentes
             </button>
@@ -238,26 +238,26 @@ function BarresEchelle({ question, resultats }: Pick<Props, 'question' | 'result
             <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-[0.5vh]">
               <span className="tabular-nums text-[0.8em] font-semibold">{nombre}</span>
               <div
-                className="w-full rounded-t-carte bg-blanc transition-[height] duration-1000 ease-out"
+                className="w-full rounded-t-carte bg-pBarre transition-[height] duration-1000 ease-out"
                 style={{ height: affiche ? `${(nombre / maximum) * 85}%` : '0%', minHeight: nombre > 0 ? '0.5vh' : 0 }}
               />
             </div>
           ))}
         </div>
-        <div className="flex gap-[1.5vw] border-t-2 border-blanc pt-[0.5vh]">
+        <div className="flex gap-[1.5vw] border-t-2 border-pTrait pt-[0.5vh]">
           {repartition.map((_, i) => (
             <span key={i} className="flex-1 text-center font-bold">
               {i + 1}
             </span>
           ))}
         </div>
-        <div className="flex justify-between gap-[2vw] [font-size:max(0.5em,14px)] text-vertClair">
+        <div className="flex justify-between gap-[2vw] [font-size:max(0.5em,14px)] text-pAccent">
           <span>{question.libelle_min}</span>
           <span className="text-right">{question.libelle_max}</span>
         </div>
       </div>
       <div className="text-center">
-        <p className="text-[0.6em] text-vertClair">Moyenne</p>
+        <p className="text-[0.6em] text-pAccent">Moyenne</p>
         <p className="font-titre text-[3.2em] [font-weight:var(--graisse-titre)] leading-none tabular-nums">
           {resultats.moyenne == null ? '–' : String(resultats.moyenne).replace('.', ',')}
         </p>

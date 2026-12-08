@@ -12,7 +12,7 @@
 // est exprimée avant zoom (division par le facteur) pour que le logo agrandi ne déborde jamais.
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { useCharteCourante } from './HabillageCharte'
-import LogoMarque from './LogoMarque'
+import LogoMarque, { type CadreLogo } from './LogoMarque'
 import type { OrganisateurSession } from '../lib/charte'
 
 const Contexte = createContext<OrganisateurSession | null>(null)
@@ -27,8 +27,8 @@ export function useOrganisateurCourant(): OrganisateurSession | null {
   return useContext(Contexte)
 }
 
-// Largeur maximale du logo de l'organisateur (avant zoom) : écran projeté (fond foncé) / téléphone (fond blanc).
-const LARGEUR_MAX = { clair: '35vw', vif: 'min(55vw, 14rem)' }
+// Largeur maximale du logo de l'organisateur (avant zoom) : écran projeté / téléphone.
+const LARGEUR_MAX = { projete: '35vw', telephone: 'min(55vw, 14rem)' }
 
 /** Seules les classes de hauteur (`h-6`, `h-[10vh]`, `md:h-11`…) sont reprises pour le logo de l'organisateur. */
 const classesHauteur = (className: string) =>
@@ -37,7 +37,15 @@ const classesHauteur = (className: string) =>
     .filter((c) => /^([a-z0-9-]+:)*h-/.test(c))
     .join(' ')
 
-export default function LogosEnTete({ variante, className = '' }: { variante: 'clair' | 'vif'; className?: string }) {
+export default function LogosEnTete({
+  variante,
+  cadre = variante === 'clair' ? 'projete' : 'telephone',
+  className = '',
+}: {
+  variante: 'clair' | 'vif'
+  cadre?: CadreLogo
+  className?: string
+}) {
   const { charte } = useCharteCourante()
   const organisateur = useOrganisateurCourant()
   const [casse, setCasse] = useState<string | null>(null)
@@ -45,11 +53,11 @@ export default function LogosEnTete({ variante, className = '' }: { variante: 'c
   const sombre = variante === 'clair'
   const adapte = organisateur ? (sombre ? organisateur.logo_fonce : organisateur.logo_clair) : null
   const source = adapte ?? organisateur?.logo_clair ?? null
-  if (charte || !organisateur || !source || casse === source) return <LogoMarque variante={variante} className={className} />
+  if (charte || !organisateur || !source || casse === source) return <LogoMarque variante={variante} cadre={cadre} className={className} />
 
   const facteur = Math.max(0.75, Math.min(2.5, (organisateur.taille || 100) / 100))
   const h = classesHauteur(className)
-  const zoom = { zoom: facteur, maxWidth: `calc(${LARGEUR_MAX[variante]} / ${facteur})` }
+  const zoom = { zoom: facteur, maxWidth: `calc(${LARGEUR_MAX[cadre]} / ${facteur})` }
   // Écran projeté sans version « fond foncé » : le logo clair est posé sur une pastille blanche.
   const pastille = sombre && !adapte
   const image = (
@@ -65,7 +73,7 @@ export default function LogosEnTete({ variante, className = '' }: { variante: 'c
   return (
     <span className="inline-flex max-w-full items-center">
       <span className="flex shrink-0 items-center">
-        <LogoMarque variante={variante} className={className} />
+        <LogoMarque variante={variante} cadre={cadre} className={className} />
       </span>
       <span aria-hidden className={`flex shrink-0 items-center opacity-60 ${h}`} style={{ zoom: 0.7 }}>
         <svg viewBox="-3 0 16 10" className="block h-full" style={{ aspectRatio: '16 / 10' }} fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">

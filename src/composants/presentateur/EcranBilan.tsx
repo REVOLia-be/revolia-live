@@ -111,7 +111,7 @@ export default function EcranBilan({ etat, enCours, erreur, onTerminer }: Props)
         {section === 'chiffres' && <SectionChiffres bilan={bilan} />}
         {section === 'nuage' && (
           <>
-            <p className="mb-[2vh] font-semibold text-vertClair">Les mots de la journée</p>
+            <p className="mb-[2vh] font-semibold text-pAccent">Les mots de la journée</p>
             <NuageDeMots mots={bilan.nuage} />
           </>
         )}
@@ -125,7 +125,7 @@ export default function EcranBilan({ etat, enCours, erreur, onTerminer }: Props)
 function SectionJauge({ bilan }: { bilan: Bilan }) {
   return (
     <div className="flex flex-col gap-[3vh]">
-      <p className="font-semibold text-vertClair">Ce que la salle a construit ensemble</p>
+      <p className="font-semibold text-pAccent">Ce que la salle a construit ensemble</p>
       <JaugeCollective jauge={bilan.jauge} variante="grande" />
       <p className="text-[1.1em] font-bold">Bravo à toute la salle !</p>
     </div>
@@ -134,8 +134,8 @@ function SectionJauge({ bilan }: { bilan: Bilan }) {
 
 function Chiffre({ valeur, libelle }: { valeur: string | number; libelle: string }) {
   return (
-    <div className="flex flex-col items-center gap-[1vh] rounded-carte border-2 border-blanc px-[2vw] py-[3vh] text-center">
-      <span className="font-titre text-[2.6em] [font-weight:var(--graisse-titre)] leading-none text-vertClair">{valeur}</span>
+    <div className="flex flex-col items-center gap-[1vh] rounded-carte border-2 border-pTrait px-[2vw] py-[3vh] text-center">
+      <span className="font-titre text-[2.6em] [font-weight:var(--graisse-titre)] leading-none text-pAccent">{valeur}</span>
       <span className="text-[0.8em]">{libelle}</span>
     </div>
   )
@@ -158,10 +158,10 @@ function SectionCoeurs({ bilan }: { bilan: Bilan }) {
   const textes = bilan.mentions.filter((m) => m.type === 'coup_de_coeur' && m.texte).map((m) => m.texte as string)
   return (
     <div className="flex flex-col gap-[2vh]">
-      <p className="font-semibold text-vertClair">♥ Les coups de cœur</p>
+      <p className="font-semibold text-pAccent">♥ Les coups de cœur</p>
       <ul className="grid grid-cols-2 gap-[1.5vh] text-[0.7em]">
         {textes.map((t, i) => (
-          <li key={i} className="rounded-carte bg-blanc p-[1.2vw] text-bleuViolet">
+          <li key={i} className="rounded-carte border-2 border-pBordCarte bg-pCarte p-[1.2vw] text-pSurCarte">
             {t}
           </li>
         ))}
@@ -177,11 +177,11 @@ function SectionMentions({ bilan }: { bilan: Bilan }) {
     .filter((g) => g.pseudos.length > 0)
   return (
     <div className="flex flex-col gap-[2vh]">
-      <p className="font-semibold text-vertClair">Bravo à…</p>
+      <p className="font-semibold text-pAccent">Bravo à…</p>
       <ul className="grid grid-cols-2 gap-[2vh]">
         {groupes.map((g) => (
-          <li key={g.type} className="rounded-carte border-2 border-vertClair p-[1.5vw]">
-            <p className="mb-[1vh] text-[0.8em] font-bold text-vertClair">{LIBELLES[g.type]}</p>
+          <li key={g.type} className="rounded-carte border-2 border-pAccent p-[1.5vw]">
+            <p className="mb-[1vh] text-[0.8em] font-bold text-pAccent">{LIBELLES[g.type]}</p>
             <p className="text-[0.75em]">{g.pseudos.join(' · ')}</p>
           </li>
         ))}

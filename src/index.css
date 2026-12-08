@@ -21,7 +21,7 @@
     outline-offset: 2px;
   }
   .ecran-projete :focus-visible {
-    outline-color: var(--couleur-blanc);
+    outline-color: var(--projete-texte);
   }
 }
 
@@ -47,7 +47,7 @@
   to { stroke-dashoffset: 0; }
 }
 @keyframes halo-bonne-reponse {
-  0% { box-shadow: 0 0 0 0 var(--couleur-vert-clair); }
+  0% { box-shadow: 0 0 0 0 var(--projete-lueur, var(--couleur-vert-clair)); }
   100% { box-shadow: 0 0 0 1.6rem transparent; }
 }
 @keyframes eclat {
@@ -74,7 +74,7 @@
 /* ---------------------------------------------------------------------------------------------
    Célébrations de l'écran projeté (moment du formateur) et du téléphone.
    Tout est joué une seule fois ; les couches décoratives ne captent jamais la souris.
-   Couleurs : uniquement les variables de theme.css (vert clair seulement sur fond foncé).
+   Couleurs : uniquement les variables de theme.css ; sur l'écran projeté, les variables --projete-* (mode clair ou foncé).
    --------------------------------------------------------------------------------------------- */
 @keyframes celeb-mot {
   0% { transform: translateY(118%) rotate(3deg); opacity: 0; }
@@ -132,38 +132,39 @@
 .celeb-mot { display: inline-block; animation: celeb-mot 1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .celeb-trait {
   transform-origin: center;
-  background: linear-gradient(90deg, transparent, var(--couleur-vert-clair) 22%, var(--couleur-blanc) 50%, var(--couleur-vert-clair) 78%, transparent);
-  box-shadow: 0 0 1.6vh color-mix(in srgb, var(--couleur-vert-clair) 70%, transparent);
+  background: linear-gradient(90deg, transparent, var(--projete-lueur) 22%, var(--projete-eclat) 50%, var(--projete-lueur) 78%, transparent);
+  box-shadow: 0 0 1.6vh color-mix(in srgb, var(--projete-lueur) 70%, transparent);
   animation: celeb-trait 0.95s cubic-bezier(0.6, 0, 0.2, 1) both;
 }
-.celeb-etoile { color: var(--couleur-vert-clair); filter: drop-shadow(0 0 1.6vh color-mix(in srgb, var(--couleur-vert-clair) 80%, transparent)); animation: celeb-etoile 0.95s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.celeb-etoile { color: var(--projete-lueur); filter: drop-shadow(0 0 1.6vh color-mix(in srgb, var(--projete-lueur) 80%, transparent)); animation: celeb-etoile 0.95s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .celeb-anneau {
   position: fixed; width: 100vmax; height: 100vmax; border-radius: 9999px; opacity: 0;
   background: radial-gradient(circle closest-side, transparent 0, transparent 72%,
-    color-mix(in srgb, var(--couleur-vert-clair) 16%, transparent) 90%,
-    color-mix(in srgb, var(--couleur-blanc) 60%, transparent) 97%, transparent 100%);
+    color-mix(in srgb, var(--projete-lueur) 16%, transparent) 90%,
+    color-mix(in srgb, var(--projete-eclat) 60%, transparent) 97%, transparent 100%);
   animation: celeb-anneau 1.5s cubic-bezier(0.15, 0.7, 0.25, 1) both;
 }
 .celeb-lueur {
   position: fixed; width: 70vmin; height: 70vmin; border-radius: 9999px; opacity: 0;
-  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--couleur-blanc) 55%, transparent), color-mix(in srgb, var(--couleur-vert-clair) 35%, transparent) 38%, transparent 100%);
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--projete-eclat) 40%, transparent), color-mix(in srgb, var(--projete-lueur) 35%, transparent) 38%, transparent 100%);
   animation: celeb-lueur 1.3s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 .celeb-voile {
-  background: radial-gradient(ellipse at center, transparent 18%, color-mix(in srgb, var(--couleur-bleu-violet) 82%, transparent) 100%);
+  background: radial-gradient(ellipse at center, transparent 18%, color-mix(in srgb, var(--projete-fond) 82%, transparent) 100%);
   animation: celeb-voile 0.7s ease-out both;
 }
-.celeb-texte { color: var(--couleur-blanc); /* lueur par filtre : une ombre de texte serait coupée par le masque des mots */ filter: drop-shadow(0 0 0.28em color-mix(in srgb, var(--couleur-vert-clair) 45%, transparent)); }
+.celeb-texte { color: var(--projete-texte); /* lueur par filtre : une ombre de texte serait coupée par le masque des mots */ filter: drop-shadow(0 0 0.28em color-mix(in srgb, var(--projete-lueur) 45%, transparent)); }
 
 /* État stable : le message reste en bandeau élégant au-dessus des résultats. */
 .celeb-banniere {
   position: relative; overflow: hidden;
-  background: linear-gradient(100deg, color-mix(in srgb, var(--couleur-vert) 42%, transparent), color-mix(in srgb, var(--couleur-blanc) 6%, transparent) 85%);
-  border: 1px solid color-mix(in srgb, var(--couleur-vert-clair) 55%, transparent);
+  /* Fond très léger (texte posé dessus : ≥ 7:1 dans les deux modes). */
+  background: linear-gradient(100deg, color-mix(in srgb, var(--projete-marque) 14%, transparent), color-mix(in srgb, var(--projete-texte) 4%, transparent) 85%);
+  border: 1px solid color-mix(in srgb, var(--projete-lueur) 55%, transparent);
 }
 .celeb-banniere::after {
   content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; transform-origin: left;
-  background: linear-gradient(90deg, var(--couleur-vert-clair), color-mix(in srgb, var(--couleur-vert-clair) 0%, transparent));
+  background: linear-gradient(90deg, var(--projete-lueur), color-mix(in srgb, var(--projete-lueur) 0%, transparent));
 }
 .celeb-banniere-anime { animation: celeb-banniere 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) var(--celeb-delai, 3s) both; }
 .celeb-banniere-anime::after { animation: celeb-trait 1s cubic-bezier(0.6, 0, 0.2, 1) calc(var(--celeb-delai, 3s) + 0.25s) both; }
@@ -182,7 +183,7 @@
 
 /* Photos des questions : espace réservé (fond neutre) pendant le chargement, pour que la mise en page ne bouge pas. */
 .photo-fond-clair { background-color: color-mix(in srgb, var(--couleur-vert-fonce) 8%, var(--couleur-blanc)); }
-.photo-fond-projete { background-color: color-mix(in srgb, var(--couleur-blanc) 12%, var(--couleur-bleu-violet)); }
+.photo-fond-projete { background-color: color-mix(in srgb, var(--projete-texte) 12%, var(--projete-fond)); }
 @keyframes photo-attente {
   0%, 100% { opacity: 0.55; }
   50% { opacity: 1; }
@@ -229,7 +230,7 @@
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes eclat-premiere {
-  0% { box-shadow: 0 0 0 0 var(--couleur-vert-clair); }
+  0% { box-shadow: 0 0 0 0 var(--projete-lueur, var(--couleur-vert-clair)); }
   100% { box-shadow: 0 0 0 1.4rem transparent; }
 }
 @keyframes montee-marche {

@@ -39,8 +39,8 @@ export default function EcranResultatsAtelier({ etat, enCours, erreur, onSuivant
       <ContenuAjuste cle={`atelier-fin-${question.id}`} niveaux={1} plancherEm={0.62}>
         {() => (
           <div className="my-auto flex flex-col gap-[2.5vh]">
-            <p className="flex items-center gap-[1vw] [font-size:max(0.5em,14px)] font-semibold text-vertClair">
-              <span className="flex h-[1.6em] w-[1.6em] items-center justify-center rounded-pilule bg-vert text-surVert">
+            <p className="flex items-center gap-[1vw] [font-size:max(0.5em,14px)] font-semibold text-pAccent">
+              <span className="flex h-[1.6em] w-[1.6em] items-center justify-center rounded-pilule bg-pPastille text-pSurPastille">
                 <Coche taille={24} trace className="h-[70%] w-[70%]" />
               </span>
               Atelier terminé
@@ -53,7 +53,7 @@ export default function EcranResultatsAtelier({ etat, enCours, erreur, onSuivant
                 </li>
               )}
               {nbEtapes > 0 && <li>{personnes(etat.nb_participants)} dans la salle, {nbEtapes} étape{nbEtapes > 1 ? 's' : ''} proposée{nbEtapes > 1 ? 's' : ''}.</li>}
-              <li className="text-vertClair">Bravo à toute la salle : chacun a avancé à son rythme.</li>
+              <li className="text-pAccent">Bravo à toute la salle : chacun a avancé à son rythme.</li>
             </ul>
           </div>
         )}

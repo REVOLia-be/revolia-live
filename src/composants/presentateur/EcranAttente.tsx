@@ -77,15 +77,15 @@ export default function EcranAttente({ etat, participants, enCours, erreur, onPr
       <div className="grid min-h-0 grid-cols-2 gap-[4vw]">
         <section className="flex min-h-0 min-w-0 flex-col items-center justify-center gap-[1.5vh]">
           <div className="flex min-h-0 w-full flex-1 items-center justify-center">
-            <div className="aspect-square h-full max-w-full rounded-carte bg-blanc p-[1.5vh]">
+            <div className="aspect-square h-full max-w-full rounded-carte border-2 border-pBordCarte bg-blanc p-[1.5vh]">
               <QRCodeSVG value={lien} size={320} bgColor="var(--couleur-blanc)" fgColor="var(--couleur-bleu-violet)" className="h-full w-full" />
             </div>
           </div>
           <div className="shrink-0 text-center">
             <p className="text-[0.45em] font-semibold leading-tight">{t('Scanne le QR code, ou va sur', 'Scannez le QR code, ou allez sur')}</p>
-            <p className="text-[0.7em] font-semibold leading-tight text-vertClair">{window.location.host}</p>
+            <p className="text-[0.7em] font-semibold leading-tight text-pAccent">{window.location.host}</p>
             <p className="text-[0.45em] font-semibold leading-tight">{t('et tape le code', 'et tapez le code')}</p>
-            <p className="font-titre text-[1.5em] [font-weight:var(--graisse-titre)] leading-none tracking-[0.2em] text-vertClair">{etat.code}</p>
+            <p className="font-titre text-[1.5em] [font-weight:var(--graisse-titre)] leading-none tracking-[0.2em] text-pAccent">{etat.code}</p>
           </div>
         </section>
 
@@ -95,7 +95,7 @@ export default function EcranAttente({ etat, participants, enCours, erreur, onPr
               <p className="text-[0.7em] font-semibold">En attente des premiers participants…</p>
             ) : (
               <p className="flex items-baseline gap-[1.2vw]">
-                <span className="font-titre text-[1.7em] [font-weight:var(--graisse-titre)] leading-none text-vertClair tabular-nums">{n}</span>
+                <span className="font-titre text-[1.7em] [font-weight:var(--graisse-titre)] leading-none text-pAccent tabular-nums">{n}</span>
                 <span className="text-[0.6em] font-semibold">participant{n > 1 ? 's' : ''} dans la salle</span>
               </p>
             )}
@@ -104,14 +104,14 @@ export default function EcranAttente({ etat, participants, enCours, erreur, onPr
           <div ref={zone} className="min-h-0 flex-1 overflow-hidden">
             <ul className="flex flex-wrap content-start gap-[0.8vh] p-[0.6vh]" style={{ fontSize: `max(11px, ${palier.taille}vh)` }}>
               {affiches.map((p) => (
-                <li key={p.id} className="group relative max-w-full truncate rounded-pilule border-2 border-vertClair px-[0.7em] py-[0.1em] leading-snug">
+                <li key={p.id} className="group relative max-w-full truncate rounded-pilule border-2 border-pAccent px-[0.7em] py-[0.1em] leading-snug">
                   {p.pseudo}
                   {/* Petite croix visible au survol : retirer un pseudo déplacé */}
                   <button
                     type="button"
                     onClick={() => onExclure(p)}
                     aria-label={`Exclure ${p.pseudo}`}
-                    className="absolute right-0 top-0 hidden h-[1.4em] w-[1.4em] items-center justify-center rounded-pilule bg-blanc font-bold leading-none text-bleuViolet group-hover:flex focus:flex"
+                    className="absolute right-0 top-0 hidden h-[1.4em] w-[1.4em] items-center justify-center rounded-pilule bg-pPastille font-bold leading-none text-pSurPastille group-hover:flex focus:flex"
                   >
                     ×
                   </button>
@@ -120,7 +120,7 @@ export default function EcranAttente({ etat, participants, enCours, erreur, onPr
             </ul>
           </div>
           {masques > 0 && (
-            <p className="shrink-0 text-[0.5em] font-semibold text-vertClair">
+            <p className="shrink-0 text-[0.5em] font-semibold text-pAccent">
               + {masques} autre{masques > 1 ? 's' : ''}
             </p>
           )}
