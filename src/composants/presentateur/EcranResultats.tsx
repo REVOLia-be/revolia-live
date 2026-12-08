@@ -8,7 +8,7 @@ import ContenuAjuste from './ContenuAjuste'
 import ResultatsLibres from './ResultatsLibres'
 import MomentCelebration, { DELAI_BANDEAU_MS } from './MomentCelebration'
 import { dejaJoue, marquerJoue, mouvementReduit } from './elementsCelebration'
-import { lettre, type EtatSession } from '../../lib/session'
+import { aPropositions, estSondage, lettre, type EtatSession } from '../../lib/session'
 
 interface Props {
   etat: EtatSession
@@ -77,6 +77,8 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
   const repartition = resultats?.repartition ?? []
   const total = resultats?.nb_reponses ?? 0
   const multiple = question.type === 'qcm_multiple'
+  // Sondage : la répartition seulement, aucune proposition mise en avant (pas de bonne réponse).
+  const sondage = estSondage(question.type)
   // Personnes ayant trouvé toutes les bonnes réponses (QCM multiple) : déduit du taux de réussite en %.
   const nbExacts = multiple ? Math.round(((resultats?.taux_reussite ?? 0) * total) / 100) : 0
   const nbBonnesChoix = multiple ? (resultats?.bonnes_reponses ?? []).length : 0
@@ -126,6 +128,7 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
                     <p className="[font-size:max(0.5em,14px)] font-semibold text-pAccent">
                       Question {question.ordre} sur {etat.nb_questions}
                       {multiple && ` · ${nbBonnesChoix} bonnes réponses`}
+                      {sondage && ' · Sondage'}
                     </p>
                   )}
                   {aEnonce ? (
@@ -138,7 +141,7 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
 
               {etat.celebration && <BandeauCelebration texte={etat.celebration} anime={jouer} />}
 
-              {(question.type === 'qcm' || question.type === 'qcm_multiple') && resultats ? (
+              {aPropositions(question.type) && resultats ? (
                 <>
                   {/* Le libellé est AU-DESSUS de la barre : toujours blanc sur bleu violet, quel que soit le remplissage.
                       La barre ne sert qu'à mesurer. Bonne réponse : ✓, texte en gras, barre verte ; les autres restent neutres (pas de rouge). */}
@@ -148,7 +151,7 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
                       {(question.choix ?? []).map((texte, i) => {
                         const nombre = repartition[i] ?? 0
                         const part = total > 0 ? (nombre / total) * 100 : 0
-                        const bonne = multiple ? (resultats.bonnes_reponses ?? []).includes(i) : i === resultats.bonne_reponse
+                        const bonne = sondage ? false : multiple ? (resultats.bonnes_reponses ?? []).includes(i) : i === resultats.bonne_reponse
                         return (
                           <li key={i} className={`flex items-center gap-[1.5vw] ${compact ? '' : 'first:mt-auto last:mb-auto'}`}>
                             <span
@@ -191,7 +194,9 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
                   <p className="shrink-0 text-[0.75em] font-semibold text-pAccent">
                     {total === 0
                       ? "Personne n'a répondu cette fois."
-                      : multiple
+                      : sondage
+                        ? `${total} personne${total > 1 ? 's ont' : ' a'} répondu${question.type === 'sondage_multiple' ? ' (plusieurs choix possibles)' : ''}`
+                        : multiple
                         ? `${nbExacts} personne${nbExacts > 1 ? 's' : ''} sur ${total} ${nbExacts > 1 ? 'ont' : 'a'} trouvé toutes les bonnes réponses`
                         : `${repartition[resultats.bonne_reponse ?? 0] ?? 0} personne${(repartition[resultats.bonne_reponse ?? 0] ?? 0) > 1 ? 's' : ''} sur ${total} ${(repartition[resultats.bonne_reponse ?? 0] ?? 0) > 1 ? 'ont' : 'a'} choisi la bonne réponse`}
                   </p>

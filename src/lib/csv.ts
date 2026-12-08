@@ -4,7 +4,7 @@
 
 export interface LigneExport {
   question_ordre: number
-  question_type: 'qcm' | 'qcm_multiple' | 'nuage' | 'ouverte' | 'echelle'
+  question_type: 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'nuage' | 'ouverte' | 'echelle'
   question: string
   pseudo: string
   table_nom: string | null
@@ -38,6 +38,8 @@ const EN_TETES = [
 const TYPES: Record<LigneExport['question_type'], string> = {
   qcm: 'Choix multiple',
   qcm_multiple: 'Choix multiple (plusieurs réponses)',
+  sondage: 'Sondage (un choix)',
+  sondage_multiple: 'Sondage (plusieurs choix)',
   nuage: 'Nuage de mots',
   ouverte: 'Question ouverte',
   echelle: 'Échelle',
@@ -74,12 +76,12 @@ export function reponsePhoto(reponse: string | null, type: LigneExport['question
   if (!p || !p.images_choix) return reponse
   const legende = (i: number) => (p.choix[i] ?? '').trim()
   const nom = (i: number) => legende(i) || photoN(i)
-  if (type === 'qcm') {
+  if (type === 'qcm' || type === 'sondage') {
     const texte = (reponse ?? '').trim()
     const candidats = p.choix.map((_, i) => i).filter((i) => legende(i) === texte)
     return candidats.length === 0 ? reponse : candidats.map(nom).join(' ou ')
   }
-  if (type === 'qcm_multiple') {
+  if (type === 'qcm_multiple' || type === 'sondage_multiple') {
     const morceaux = (reponse ?? '').split(' ; ').map((m) => m.trim())
     let courant = -1
     const noms = morceaux.map((m) => {
