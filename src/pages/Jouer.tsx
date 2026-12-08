@@ -4,6 +4,7 @@ import BlocPourquoi from '../composants/BlocPourquoi'
 import Bouton from '../composants/Bouton'
 import JaugeCollective from '../composants/JaugeCollective'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
+import BarreValidation from '../composants/BarreValidation'
 import { Ampoule, Coche, Fleche, Personne } from '../composants/Pictos'
 import { appelerRpc } from '../lib/api'
 import { assurerConnexionAnonyme } from '../lib/auth'
@@ -616,12 +617,14 @@ function ChoixMultiples({
         })}
       </div>
       )}
-      <p role="status" className="text-base font-semibold text-discret">
-        {attendu !== null ? `${choisis.length} / ${attendu} choisie${choisis.length > 1 ? 's' : ''}` : `${choisis.length} choisie${choisis.length > 1 ? 's' : ''}`}
-      </p>
-      <Bouton type="submit" disabled={!bonNombre || bloque || envoye}>
-        Valider
-      </Bouton>
+      <BarreValidation>
+        <p role="status" className="mb-2 text-center text-base font-semibold text-discret">
+          {attendu !== null ? `${choisis.length} / ${attendu} choisie${choisis.length > 1 ? 's' : ''}` : `${choisis.length} choisie${choisis.length > 1 ? 's' : ''}`}
+        </p>
+        <Bouton type="submit" disabled={!bonNombre || bloque || envoye}>
+          Valider
+        </Bouton>
+      </BarreValidation>
     </form>
   )
 }
@@ -738,7 +741,7 @@ function ChampTexte({
   const [texte, setTexte] = useState('')
   const vide = texte.trim().length === 0
   const classes =
-    'w-full rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-xl text-vertFonce placeholder:text-discret'
+    'w-full scroll-mb-32 rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-xl text-vertFonce placeholder:text-discret'
 
   return (
     <form
@@ -766,7 +769,7 @@ function ChampTexte({
       ) : (
         <textarea
           id="saisie"
-          rows={5}
+          rows={3}
           maxLength={maximum}
           value={texte}
           onChange={(e) => setTexte(e.target.value)}
@@ -776,9 +779,11 @@ function ChampTexte({
       <p className="text-right text-sm font-semibold tabular-nums">
         {texte.length} / {maximum} caractères
       </p>
-      <Bouton type="submit" disabled={envoi || vide}>
-        {libelleBouton}
-      </Bouton>
+      <BarreValidation>
+        <Bouton type="submit" disabled={envoi || vide}>
+          {libelleBouton}
+        </Bouton>
+      </BarreValidation>
     </form>
   )
 }
