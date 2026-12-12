@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import Bouton from './Bouton'
+import Mascotte from './Mascotte'
 import MiseEnPageParticipant from './MiseEnPageParticipant'
 import { useTexte } from '../lib/adresse'
 
@@ -18,6 +19,7 @@ export default function EcranPasCommence({ onReessayer }: { onReessayer: () => v
 
   return (
     <MiseEnPageParticipant>
+      <Mascotte etat="attente" taille={150} anime />
       <h1 className="text-3xl">Le quiz n'a pas encore commencé</h1>
       <p className="text-lg">
         {t(

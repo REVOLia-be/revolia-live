@@ -4,6 +4,7 @@ import { exporterSession } from '../../lib/exporter'
 import { messageErreur } from '../../lib/erreurs'
 import Bouton from '../Bouton'
 import JaugeCollective from '../JaugeCollective'
+import Mascotte from '../Mascotte'
 import Confettis from './Confettis'
 import ZonesEcran from './ZonesEcran'
 import { Podium } from './Classement'
@@ -103,7 +104,15 @@ export default function EcranBilan({ etat, enCours, erreur, onTerminer }: Props)
   return (
     <ZonesEcran erreur={erreur ?? erreurExport} pied={pied}>
       {fini && <Confettis />}
-      <h1 className="shrink-0 text-[1.2em] leading-tight">{etat.etat === 'terminee' ? 'Quiz terminé. Merci à tous !' : 'Bilan de la salle'}</h1>
+      <div className="flex shrink-0 items-end justify-between gap-[3vw]">
+        <div className="min-w-0">
+          <p className="font-titre text-[0.42em] !font-extrabold uppercase tracking-[0.1em] text-pAccent">
+            {etat.titre} · {Math.min(indice, derniere) + 1} / {sections.length}
+          </p>
+          <h1 className="text-[1.3em] !font-black leading-tight">{etat.etat === 'terminee' ? 'Quiz terminé. Merci à tous !' : 'Bilan de la salle'}</h1>
+        </div>
+        <Mascotte etat="celebration" taille="24vh" anime className="shrink-0" />
+      </div>
 
       <div key={section} className="animation-apparition min-h-0 flex-1 overflow-hidden">
         {section === 'podium' && bilan.podium && <Podium podium={bilan.podium} />}
@@ -134,8 +143,8 @@ function SectionJauge({ bilan }: { bilan: Bilan }) {
 
 function Chiffre({ valeur, libelle }: { valeur: string | number; libelle: string }) {
   return (
-    <div className="flex flex-col items-center gap-[1vh] rounded-carte border-2 border-pTrait px-[2vw] py-[3vh] text-center">
-      <span className="font-titre text-[2.6em] [font-weight:var(--graisse-titre)] leading-none text-pAccent">{valeur}</span>
+    <div className="flex flex-col items-center gap-[1vh] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[2vw] py-[3vh] text-center">
+      <span className="font-titre text-[2.6em] !font-black leading-none text-pAccent">{valeur}</span>
       <span className="text-[0.8em]">{libelle}</span>
     </div>
   )
@@ -180,7 +189,7 @@ function SectionMentions({ bilan }: { bilan: Bilan }) {
       <p className="font-semibold text-pAccent">Bravo à…</p>
       <ul className="grid grid-cols-2 gap-[2vh]">
         {groupes.map((g) => (
-          <li key={g.type} className="rounded-carte border-2 border-pAccent p-[1.5vw]">
+          <li key={g.type} className="rounded-carte border-2 border-pVoileTrait bg-pVoile p-[1.5vw]">
             <p className="mb-[1vh] text-[0.8em] font-bold text-pAccent">{LIBELLES[g.type]}</p>
             <p className="text-[0.75em]">{g.pseudos.join(' · ')}</p>
           </li>

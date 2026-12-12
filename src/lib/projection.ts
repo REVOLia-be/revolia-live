@@ -1,4 +1,4 @@
-// Mode de l'écran projeté : « clair » (par défaut) ou « foncé ».
+// Mode de l'écran projeté : « clair » ou « foncé » (scène encre, défaut REVOLia depuis le 12/12/2026).
 // Décision de JF du 08/12/2026 (retour terrain : texte blanc sur vert illisible sur certains projecteurs) :
 // l'écran projeté passe sur fond blanc cassé teinté vert, texte bleu violet ; le vert ne porte plus jamais de texte.
 // Le mode foncé reste disponible en un clic (salle très sombre). Le choix est mémorisé sur cet ordinateur.
@@ -18,19 +18,21 @@ export const CONTRASTE_MIN_GRAPHIQUE = 3
 
 const CLE = 'revolia-live:projection'
 
-function lire(): ModeProjection {
+/** Choix mémorisé sur cet ordinateur (null = jamais choisi : le mode par défaut s'applique). */
+function lire(): ModeProjection | null {
   try {
-    return window.localStorage.getItem(CLE) === 'fonce' ? 'fonce' : 'clair'
+    const v = window.localStorage.getItem(CLE)
+    return v === 'fonce' || v === 'clair' ? v : null
   } catch {
-    return 'clair'
+    return null
   }
 }
 
-let mode: ModeProjection = typeof window === 'undefined' ? 'clair' : lire()
+let choix: ModeProjection | null = typeof window === 'undefined' ? null : lire()
 const abonnes = new Set<() => void>()
 
 export function changerModeProjection(nouveau: ModeProjection) {
-  mode = nouveau
+  choix = nouveau
   try {
     window.localStorage.setItem(CLE, nouveau)
   } catch {
@@ -39,16 +41,21 @@ export function changerModeProjection(nouveau: ModeProjection) {
   abonnes.forEach((f) => f())
 }
 
-/** Mode courant de l'écran projeté (se met à jour quand le formateur clique sur le bouton). */
-export function useModeProjection(): ModeProjection {
-  return useSyncExternalStore(
+/**
+ * Mode courant de l'écran projeté (se met à jour quand le formateur clique sur le bouton).
+ * Sans choix mémorisé : scène encre pour REVOLia (refonte du 12/12/2026), mode clair pour une charte partenaire
+ * (ses couleurs claires sont contrôlées à 7:1 ; son mode foncé n'a pas ce contrôle).
+ */
+export function useModeProjection(avecCharte = false): ModeProjection {
+  const memorise = useSyncExternalStore(
     (f) => {
       abonnes.add(f)
       return () => abonnes.delete(f)
     },
-    () => mode,
-    () => 'clair',
+    () => choix,
+    () => null,
   )
+  return memorise ?? (avecCharte ? 'clair' : 'fonce')
 }
 
 // --- Couleurs du mode clair pour une charte -----------------------------------------------------

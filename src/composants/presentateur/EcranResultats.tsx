@@ -39,8 +39,8 @@ function BandeauCelebration({ texte, anime }: { texte: string; anime: boolean })
 function BlocPourquoiProjete({ texte, dessous }: { texte: string; dessous: boolean }) {
   return (
     <section className={`flex shrink-0 flex-col rounded-carte border-2 border-pBordCarte bg-pCarte p-[1.2vw] text-pSurCarte ${dessous ? 'w-full' : 'w-[42%] self-start'}`}>
-      <h2 className="mb-[0.8vh] flex shrink-0 items-center gap-[0.8vw] text-[0.8em] leading-tight text-vertFonce">
-        <span className="flex h-[1.3em] w-[1.3em] shrink-0 items-center justify-center rounded-pilule bg-vertFonce text-blanc">
+      <h2 className="mb-[0.8vh] flex shrink-0 items-center gap-[0.8vw] text-[0.8em] leading-tight text-pSurCarte">
+        <span className="flex h-[1.3em] w-[1.3em] shrink-0 items-center justify-center rounded-pilule bg-pPastille text-pSurPastille">
           <Ampoule taille={28} className="h-[70%] w-[70%]" />
         </span>
         Pourquoi ?
@@ -125,7 +125,7 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
                 )}
                 <div className="min-w-0">
                   {(!compact || !aEnonce) && (
-                    <p className="[font-size:max(0.5em,14px)] font-semibold text-pAccent">
+                    <p className="font-titre [font-size:max(0.45em,14px)] !font-extrabold uppercase tracking-[0.08em] text-pAccent">
                       Question {question.ordre} sur {etat.nb_questions}
                       {multiple && ` · ${nbBonnesChoix} bonnes réponses`}
                       {sondage && ' · Sondage'}
@@ -155,7 +155,7 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
                         return (
                           <li key={i} className={`flex items-center gap-[1.5vw] ${compact ? '' : 'first:mt-auto last:mb-auto'}`}>
                             <span
-                              className={`flex h-[1.4em] w-[1.4em] shrink-0 items-center justify-center rounded-pilule bg-pPastille font-bold text-pSurPastille ${bonne ? 'halo-bonne-reponse' : ''}`}
+                              className={`flex h-[1.4em] w-[1.4em] shrink-0 items-center justify-center rounded-[0.3em] bg-pPastille font-titre !font-extrabold text-pSurPastille ${bonne ? 'halo-bonne-reponse' : ''}`}
                             >
                               {lettre(i)}
                             </span>
@@ -176,7 +176,7 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
                                   <span className="shrink-0 rounded-pilule bg-pPastille px-[0.7em] py-[0.05em] text-[0.7em] font-bold text-pSurPastille">Bonne réponse</span>
                                 )}
                               </p>
-                              <div className="mt-[0.3vh] h-[0.5em] overflow-hidden rounded-pilule border-2 border-pTrait">
+                              <div className="mt-[0.4vh] h-[0.45em] overflow-hidden rounded-pilule bg-pPiste">
                                 <div
                                   className={`h-full rounded-pilule transition-[width] duration-1000 ease-out ${bonne ? 'bg-pMarque' : 'bg-pBarre'}`}
                                   style={{ width: affiche ? `${part}%` : '0%' }}

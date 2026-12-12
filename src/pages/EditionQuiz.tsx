@@ -38,8 +38,15 @@ import { dupliquerQuiz } from '../lib/quiz'
 import { photosEnregistrees } from '../lib/photos'
 import { supabase } from '../lib/supabase'
 
+type Onglet = 'questions' | 'apparence' | 'acces'
+const ONGLETS: { cle: Onglet; libelle: string }[] = [
+  { cle: 'questions', libelle: 'Questions' },
+  { cle: 'apparence', libelle: 'Apparence' },
+  { cle: 'acces', libelle: 'Accès' },
+]
+
 const CHAMP =
-  'w-full rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-lg text-vertFonce placeholder:text-discret'
+  'w-full rounded-champ border border-trait bg-blanc px-4 py-3 text-lg text-vertFonce placeholder:text-gris'
 
 export default function EditionQuiz() {
   const formateur = useFormateur()
@@ -100,6 +107,7 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
   const [panneauIA, setPanneauIA] = useState(false) // panneau « Proposer des questions »
   const [ouvertes, setOuvertes] = useState<string[]>([]) // questions dépliées (les autres sont repliées sur leur titre)
   const [envoisPhotos, setEnvoisPhotos] = useState(0) // photos en cours d'envoi : on n'enregistre pas avant la fin
+  const [onglet, setOnglet] = useState<Onglet>('questions')
 
   const charger = useCallback(async () => {
     setChargement('en_cours')
@@ -190,6 +198,11 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
     return () => window.removeEventListener('beforeunload', garde)
   }, [modifie])
 
+  // Code refusé par le serveur (déjà pris) : on montre l'onglet où il se corrige.
+  useEffect(() => {
+    if (erreurCode) setOnglet('acces')
+  }, [erreurCode])
+
   if (chargement === 'en_cours') {
     return (
       <MiseEnPageParticipant>
@@ -222,6 +235,13 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
 
   const courant = quiz
   const valid = validation
+  const ongletsAvecErreurs: Onglet[] = []
+  if (afficherErreurs || erreurCode) {
+    if (afficherErreurs && (valid.titre || valid.description || valid.questions.some((q) => Object.values(q ?? {}).some(Boolean))))
+      ongletsAvecErreurs.push('questions')
+    if (afficherErreurs && valid.celebrations) ongletsAvecErreurs.push('apparence')
+    if (erreurCode || (afficherErreurs && valid.code)) ongletsAvecErreurs.push('acces')
+  }
 
   function changer(partiel: Partial<QuizEdition>) {
     setQuiz({ ...courant, ...partiel })
@@ -257,7 +277,17 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
     setErreurSauvegarde(null)
     setErreurCode(undefined)
     if (!valid.ok) {
-      setErreurSauvegarde('Quelques points sont à corriger avant d\'enregistrer. Ils sont signalés en dessous.')
+      setErreurSauvegarde('Quelques points sont à corriger avant d\'enregistrer. Les onglets concernés sont marqués « à corriger ».')
+      // On ouvre le premier onglet qui contient une erreur.
+      const premier: Onglet | undefined =
+        valid.titre || valid.description || valid.questions.some((q) => Object.values(q ?? {}).some(Boolean))
+          ? 'questions'
+          : valid.celebrations
+            ? 'apparence'
+            : valid.code
+              ? 'acces'
+              : undefined
+      if (premier) setOnglet(premier)
       return
     }
     setEnregistrement(true)
@@ -364,224 +394,282 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
   else if (nb === 0) raison = 'Ajoute au moins une question pour pouvoir lancer le quiz.'
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-6 px-4 pb-32 pt-10">
-      <LogoMarque variante="vif" className="h-6 self-start" />
-      <Link to={auteur ? '/admin' : '/formateur'} onClick={retour} className="text-lg font-semibold text-vert underline">
-        {auteur ? '← Administration' : '← Mes quiz'}
-      </Link>
-      <h1 className="text-4xl">Modifier le quiz</h1>
+    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-6 px-4 pb-32 pt-8">
+      <nav aria-label="Espace formateur" className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-trait pb-4 text-base">
+        <div className="w-full sm:mr-auto sm:w-auto">
+          <LogoMarque variante="vif" className="h-6" />
+        </div>
+        <Link
+          to={auteur ? '/admin' : '/formateur'}
+          onClick={retour}
+          className="inline-flex min-h-[44px] items-center text-gris underline-offset-4 hover:text-vertFonce hover:underline"
+        >
+          {auteur ? '← Administration' : '← Mes quiz'}
+        </Link>
+      </nav>
+      <div>
+        <p className="surtitre text-gris">Modifier le quiz</p>
+        <h1 className="break-words text-4xl">{courant.titre.trim() || 'Sans titre'}</h1>
+      </div>
       {auteur && (
         <p className="text-lg font-semibold">
           Quiz de {auteur.email}. Tu le modifies en tant qu'administrateur.
         </p>
       )}
 
-      <Carte className="flex flex-col gap-4">
-        <div>
-          <label className="mb-1 block text-base font-semibold" htmlFor="titre">
-            Titre du quiz
-          </label>
-          <input
-            id="titre"
-            value={courant.titre}
-            maxLength={LIMITES.titre + 20}
-            onChange={(e) => changer({ titre: e.target.value })}
-            className={CHAMP}
-          />
-          {afficherErreurs && valid.titre && (
-            <p role="alert" className="mt-1 text-base font-semibold">
-              {valid.titre}
-            </p>
-          )}
-        </div>
-        <div>
-          <label className="mb-1 block text-base font-semibold" htmlFor="description">
-            Description (facultatif)
-          </label>
-          <textarea
-            id="description"
-            rows={2}
-            value={courant.description}
-            maxLength={LIMITES.description + 50}
-            onChange={(e) => changer({ description: e.target.value })}
-            className={CHAMP}
-          />
-          {afficherErreurs && valid.description && (
-            <p role="alert" className="mt-1 text-base font-semibold">
-              {valid.description}
-            </p>
-          )}
-        </div>
-      </Carte>
-
-      <Carte className="flex items-start gap-4">
-        <input
-          id="mode-competition"
-          type="checkbox"
-          role="switch"
-          checked={courant.modeCompetition}
-          onChange={(e) => changer({ modeCompetition: e.target.checked })}
-          className="mt-1 h-7 w-7 shrink-0 accent-vert"
-        />
-        <div>
-          <label htmlFor="mode-competition" className="block cursor-pointer text-lg font-semibold">
-            Mode compétition (points + classement)
-          </label>
-          <p className="mt-1 text-base">
-            Les participants gagnent des points (bonne réponse + rapidité). Le top 5 est projeté ; chacun voit son score et son rang sur son téléphone. Désactivé, le quiz reste 100 % coopératif.
-          </p>
-        </div>
-      </Carte>
-
-      <ChoixCharte charteId={courant.charteId} onChange={(charteId) => changer({ charteId })} />
-
-      <ChoixOrganisateur
-        valeur={courant}
-        charteId={courant.charteId}
-        formateurId={moi}
-        onChange={(partiel) => changer(partiel)}
-        signalerEnvoi={(d) => setEnvoisPhotos((n) => Math.max(0, n + d))}
-      />
-
-      <PanneauCode
-        codeEnBase={codeEnBase}
-        saisie={courant.code}
-        onChange={(code) => {
-          setErreurCode(undefined)
-          changer({ code })
+      <div
+        role="tablist"
+        aria-label="Parties du quiz"
+        className="flex gap-1 overflow-x-auto border-b border-trait"
+        onKeyDown={(e) => {
+          const i = ONGLETS.findIndex((o) => o.cle === onglet)
+          const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+          if (!d) return
+          e.preventDefault()
+          const suivant = ONGLETS[(i + d + ONGLETS.length) % ONGLETS.length].cle
+          setOnglet(suivant)
+          document.getElementById(`onglet-${suivant}`)?.focus()
         }}
-        erreur={erreurCode ?? (afficherErreurs ? valid.code : undefined)}
-      />
+      >
+        {ONGLETS.map((o) => (
+          <button
+            key={o.cle}
+            id={`onglet-${o.cle}`}
+            type="button"
+            role="tab"
+            aria-selected={onglet === o.cle}
+            aria-controls={`panneau-${o.cle}`}
+            tabIndex={onglet === o.cle ? 0 : -1}
+            onClick={() => setOnglet(o.cle)}
+            className={`-mb-px flex min-h-[48px] items-center gap-2 border-b-[3px] px-4 font-titre text-lg font-extrabold transition-colors ${
+              onglet === o.cle ? 'border-vert text-vertFonce' : 'border-transparent text-gris hover:text-vertFonce'
+            }`}
+          >
+            {o.libelle}
+            {o.cle === 'questions' && <span className="text-base font-semibold text-gris">{nb}</span>}
+            {ongletsAvecErreurs.includes(o.cle) && (
+              <span className="rounded-pilule bg-selectionDoux px-2 py-0.5 text-xs font-semibold text-vertFonce">à corriger</span>
+            )}
+          </button>
+        ))}
+      </div>
 
-      <PanneauCelebrations
-        celebrations={courant.celebrations}
-        questions={courant.questions}
-        erreur={afficherErreurs ? valid.celebrations : undefined}
-        onChange={(celebrations) => changer({ celebrations })}
-      />
-
-      {panneauIA ? (
-        <PanneauPropositions
-          onAjouter={(qs) => {
-            changer({ questions: [...courant.questions, ...qs] })
-            setOuvertes((o) => [...o, ...qs.map((x) => x.id)])
-          }}
-          onFermer={() => setPanneauIA(false)}
-        />
-      ) : (
-        <Carte className="flex flex-col gap-3">
-          <p className="text-lg">Tu as un support de formation ? Claude peut te proposer des questions.</p>
-          <Bouton type="button" variante="secondaire" onClick={() => setPanneauIA(true)}>
-            ✨ Proposer des questions à partir d'un PDF
-          </Bouton>
-        </Carte>
-      )}
-
-      <h2 className="text-2xl">
-        Déroulé de la session ({nb})
-      </h2>
-      <p className="-mt-3 text-base">Les questions se jouent ensemble, les ateliers à son rythme. Un seul QR code pour toute la journée.</p>
-      {nb === 0 && (
-        <Carte>
-          <p className="text-lg">Ce quiz n'a pas encore de question. Ajoutes-en une ci-dessous.</p>
-        </Carte>
-      )}
-      {courant.questions.map((q, i) => {
-        const aDesErreurs = afficherErreurs && Object.values(valid.questions[i] ?? {}).some(Boolean)
-        const depliee = ouvertes.includes(q.id) || aDesErreurs
-        const estAtelier = q.type === 'atelier'
-        const libelleType = estAtelier ? LIBELLE_ATELIER : TYPES.find((t) => t.valeur === q.type)?.libelle ?? ''
-        const EditeurElement = estAtelier ? EditeurAtelier : EditeurQuestion
-        return (
-          <div key={q.id} className="flex flex-col gap-2">
-            {depliee ? (
-              <EditeurElement
-                numero={i + 1}
-                total={nb}
-                question={q}
-                erreurs={valid.questions[i]}
-                afficherErreurs={afficherErreurs}
-                onChange={(nq) => changerQuestion(i, nq)}
-                onMonter={() => deplacer(i, -1)}
-                onDescendre={() => deplacer(i, 1)}
-                onDupliquer={() => dupliquer(i)}
-                onSupprimer={() => setConfirmationSuppr(q.id)}
-                formateurId={moi}
-                majFonction={(f) => majQuestionParId(q.id, f)}
-                signalerEnvoi={(d) => setEnvoisPhotos((n) => Math.max(0, n + d))}
-                onReplier={aDesErreurs ? undefined : () => setOuvertes((o) => o.filter((x) => x !== q.id))}
+      {/* Les trois parties restent montées (masquées avec « hidden ») : rien n'est perdu en changeant d'onglet. */}
+      <div id="panneau-questions" role="tabpanel" aria-labelledby="onglet-questions" hidden={onglet !== 'questions'} className={onglet === 'questions' ? 'flex flex-col gap-6' : 'hidden'}>
+          <Carte className="flex flex-col gap-4">
+            <div>
+              <label className="mb-1 block text-base font-semibold" htmlFor="titre">
+                Titre du quiz
+              </label>
+              <input
+                id="titre"
+                value={courant.titre}
+                maxLength={LIMITES.titre + 20}
+                onChange={(e) => changer({ titre: e.target.value })}
+                className={CHAMP}
               />
-            ) : (
-              <Carte className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-base">
-                    {estAtelier ? `Atelier ${i + 1} · ${q.etapes.length} étape${q.etapes.length > 1 ? 's' : ''}` : `Question ${i + 1} · ${libelleType}`}
-                  </p>
-                  <p className="truncate text-lg font-semibold">
-                    {q.enonce.trim() || (estAtelier ? 'Atelier sans titre' : q.image ? 'Question en photo' : 'Question sans texte')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  aria-expanded="false"
-                  onClick={() => setOuvertes((o) => [...o, q.id])}
-                  className="min-h-[44px] shrink-0 rounded-pilule border-2 border-vert px-4 text-base font-semibold text-vert hover:bg-vert hover:text-blanc"
-                >
-                  Ouvrir
-                </button>
-              </Carte>
-            )}
-            {confirmationSuppr === q.id && (
-              <Carte className="flex flex-col gap-3">
-                <p className="text-lg font-semibold">Supprimer {estAtelier ? "l'atelier" : 'la question'} {i + 1} ?</p>
-                <div className="flex flex-col gap-3 sm:flex-row">
-                  <Bouton type="button" onClick={() => supprimer(i)}>
-                    Oui, supprimer
-                  </Bouton>
-                  <Bouton type="button" variante="secondaire" onClick={() => setConfirmationSuppr(null)}>
-                    Non, garder
-                  </Bouton>
-                </div>
-              </Carte>
-            )}
-          </div>
-        )
-      })}
+              {afficherErreurs && valid.titre && (
+                <p role="alert" className="mt-1 text-base font-semibold">
+                  {valid.titre}
+                </p>
+              )}
+            </div>
+            <div>
+              <label className="mb-1 block text-base font-semibold" htmlFor="description">
+                Description (facultatif)
+              </label>
+              <textarea
+                id="description"
+                rows={2}
+                value={courant.description}
+                maxLength={LIMITES.description + 50}
+                onChange={(e) => changer({ description: e.target.value })}
+                className={CHAMP}
+              />
+              {afficherErreurs && valid.description && (
+                <p role="alert" className="mt-1 text-base font-semibold">
+                  {valid.description}
+                </p>
+              )}
+            </div>
+          </Carte>
 
-      <Carte className="flex flex-col gap-3">
-        <label className="text-base font-semibold" htmlFor="type-ajout">
-          Ajouter une question
-        </label>
-        <select
-          id="type-ajout"
-          value={typeAjout}
-          onChange={(e) => setTypeAjout(e.target.value as TypeQuestion)}
-          className="min-h-[56px] rounded-champ border-2 border-vert bg-blanc px-4 text-lg text-vertFonce"
-        >
-          {TYPES.map((t) => (
-            <option key={t.valeur} value={t.valeur}>
-              {t.libelle}
-            </option>
-          ))}
-        </select>
-        <Bouton type="button" variante="secondaire" onClick={() => {
-            const nouvelle = nouvelleQuestion(typeAjout)
-            changer({ questions: [...courant.questions, nouvelle] })
-            setOuvertes((o) => [...o, nouvelle.id])
-          }}>
-          + Ajouter cette question
-        </Bouton>
-        <div className="border-t border-vertClair/60 pt-3">
-          <p className="mb-2 text-base">Un atelier laisse chacun avancer à son rythme, étape par étape (consigne, fichiers, prompts, rendu).</p>
-          <Bouton type="button" variante="secondaire" onClick={() => {
-              const nouvel = nouvelleQuestion('atelier')
-              changer({ questions: [...courant.questions, nouvel] })
-              setOuvertes((o) => [...o, nouvel.id])
-            }}>
-            + Ajouter un atelier
-          </Bouton>
-        </div>
-      </Carte>
+          {panneauIA ? (
+            <PanneauPropositions
+              onAjouter={(qs) => {
+                changer({ questions: [...courant.questions, ...qs] })
+                setOuvertes((o) => [...o, ...qs.map((x) => x.id)])
+              }}
+              onFermer={() => setPanneauIA(false)}
+            />
+          ) : (
+            <Carte className="flex flex-col gap-3">
+              <p className="text-lg">Tu as un support de formation ? Claude peut te proposer des questions.</p>
+              <Bouton type="button" variante="secondaire" onClick={() => setPanneauIA(true)}>
+                ✨ Proposer des questions à partir d'un PDF
+              </Bouton>
+            </Carte>
+          )}
+
+          <h2 className="text-2xl">
+            Déroulé de la session ({nb})
+          </h2>
+          <p className="-mt-3 text-base">Les questions se jouent ensemble, les ateliers à son rythme. Un seul QR code pour toute la journée.</p>
+          {nb === 0 && (
+            <Carte>
+              <p className="text-lg">Ce quiz n'a pas encore de question. Ajoutes-en une ci-dessous.</p>
+            </Carte>
+          )}
+          {courant.questions.map((q, i) => {
+            const aDesErreurs = afficherErreurs && Object.values(valid.questions[i] ?? {}).some(Boolean)
+            const depliee = ouvertes.includes(q.id) || aDesErreurs
+            const estAtelier = q.type === 'atelier'
+            const libelleType = estAtelier ? LIBELLE_ATELIER : TYPES.find((t) => t.valeur === q.type)?.libelle ?? ''
+            const EditeurElement = estAtelier ? EditeurAtelier : EditeurQuestion
+            return (
+              <div key={q.id} className="flex flex-col gap-2">
+                {depliee ? (
+                  <EditeurElement
+                    numero={i + 1}
+                    total={nb}
+                    question={q}
+                    erreurs={valid.questions[i]}
+                    afficherErreurs={afficherErreurs}
+                    onChange={(nq) => changerQuestion(i, nq)}
+                    onMonter={() => deplacer(i, -1)}
+                    onDescendre={() => deplacer(i, 1)}
+                    onDupliquer={() => dupliquer(i)}
+                    onSupprimer={() => setConfirmationSuppr(q.id)}
+                    formateurId={moi}
+                    majFonction={(f) => majQuestionParId(q.id, f)}
+                    signalerEnvoi={(d) => setEnvoisPhotos((n) => Math.max(0, n + d))}
+                    onReplier={aDesErreurs ? undefined : () => setOuvertes((o) => o.filter((x) => x !== q.id))}
+                  />
+                ) : (
+                  <Carte className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-base">
+                        {estAtelier ? `Atelier ${i + 1} · ${q.etapes.length} étape${q.etapes.length > 1 ? 's' : ''}` : `Question ${i + 1} · ${libelleType}`}
+                      </p>
+                      <p className="truncate text-lg font-semibold">
+                        {q.enonce.trim() || (estAtelier ? 'Atelier sans titre' : q.image ? 'Question en photo' : 'Question sans texte')}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-expanded="false"
+                      onClick={() => setOuvertes((o) => [...o, q.id])}
+                      className="min-h-[44px] shrink-0 rounded-champ border border-trait px-4 text-base font-semibold text-vertFonce hover:border-vert hover:text-vert"
+                    >
+                      Ouvrir
+                    </button>
+                  </Carte>
+                )}
+                {confirmationSuppr === q.id && (
+                  <Carte className="flex flex-col gap-3">
+                    <p className="text-lg font-semibold">Supprimer {estAtelier ? "l'atelier" : 'la question'} {i + 1} ?</p>
+                    <div className="flex flex-col gap-3 sm:flex-row">
+                      <Bouton type="button" onClick={() => supprimer(i)}>
+                        Oui, supprimer
+                      </Bouton>
+                      <Bouton type="button" variante="secondaire" onClick={() => setConfirmationSuppr(null)}>
+                        Non, garder
+                      </Bouton>
+                    </div>
+                  </Carte>
+                )}
+              </div>
+            )
+          })}
+
+          <Carte className="flex flex-col gap-3">
+            <label className="text-base font-semibold" htmlFor="type-ajout">
+              Ajouter une question
+            </label>
+            <select
+              id="type-ajout"
+              value={typeAjout}
+              onChange={(e) => setTypeAjout(e.target.value as TypeQuestion)}
+              className="min-h-[56px] rounded-champ border-2 border-vert bg-blanc px-4 text-lg text-vertFonce"
+            >
+              {TYPES.map((t) => (
+                <option key={t.valeur} value={t.valeur}>
+                  {t.libelle}
+                </option>
+              ))}
+            </select>
+            <Bouton type="button" variante="secondaire" onClick={() => {
+                const nouvelle = nouvelleQuestion(typeAjout)
+                changer({ questions: [...courant.questions, nouvelle] })
+                setOuvertes((o) => [...o, nouvelle.id])
+              }}>
+              + Ajouter cette question
+            </Bouton>
+            <div className="border-t border-trait pt-3">
+              <p className="mb-2 text-base">Un atelier laisse chacun avancer à son rythme, étape par étape (consigne, fichiers, prompts, rendu).</p>
+              <Bouton type="button" variante="secondaire" onClick={() => {
+                  const nouvel = nouvelleQuestion('atelier')
+                  changer({ questions: [...courant.questions, nouvel] })
+                  setOuvertes((o) => [...o, nouvel.id])
+                }}>
+                + Ajouter un atelier
+              </Bouton>
+            </div>
+          </Carte>
+
+      </div>
+
+      <div id="panneau-apparence" role="tabpanel" aria-labelledby="onglet-apparence" hidden={onglet !== 'apparence'} className={onglet === 'apparence' ? 'flex flex-col gap-6' : 'hidden'}>
+          <ChoixCharte charteId={courant.charteId} onChange={(charteId) => changer({ charteId })} />
+
+          <ChoixOrganisateur
+            valeur={courant}
+            charteId={courant.charteId}
+            formateurId={moi}
+            onChange={(partiel) => changer(partiel)}
+            signalerEnvoi={(d) => setEnvoisPhotos((n) => Math.max(0, n + d))}
+          />
+
+          <PanneauCelebrations
+            celebrations={courant.celebrations}
+            questions={courant.questions}
+            erreur={afficherErreurs ? valid.celebrations : undefined}
+            onChange={(celebrations) => changer({ celebrations })}
+          />
+
+      </div>
+
+      <div id="panneau-acces" role="tabpanel" aria-labelledby="onglet-acces" hidden={onglet !== 'acces'} className={onglet === 'acces' ? 'flex flex-col gap-6' : 'hidden'}>
+          <PanneauCode
+            codeEnBase={codeEnBase}
+            saisie={courant.code}
+            onChange={(code) => {
+              setErreurCode(undefined)
+              changer({ code })
+            }}
+            erreur={erreurCode ?? (afficherErreurs ? valid.code : undefined)}
+          />
+
+          <Carte className="flex items-start gap-4">
+            <input
+              id="mode-competition"
+              type="checkbox"
+              role="switch"
+              checked={courant.modeCompetition}
+              onChange={(e) => changer({ modeCompetition: e.target.checked })}
+              className="mt-1 h-7 w-7 shrink-0 accent-vert"
+            />
+            <div>
+              <label htmlFor="mode-competition" className="block cursor-pointer text-lg font-semibold">
+                Mode compétition (points + classement)
+              </label>
+              <p className="mt-1 text-base">
+                Les participants gagnent des points (bonne réponse + rapidité). Le top 5 est projeté ; chacun voit son score et son rang sur son téléphone. Désactivé, le quiz reste 100 % coopératif.
+              </p>
+            </div>
+          </Carte>
+
+      </div>
 
       {auteur ? (
         <Carte className="flex flex-col gap-3">
@@ -607,17 +695,22 @@ function Editeur({ quizId, moi }: { quizId: string; moi: string }) {
       )}
 
       {/* Barre d'enregistrement toujours visible */}
-      <div className="fixed inset-x-0 bottom-0 border-t border-vertClair/60 bg-blanc px-4 py-3 shadow-lg">
+      <div className="fixed inset-x-0 bottom-0 border-t border-trait bg-blanc px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-3xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             {erreurSauvegarde ? (
               <p role="alert" className="text-base font-semibold">
                 {erreurSauvegarde}
               </p>
+            ) : enregistrement ? (
+              <p className="text-base font-semibold">Enregistrement en cours…</p>
             ) : modifie ? (
-              <p className="text-base font-semibold">Modifications non enregistrées</p>
+              <p className="text-base font-semibold">
+                <span aria-hidden className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-vert align-middle" />
+                Modifications non enregistrées
+              </p>
             ) : (
-              <p className="text-base">Tout est enregistré.</p>
+              <p className="text-base text-gris">Tout est enregistré.</p>
             )}
           </div>
           <Bouton type="button" className="sm:w-auto" onClick={() => void enregistrer()} disabled={enregistrement || !modifie || envoisPhotos > 0}>
