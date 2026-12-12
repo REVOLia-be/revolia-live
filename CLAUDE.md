@@ -40,7 +40,7 @@ JF (formateur, propriétaire du produit). Il n'est pas développeur : explique l
 7. **RGPD** : aucun service tiers côté navigateur (pas d'analytics, pas de Google Fonts — les polices sont hébergées dans `public/fonts`). Les sessions sont supprimées automatiquement après `retention_jours` (90 par défaut).
 8. **V2 anticipée** : `participants.profil_id` (nullable) servira à rattacher un participant à un profil durable. Ne pas le supprimer.
 
-## Charte (refonte visuelle du 12/12/2026, branche de refonte — à valider par JF)
+## Charte (refonte visuelle validée par JF le 12/12/2026)
 
 Direction : scène projetée sur fond encre, interfaces claires sur téléphone et côté formateur, accents violet et lilas, typographie forte, mascotte caméléon verte. Les valeurs vivent dans `src/theme.css` ; les noms historiques des variables (`--couleur-vert`, `--couleur-vert-fonce`…) sont gardés pour ne pas casser les chartes partenaires, mais portent maintenant la couleur d'action (violet) et le texte (encre).
 
