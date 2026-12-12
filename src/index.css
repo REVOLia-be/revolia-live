@@ -279,3 +279,12 @@
 .curseur-cache * {
   cursor: none !important;
 }
+
+/* Horloge ronde du décompte (HorlogeRonde) : l'arc glisse d'une seconde à l'autre ; par crans si « moins d'animations ». */
+.horloge { color: var(--horloge-texte); transition: background-color 0.4s ease; }
+.horloge[data-alerte] { background-color: var(--horloge-alerte); }
+.horloge-piste { stroke: var(--horloge-piste); }
+.horloge-arc { stroke: var(--horloge-arc); transition: stroke-dashoffset 1s linear; }
+@media (prefers-reduced-motion: reduce) {
+  .horloge, .horloge-arc { transition: none; }
+}

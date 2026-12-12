@@ -95,6 +95,8 @@
   --couleur-doux: color-mix(in srgb, var(--couleur-vert) 8%, var(--couleur-blanc));
 
   --couleur-sourdine: color-mix(in srgb, var(--couleur-bleu-violet) 65%, var(--couleur-blanc)); /* texte secondaire sur blanc */
+  /* Contour des propositions sur le téléphone : la couleur d'action, adoucie (cartes de réponse disponibles). */
+  --couleur-contour-choix: color-mix(in srgb, var(--couleur-vert) 38%, var(--couleur-blanc));
   --couleur-neutre: color-mix(in srgb, var(--couleur-bleu-violet) 7%, var(--couleur-blanc)); /* fond de « ton choix » (jamais rouge) */
   --couleur-blanc-doux: color-mix(in srgb, var(--couleur-blanc) 82%, var(--couleur-bleu-violet)); /* texte secondaire sur bleu violet */
   --couleur-voile: color-mix(in srgb, var(--couleur-blanc) 8%, transparent); /* cartes sur bleu violet */
@@ -106,6 +108,13 @@
   --bouton-survol: var(--couleur-vert-survol);
   --bouton-secondaire-fond: var(--couleur-blanc);
   --bouton-contour: var(--couleur-principale, var(--couleur-vert));
+
+  /* Horloge ronde (composant HorlogeRonde) : piste discrète, arc de la couleur d'action, chiffres en encre.
+     Dernières secondes : le cadran se teinte doucement (jamais de clignotement). L'écran projeté les redéfinit plus bas. */
+  --horloge-piste: var(--couleur-trait);
+  --horloge-arc: var(--couleur-vert);
+  --horloge-texte: var(--couleur-vert-fonce);
+  --horloge-alerte: var(--couleur-selection-doux);
 }
 
 /* Valeurs propres à REVOLia (fond, filets, réussite, sélection). Une charte les recalcule à partir de SES couleurs (bloc suivant),
@@ -182,6 +191,14 @@
   --bouton-survol: var(--projete-texte);
   --bouton-secondaire-fond: var(--couleur-blanc);
   --bouton-contour: var(--projete-accent);
+  /* Horloge ronde : arc dans l'accent projeté (lilas sur encre, violet profond ou couleur foncée de la charte sur clair). */
+  --horloge-piste: var(--projete-piste);
+  --horloge-arc: var(--projete-accent);
+  --horloge-texte: var(--projete-texte);
+  --horloge-alerte: var(--projete-voile);
+  /* Carte de la bonne réponse dans les résultats. Mode clair : même fond que l'écran (la couleur de marque ne passe jamais
+     sous du texte ; la carte se distingue par son contour épais, la coche et le badge). Mode encre : teinte légère, voir plus bas. */
+  --projete-bonne: var(--projete-fond);
   background-color: var(--projete-fond);
   color: var(--projete-texte);
 }
@@ -208,4 +225,6 @@
   --bouton-survol: #f4f4f6;
   --bouton-secondaire-fond: transparent;
   --bouton-contour: #f4f4f6;
+  /* 14 % de lilas sur l'encre (#302d3c) : le texte blanc cassé y garde 12:1. */
+  --projete-bonne: color-mix(in srgb, var(--projete-marque) 14%, var(--projete-fond));
 }

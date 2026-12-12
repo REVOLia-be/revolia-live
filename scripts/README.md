@@ -24,3 +24,11 @@ Simule N téléphones participants pendant que tu pilotes l'écran présentateur
 Les « réponses refusées » sont normales si la question s'est fermée avant la réponse d'un faux téléphone.
 Les délais utilisent l'horloge de ton ordinateur : garde-la à l'heure (synchro automatique).
 Les identités anonymes créées sont purgées automatiquement par la base.
+
+## test-horloge.mjs
+
+Calculs d'affichage de l'horloge ronde (durée réelle, part de l'arc, format m:ss, dernières secondes).
+
+```
+node --experimental-strip-types scripts/test-horloge.mjs
+```

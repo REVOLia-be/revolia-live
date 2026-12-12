@@ -9,7 +9,8 @@ import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
 import { estErreurReseau, messageErreur } from '../lib/erreurs'
 import { exporterSession } from '../lib/exporter'
-import { useSecondesRestantes } from '../lib/horloge'
+import { dureeEffective, useSecondesRestantes } from '../lib/horloge'
+import HorlogeRonde from '../composants/HorlogeRonde'
 import { estCommandeDepassee, etapeDe, piloter, type CommandePilotage } from '../lib/pilotage'
 import { changerModeProjection, useModeProjection } from '../lib/projection'
 import { useEtatSession, type EtatSession, type ParticipantListe, type TypeQuestion } from '../lib/session'
@@ -632,11 +633,8 @@ function Temps({ etat, secondes }: { etat: EtatSession; secondes: number | null 
   }
   const multiples = q.type === 'ouverte' && (q.max_reponses ?? 1) > 1
   return (
-    <div className="mt-3 flex items-end justify-between gap-4">
-      <p role="timer" aria-label="Secondes restantes" className="font-titre text-5xl font-extrabold leading-none tabular-nums">
-        {secondes ?? ''}
-        <span className="ml-1 text-lg font-semibold">s</span>
-      </p>
+    <div className="mt-3 flex items-center justify-between gap-4">
+      <HorlogeRonde key={q.id} secondes={secondes} duree={dureeEffective(q)} taille="76px" />
       <p className="text-right text-lg">
         <strong>{q.nb_reponses}</strong> / {etat.nb_participants} ont répondu
         {multiples && q.nb_reponses_total !== undefined && <span className="block text-base">{q.nb_reponses_total} réponses en tout</span>}
