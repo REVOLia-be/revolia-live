@@ -40,6 +40,8 @@ export interface QuestionCourante {
   fin_reponses_le: string | null
   /** Pendant la question : nombre de PERSONNES ayant répondu (une personne ne compte qu'une fois). */
   nb_reponses: number
+  /** Nombre TOTAL de réponses reçues (question ouverte à réponses multiples : une personne peut en envoyer plusieurs). */
+  nb_reponses_total?: number
   /** Question ouverte : nombre de réponses que chaque participant peut envoyer (1 à 10 ; absent = 1). */
   max_reponses?: number
   /** qcm_multiple : nombre de bonnes réponses si le formateur l'annonce, sinon null (jamais les indices avant la fermeture). */
@@ -172,6 +174,8 @@ export interface EtatSession {
   code: string
   etat: NomEtat
   mode_tables: boolean
+  /** Charte figée au lancement (null = REVOLia). Le détail est lu par HabillageSession. */
+  charte?: unknown | null
   nb_questions: number
   nb_participants: number
   jauge: Jauge

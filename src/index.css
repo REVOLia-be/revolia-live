@@ -273,3 +273,9 @@
 @media (prefers-reduced-motion: reduce) {
   .mascotte-entree, .entree-douce { animation: none; }
 }
+
+/* Projection : le curseur disparaît quand la souris ne bouge plus (src/pages/Projection.tsx). */
+.curseur-cache,
+.curseur-cache * {
+  cursor: none !important;
+}

@@ -1,4 +1,3 @@
-import Bouton from '../Bouton'
 import Photo from '../Photo'
 import ZonesEcran from './ZonesEcran'
 import ContenuAjuste from './ContenuAjuste'
@@ -8,9 +7,6 @@ import { useTexte } from '../../lib/adresse'
 interface Props {
   etat: EtatSession
   secondes: number | null
-  enCours: boolean
-  erreur: string | null
-  onArreter: () => void
   /** Question ouverte à réponses multiples : nombre total de réponses reçues (null = pas encore connu). */
   totalReponses?: number | null
 }
@@ -18,7 +14,7 @@ interface Props {
 // Part de la largeur donnée à la photo de la question quand elle est à côté des propositions, selon la disposition (0 = la plus aérée).
 const LARGEUR_PHOTO = ['w-[42%]', 'w-[34%]', 'w-[28%]']
 
-export default function EcranQuestion({ etat, secondes, enCours, erreur, onArreter, totalReponses = null }: Props) {
+export default function EcranQuestion({ etat, secondes, totalReponses = null }: Props) {
   const t = useTexte()
   const question = etat.question!
   const qcm = aPropositions(question.type) // QCM ou sondage : les propositions s'affichent
@@ -29,15 +25,7 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
   const multiples = question.type === 'ouverte' && (question.max_reponses ?? 1) > 1
 
   return (
-    <ZonesEcran
-      code={etat.code}
-      erreur={erreur}
-      pied={
-        <Bouton type="button" variante="secondaire" onClick={onArreter} disabled={enCours}>
-          Voir les résultats maintenant
-        </Bouton>
-      }
-    >
+    <ZonesEcran code={etat.code}>
       <ContenuAjuste cle={`question-${question.id}`} niveaux={image || imagesChoix ? 3 : 2} plancherEm={0.75}>
         {(niveau) => {
           // Niveau 0 : une colonne jusqu'à 3 propositions, deux au-delà. Niveau 1 : toujours deux colonnes.

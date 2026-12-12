@@ -1,8 +1,3 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { exporterSession } from '../../lib/exporter'
-import { messageErreur } from '../../lib/erreurs'
-import Bouton from '../Bouton'
 import JaugeCollective from '../JaugeCollective'
 import Mascotte from '../Mascotte'
 import Confettis from './Confettis'
@@ -20,10 +15,20 @@ const LIBELLES: Record<NomMention, string> = {
   coup_de_coeur: 'Réponse coup de cœur',
 }
 
-type Section = 'podium' | 'jauge' | 'chiffres' | 'nuage' | 'coeurs' | 'mentions'
+export type Section = 'podium' | 'jauge' | 'chiffres' | 'nuage' | 'coeurs' | 'mentions'
+
+/** Noms des sections, pour la régie. */
+export const NOMS_SECTIONS: Record<Section, string> = {
+  podium: 'Podium',
+  jauge: 'Jauge de la salle',
+  chiffres: 'Chiffres de la salle',
+  nuage: 'Les mots de la journée',
+  coeurs: 'Coups de cœur',
+  mentions: 'Bravo à…',
+}
 
 // Seules les sections qui ont du contenu sont présentées.
-function sectionsDuBilan(bilan: Bilan): Section[] {
+export function sectionsDuBilan(bilan: Bilan): Section[] {
   const sections: Section[] = bilan.podium && bilan.podium.length > 0 ? ['podium', 'jauge', 'chiffres'] : ['jauge', 'chiffres']
   if (bilan.nuage.length > 0) sections.push('nuage')
   if (bilan.mentions.some((m) => m.type === 'coup_de_coeur' && m.texte)) sections.push('coeurs')
@@ -33,81 +38,35 @@ function sectionsDuBilan(bilan: Bilan): Section[] {
 
 interface Props {
   etat: EtatSession
-  enCours: boolean
-  erreur: string | null
-  onTerminer: () => void
+  /** Section affichée, choisie dans la régie (Précédent / Suite). Absente : début du bilan, ou la fin si le quiz est terminé. */
+  indice?: number | null
 }
 
-export default function EcranBilan({ etat, enCours, erreur, onTerminer }: Props) {
+/** Section du bilan affichée par défaut (avant tout choix de la régie). */
+export function indiceParDefaut(etat: EtatSession): number {
+  const n = etat.bilan ? sectionsDuBilan(etat.bilan).length : 1
+  return etat.etat === 'terminee' ? n - 1 : 0
+}
+
+export default function EcranBilan({ etat, indice: choisi }: Props) {
   const bilan = etat.bilan
   const sections = bilan ? sectionsDuBilan(bilan) : []
   const derniere = sections.length - 1
-  // Si le formateur recharge la page sur un quiz terminé, on montre directement la fin.
-  const [indice, setIndice] = useState(etat.etat === 'terminee' ? derniere : 0)
-
-  // Pas de défilement automatique : le formateur commente à son rythme (Précédent / Suite).
-  const [exportEnCours, setExportEnCours] = useState(false)
-  const [erreurExport, setErreurExport] = useState<string | null>(null)
-  async function exporter() {
-    setExportEnCours(true)
-    setErreurExport(null)
-    try {
-      await exporterSession(etat.session_id, etat.titre)
-    } catch (e) {
-      setErreurExport(messageErreur(e))
-    } finally {
-      setExportEnCours(false)
-    }
-  }
+  // Pas de défilement automatique : le formateur commente à son rythme (Précédent / Suite, dans la régie).
+  const indice = Math.max(0, Math.min(choisi ?? indiceParDefaut(etat), derniere))
 
   if (!bilan) return <p>Un instant…</p>
   const fini = indice >= derniere
   // `key` : chaque section rejoue son animation d'apparition.
-  const section = sections[Math.min(indice, derniere)]
-
-  const termine = fini && etat.etat === 'terminee'
-  const boutonPrecedent =
-    indice > 0 ? (
-      <Bouton type="button" variante="secondaire" data-commande="precedent" onClick={() => setIndice((i) => Math.max(0, i - 1))}>
-        Précédent
-      </Bouton>
-    ) : null
-  const boutonSuite = !fini ? (
-    <Bouton type="button" data-commande="suivant" onClick={() => setIndice((i) => i + 1)}>
-      Suite
-    </Bouton>
-  ) : termine ? (
-    <Link to="/formateur" className="block w-full">
-      <Bouton type="button" variante="secondaire">
-        Retour à mes quiz
-      </Bouton>
-    </Link>
-  ) : (
-    <Bouton type="button" data-commande="terminer" onClick={onTerminer} disabled={enCours}>
-      Terminer
-    </Bouton>
-  )
-  const pied = (
-    <div className="flex flex-col gap-[1vh]">
-      {termine && (
-        <Bouton type="button" onClick={() => void exporter()} disabled={exportEnCours}>
-          {exportEnCours ? 'Export en cours…' : 'Exporter les résultats (CSV)'}
-        </Bouton>
-      )}
-      <div className="flex gap-[1vw]">
-        {boutonPrecedent}
-        {boutonSuite}
-      </div>
-    </div>
-  )
+  const section = sections[indice]
 
   return (
-    <ZonesEcran erreur={erreur ?? erreurExport} pied={pied}>
+    <ZonesEcran>
       {fini && <Confettis />}
       <div className="flex shrink-0 items-end justify-between gap-[3vw]">
         <div className="min-w-0">
           <p className="font-titre text-[0.42em] !font-extrabold uppercase tracking-[0.1em] text-pAccent">
-            {etat.titre} · {Math.min(indice, derniere) + 1} / {sections.length}
+            {etat.titre} · {indice + 1} / {sections.length}
           </p>
           <h1 className="text-[1.3em] !font-black leading-tight">{etat.etat === 'terminee' ? 'Quiz terminé. Merci à tous !' : 'Bilan de la salle'}</h1>
         </div>

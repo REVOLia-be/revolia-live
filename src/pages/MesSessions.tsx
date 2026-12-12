@@ -188,9 +188,12 @@ function ListeSessions() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link to={`/presenter/${s.id}`} className={classeLien}>
-                    Rouvrir l'écran
+                  <Link to={`/formateur/regie/${s.id}`} className={classeLien}>
+                    {s.etat === 'terminee' ? 'Consulter' : 'Ouvrir la régie'}
                   </Link>
+                  <a href={`/presenter/${s.id}`} target={`revolia-projection-${s.id}`} className={classeLien}>
+                    Voir la projection
+                  </a>
                   <Bouton
                     type="button"
                     variante="secondaire"

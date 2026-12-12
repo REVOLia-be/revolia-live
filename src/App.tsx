@@ -10,7 +10,8 @@ import Connexions from './pages/Connexions'
 import ConsentementOAuth from './pages/ConsentementOAuth'
 import EditionQuiz from './pages/EditionQuiz'
 import Admin from './pages/Admin'
-import Presenter from './pages/Presenter'
+import Projection from './pages/Projection'
+import Regie from './pages/Regie'
 import SuiviAtelier from './pages/SuiviAtelier'
 import Rapport from './pages/Rapport'
 import Newsletter from './pages/Newsletter'
@@ -31,7 +32,9 @@ export default function App() {
       <Route path="/oauth/consent" element={<ConsentementOAuth />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/formateur/quiz/:id" element={<EditionQuiz />} />
-      <Route path="/presenter/:sessionId" element={<HabillageParSession><Presenter /></HabillageParSession>} />
+      <Route path="/formateur/regie/:sessionId" element={<Regie />} />
+      {/* Projection (adresse historique, gardée pour les liens et favoris existants) : aucune commande, voir Projection.tsx */}
+      <Route path="/presenter/:sessionId" element={<HabillageParSession><Projection /></HabillageParSession>} />
       <Route path="/presenter/:sessionId/suivi" element={<SuiviAtelier />} />
       <Route path="/rapport/:jeton" element={<Rapport />} />
       <Route path="/newsletter/:jeton" element={<Newsletter />} />

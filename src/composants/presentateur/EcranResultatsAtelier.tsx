@@ -1,4 +1,3 @@
-import Bouton from '../Bouton'
 import { Coche } from '../Pictos'
 import ZonesEcran from './ZonesEcran'
 import ContenuAjuste from './ContenuAjuste'
@@ -7,35 +6,16 @@ import type { EtatSession } from '../../lib/session'
 
 interface Props {
   etat: EtatSession
-  enCours: boolean
-  erreur: string | null
-  onSuivante: () => void
-  onBilan: () => void
 }
 
-// Après « Terminer l'atelier » : petit récapitulatif collectif, puis le bouton habituel pour continuer le déroulé.
-export default function EcranResultatsAtelier({ etat, enCours, erreur, onSuivante, onBilan }: Props) {
+// Après « Terminer l'atelier » : petit récapitulatif collectif (la suite se pilote depuis la régie).
+export default function EcranResultatsAtelier({ etat }: Props) {
   const question = etat.question!
-  const dernier = question.ordre >= etat.nb_questions
   const nbEtapes = question.etapes?.length ?? 0
   const termines = etat.atelier?.ont_termine
 
   return (
-    <ZonesEcran
-      code={etat.code}
-      erreur={erreur}
-      pied={
-        dernier ? (
-          <Bouton type="button" data-commande="suivant" onClick={onBilan} disabled={enCours}>
-            Voir le bilan
-          </Bouton>
-        ) : (
-          <Bouton type="button" data-commande="suivant" onClick={onSuivante} disabled={enCours}>
-            Question suivante
-          </Bouton>
-        )
-      }
-    >
+    <ZonesEcran code={etat.code}>
       <ContenuAjuste cle={`atelier-fin-${question.id}`} niveaux={1} plancherEm={0.62}>
         {() => (
           <div className="my-auto flex flex-col gap-[2.5vh]">

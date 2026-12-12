@@ -1,6 +1,6 @@
 // Branche la charte d'une session sur une route, sans que les pages aient à s'en occuper.
 //   <Route path="/jouer/:code" element={<HabillageParCode zone="telephone"><Jouer /></HabillageParCode>} />
-//   <Route path="/presenter/:sessionId" element={<HabillageParSession><Presenter /></HabillageParSession>} />
+//   <Route path="/presenter/:sessionId" element={<HabillageParSession><Projection /></HabillageParSession>} />
 // La charte et le logo de l'organisateur sont récupérés ensemble, une fois (cache de 60 s) ; en attendant, la page reste vide (pas de flash REVOLia → charte).
 // Si la récupération échoue (réseau…), on affiche la page avec le thème REVOLia : elle gère ses propres erreurs.
 import { useEffect, useState, type ReactNode } from 'react'
