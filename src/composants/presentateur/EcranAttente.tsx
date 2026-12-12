@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import Bouton from '../Bouton'
 import Mascotte from '../Mascotte'
 import ZonesEcran from './ZonesEcran'
 import ContenuAjuste from './ContenuAjuste'
@@ -10,10 +9,6 @@ import { useTexte } from '../../lib/adresse'
 interface Props {
   etat: EtatSession
   participants: ParticipantListe[]
-  enCours: boolean
-  erreur: string | null
-  onPremiereQuestion: () => void
-  onExclure: (participant: ParticipantListe) => void
 }
 
 // Plus la salle se remplit, plus les pastilles rétrécissent ; au-delà du dernier palier,
@@ -27,8 +22,8 @@ const PALIERS = [
 ]
 
 // Écran d'attente en zones fixes : en-tête / zone principale (2 colonnes) / pied de page.
-// Aucune position absolue sur le bouton : chaque zone a sa place dans la grille.
-export default function EcranAttente({ etat, participants, enCours, erreur, onPremiereQuestion, onExclure }: Props) {
+// Aucune commande ici : « Première question » est dans la régie.
+export default function EcranAttente({ etat, participants }: Props) {
   const t = useTexte()
   const lien = `${window.location.origin}/rejoindre/${etat.code}`
   const n = etat.nb_participants
@@ -55,16 +50,7 @@ export default function EcranAttente({ etat, participants, enCours, erreur, onPr
   const masques = total - affiches.length
 
   return (
-    <ZonesEcran
-      erreur={erreur}
-      pied={
-        <>
-        <Bouton type="button" data-commande="suivant" onClick={onPremiereQuestion} disabled={enCours}>
-          Première question
-        </Bouton>
-        </>
-      }
-    >
+    <ZonesEcran>
      <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-[2vh]">
       {/* En-tête : titre du quiz */}
       <header className="min-w-0">
@@ -118,17 +104,8 @@ export default function EcranAttente({ etat, participants, enCours, erreur, onPr
           <div ref={zone} className="min-h-0 flex-1 overflow-hidden">
             <ul className="flex flex-wrap content-start gap-[0.8vh] p-[0.6vh]" style={{ fontSize: `max(11px, ${palier.taille}vh)` }}>
               {affiches.map((p) => (
-                <li key={p.id} className="entree-douce group relative max-w-full truncate rounded-pilule border-2 border-pVoileTrait bg-pVoile px-[0.7em] py-[0.1em] leading-snug">
+                <li key={p.id} className="entree-douce max-w-full truncate rounded-pilule border-2 border-pVoileTrait bg-pVoile px-[0.7em] py-[0.1em] leading-snug">
                   {p.pseudo}
-                  {/* Petite croix visible au survol : retirer un pseudo déplacé */}
-                  <button
-                    type="button"
-                    onClick={() => onExclure(p)}
-                    aria-label={`Exclure ${p.pseudo}`}
-                    className="absolute right-0 top-0 hidden h-[1.4em] w-[1.4em] items-center justify-center rounded-pilule bg-pPastille font-bold leading-none text-pSurPastille group-hover:flex focus:flex"
-                  >
-                    ×
-                  </button>
                 </li>
               ))}
             </ul>

@@ -65,7 +65,7 @@ export default function PanneauLancement({
         p_mode_tables: parTable,
         p_noms_tables: parTable ? tables : null,
       })
-      navigate(`/presenter/${resultat.session_id}`)
+      navigate(`/formateur/regie/${resultat.session_id}`) // la régie ; la projection s'ouvre depuis elle
     } catch (e) {
       setErreur(messageErreur(e))
       setLancement(false)

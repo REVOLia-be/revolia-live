@@ -1,0 +1,64 @@
+import { useEffect, useRef } from 'react'
+
+// Petit canal entre la régie et la projection ouvertes sur LE MÊME ordinateur (même navigateur).
+//
+// Il ne transporte QUE des réglages d'affichage qui vivaient déjà dans la page de l'écran projeté
+// (écran noir, page du mur de réponses, section du bilan) et des signes de vie. Il ne transporte
+// jamais l'état de la session : celui-ci vient toujours du serveur (etat_session + temps réel),
+// pour la régie comme pour la projection et les téléphones.
+//
+// Sans ce canal (navigateur ancien, régie sur un autre ordinateur), la session fonctionne normalement :
+// seuls ces réglages d'affichage ne suivent pas.
+
+export type MessageProjection =
+  /** Régie → projection : réglages d'affichage du moment. */
+  | { type: 'affichage'; noir: boolean; bilan: number | null }
+  /** Régie → projection : faire défiler le mur de réponses. */
+  | { type: 'mur-page'; sens: 1 | -1 }
+  /** Projection → régie : une projection (ou l'aperçu) vient de s'ouvrir, elle demande les réglages. */
+  | { type: 'demande' }
+  /** Projection → régie : nombre de pages du mur de réponses (1 = tout tient). */
+  | { type: 'mur'; pages: number; page: number }
+  /** Projection → régie : écran noir basculé depuis la projection (touche B). */
+  | { type: 'noir'; actif: boolean }
+  /** Projection → régie : une touche de télécommande a été pressée sur la projection (elle n'y pilote rien). */
+  | { type: 'touche-ignoree' }
+  /** Signes de vie (toutes les 4 s). */
+  | { type: 'projection-active' }
+  | { type: 'projection-fermee' }
+  | { type: 'regie-active' }
+
+export interface Envoi {
+  envoyer: (m: MessageProjection) => void
+}
+
+/** Ouvre le canal de la session ; `surMessage` reçoit les messages des AUTRES fenêtres. */
+export function useCanalProjection(sessionId: string, surMessage: (m: MessageProjection) => void): Envoi {
+  const canal = useRef<BroadcastChannel | null>(null)
+  const rappel = useRef(surMessage)
+  rappel.current = surMessage
+
+  useEffect(() => {
+    if (!sessionId || typeof BroadcastChannel === 'undefined') return
+    const c = new BroadcastChannel(`revolia-live:projection:${sessionId}`)
+    c.onmessage = (e: MessageEvent<MessageProjection>) => {
+      if (e.data && typeof e.data === 'object' && 'type' in e.data) rappel.current(e.data)
+    }
+    canal.current = c
+    return () => {
+      canal.current = null
+      c.close()
+    }
+  }, [sessionId])
+
+  const envoi = useRef<Envoi>({
+    envoyer: (m) => {
+      try {
+        canal.current?.postMessage(m)
+      } catch {
+        /* fenêtre en cours de fermeture : sans importance */
+      }
+    },
+  })
+  return envoi.current
+}

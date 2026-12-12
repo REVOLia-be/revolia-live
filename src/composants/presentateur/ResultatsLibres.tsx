@@ -5,24 +5,23 @@ import NuageDeMots from './NuageDeMots'
 interface Props {
   question: QuestionCourante
   resultats: ResultatsQuestion
-  onAction: (fonction: 'basculer_coup_de_coeur' | 'masquer_reponse', idReponse: string) => void
   /** Disposition resserrée (« Pourquoi ? » passé sous les résultats) : le mur de cartes passe sur 3 colonnes. */
   dense?: boolean
 }
 
 // Résultats des questions sans bonne réponse : nuage, ouverte, échelle.
-export default function ResultatsLibres({ question, resultats, onAction, dense = false }: Props) {
+export default function ResultatsLibres({ question, resultats, dense = false }: Props) {
   if (question.type === 'nuage') return <NuageDeMots mots={resultats.mots ?? []} />
   if (question.type === 'echelle') return <BarresEchelle question={question} resultats={resultats} />
-  return <MurDeCartes resultats={resultats} onAction={onAction} dense={dense} />
+  return <MurDeCartes resultats={resultats} dense={dense} />
 }
 
-// Mur de cartes : texte seul, pas de pseudo. Les deux actions sont réservées au formateur (discrètes).
+// Mur de cartes : texte seul, pas de pseudo. Coup de cœur et « Masquer » se font dans la régie (jamais sur l'écran projeté).
 //
 // Le mur tient TOUJOURS dans sa zone (jamais de défilement, jamais de bouton de pilotage poussé hors de l'écran) :
 //   1. on essaie d'abord de tout afficher, avec de plus en plus de colonnes et un texte un peu plus petit ;
 //   2. si même la disposition la plus serrée ne suffit pas (beaucoup de réponses), on affiche une page de cartes
-//      et « + N autres » : le formateur fait défiler les pages (boutons, touches ← / N, télécommande « précédent »).
+//      et « + N autres » : le formateur fait défiler les pages depuis la régie (boutons, touches ← / N, télécommande).
 // La taille du texte du mur est calculée ici, en pixels, à partir de la zone d'ajustement : le mur s'adapte à la place
 // qu'on lui laisse, il ne force jamais l'écran à réduire le reste.
 const SEUIL_TEXTE_PX = 15
@@ -53,7 +52,7 @@ interface Reglage extends Disposition {
   px: number | null
 }
 
-function MurDeCartes({ resultats, onAction, dense }: Pick<Props, 'resultats' | 'onAction' | 'dense'>) {
+function MurDeCartes({ resultats, dense }: Pick<Props, 'resultats' | 'dense'>) {
   const reponses = resultats.reponses ?? []
   const total = reponses.length
   const racine = useRef<HTMLDivElement>(null)
@@ -139,7 +138,7 @@ function MurDeCartes({ resultats, onAction, dense }: Pick<Props, 'resultats' | '
   const debut = Number.isFinite(parPage) ? pageCourante * parPage : 0
   const fin = Number.isFinite(parPage) ? Math.min(total, debut + parPage) : total
 
-  // Défilement par le formateur : touches ← / N et télécommande « précédent » (voir la page présentateur).
+  // Défilement demandé par la régie (relayé par la page de projection) ; le nombre de pages lui est renvoyé.
   const aller = useCallback(
     (delta: number) => setPage((p) => (nbPages > 1 ? (Math.min(p, nbPages - 1) + delta + nbPages) % nbPages : 0)),
     [nbPages],
@@ -149,21 +148,21 @@ function MurDeCartes({ resultats, onAction, dense }: Pick<Props, 'resultats' | '
     window.addEventListener('mur-page', ecouteur)
     return () => window.removeEventListener('mur-page', ecouteur)
   }, [aller])
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('mur-etat', { detail: { pages: total === 0 ? 1 : nbPages, page: pageCourante } }))
+  }, [nbPages, pageCourante, total])
+  useEffect(() => () => void window.dispatchEvent(new CustomEvent('mur-etat', { detail: { pages: 1, page: 0 } })), [])
 
   if (total === 0) return <p className="text-pAccent">Aucune réponse cette fois.</p>
 
   const personnes = resultats.nb_participants_ayant_repondu
   return (
     <div ref={racine} className={`flex min-h-0 flex-1 flex-col gap-[1vh] ${reglage.colonnes >= 4 ? 'mur-dense' : ''}`} style={reglage.px ? { fontSize: reglage.px } : { fontSize: '0.6em' }}>
-      <p className="shrink-0 [font-size:max(0.8em,14px)] text-pAccent">
-        Clique sur ♡ pour mettre une réponse à l'honneur au bilan
-        {personnes !== undefined && (
-          <>
-            {' · '}
-            {personnes} personne{personnes > 1 ? 's' : ''} · {total} réponse{total > 1 ? 's' : ''}
-          </>
-        )}
-      </p>
+      {personnes !== undefined && (
+        <p className="shrink-0 [font-size:max(0.8em,14px)] text-pAccent">
+          {personnes} personne{personnes > 1 ? 's' : ''} · {total} réponse{total > 1 ? 's' : ''}
+        </p>
+      )}
       <div ref={zone} data-ignorer-debordement className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <ul
           ref={grille}
@@ -175,26 +174,11 @@ function MurDeCartes({ resultats, onAction, dense }: Pick<Props, 'resultats' | '
             <li
               key={r.id}
               hidden={i < debut || i >= fin}
-              className={`animation-apparition flex flex-col justify-between gap-[0.8vh] rounded-carte border-2 p-[0.9vw] [&[hidden]]:hidden ${
+              className={`animation-apparition flex flex-col justify-center gap-[0.8vh] rounded-carte border-2 p-[0.9vw] [&[hidden]]:hidden ${
                 r.coup_de_coeur ? 'border-pAccent bg-pCarte text-pSurCarte' : 'border-pTrait'
               }`}
             >
               <p data-texte-principal className="[overflow-wrap:anywhere]">{r.texte}</p>
-              <div className="flex items-center justify-end gap-[0.8vw] text-[0.8em]">
-                <button
-                  type="button"
-                  onClick={() => onAction('basculer_coup_de_coeur', r.id)}
-                  aria-pressed={r.coup_de_coeur}
-                  aria-label={r.coup_de_coeur ? 'Retirer le coup de cœur' : 'Coup de cœur'}
-                  className="min-h-[var(--h-bouton)] whitespace-nowrap rounded-pilule border-2 border-current px-3 font-semibold"
-                >
-                  <span className="[.mur-dense_&]:hidden">{r.coup_de_coeur ? '♥ Coup de cœur' : '♡ Coup de cœur'}</span>
-                  <span aria-hidden className="hidden [.mur-dense_&]:inline">{r.coup_de_coeur ? '♥' : '♡'}</span>
-                </button>
-                <button type="button" onClick={() => onAction('masquer_reponse', r.id)} className="min-h-[var(--h-bouton)] whitespace-nowrap px-2 font-semibold underline">
-                  Masquer
-                </button>
-              </div>
             </li>
           ))}
         </ul>
@@ -204,15 +188,7 @@ function MurDeCartes({ resultats, onAction, dense }: Pick<Props, 'resultats' | '
           <p role="status" className="font-semibold">
             Réponses {debut + 1} à {fin} sur {total} · <span data-testid="mur-autres">+ {total - (fin - debut)} autres</span>
           </p>
-          <div className="flex items-center gap-[1vw]">
-            <span className="text-pAccent">Page {pageCourante + 1} / {nbPages} · touches ← et N</span>
-            <button type="button" onClick={() => aller(-1)} className="min-h-[36px] rounded-pilule border-2 border-current px-3 font-semibold" aria-label="Page précédente du mur">
-              ← Précédentes
-            </button>
-            <button type="button" onClick={() => aller(1)} className="min-h-[36px] rounded-pilule border-2 border-current px-3 font-semibold" aria-label="Page suivante du mur">
-              Suivantes →
-            </button>
-          </div>
+          <span className="text-pAccent">Page {pageCourante + 1} / {nbPages}</span>
         </div>
       )}
     </div>

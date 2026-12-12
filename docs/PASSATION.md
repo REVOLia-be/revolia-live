@@ -16,6 +16,7 @@ Quiz en direct pour les formations présentielles de REVOLia (quiz.revolia.be). 
 - Chartes graphiques par quiz (couleurs, logos, polices, tu/vous, taille du logo, adaptation automatique sur l'écran projeté) : `SPEC-CHARTES.md`. Charte CEFORA créée par JF.
 - Logo de l'organisateur « REVOLia × Organisateur » (charte REVOLia seulement) : `SPEC-LOGO-ORGANISATEUR.md`. Testé en vrai par JF.
 - Console d'administration : formateurs, tous les quiz, rapport & suivi, chartes.
+- Régie formateur séparée de la projection (12/12/2026, migration 28 `piloter_session`) : `SPEC-REGIE.md`.
 - Connecteur MCP (Claude + ChatGPT) : `https://quiz.revolia.be/mcp`, 16 outils (6 lecture, 10 écriture), OAuth Supabase, aucun outil ne supprime un quiz ni ne lance une session.
 
 ## Pièges connus (à ne pas redécouvrir)

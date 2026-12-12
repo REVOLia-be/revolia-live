@@ -14,6 +14,7 @@ import {
 import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
 import { lireDate } from '../lib/horloge'
+import { estCommandeDepassee, etapeDe, piloter } from '../lib/pilotage'
 import { useEtatSession } from '../lib/session'
 import { supabase } from '../lib/supabase'
 
@@ -173,7 +174,17 @@ function Suivi({ sessionId }: { sessionId: string }) {
   }
   async function terminer() {
     if (!window.confirm("Terminer l'atelier pour toute la salle ?")) return
-    await agir('fermer_question', { p_session: sessionId })
+    // Même garde que la régie : si l'atelier a déjà été terminé ailleurs, rien ne bouge.
+    if (!etat) return
+    setErreurAction(null)
+    try {
+      await piloter(sessionId, 'fermer_question', etapeDe(etat))
+    } catch (e) {
+      if (!estCommandeDepassee(e)) setErreurAction(messageErreur(e))
+    } finally {
+      recharger()
+      rechargerEtat()
+    }
   }
 
   const etapes = suivi?.etapes ?? []
@@ -209,9 +220,9 @@ function Suivi({ sessionId }: { sessionId: string }) {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Link to={`/presenter/${sessionId}`} className={`${PETIT_BOUTON} flex items-center gap-2`}>
+        <Link to={`/formateur/regie/${sessionId}`} className={`${PETIT_BOUTON} flex items-center gap-2`}>
           <Ecran taille={20} />
-          Voir l'écran projeté
+          Retour à la régie
         </Link>
         {atelierEnCours && (
           <button type="button" onClick={() => void terminer()} className="min-h-[44px] rounded-pilule bg-vert px-5 text-base font-semibold text-blanc hover:bg-vertFonce">
@@ -237,9 +248,9 @@ function Suivi({ sessionId }: { sessionId: string }) {
         {entete}
         <main className="mx-auto flex max-w-xl flex-col gap-4 px-6 py-12">
           <h2 className="text-3xl">Aucun atelier en cours</h2>
-          <p className="text-lg">Quand tu ouvres un atelier depuis l'écran présentateur, le suivi des participants apparaît ici.</p>
-          <Link to={`/presenter/${sessionId}`} className="text-lg font-semibold underline">
-            Retour à l'écran présentateur
+          <p className="text-lg">Quand tu ouvres un atelier depuis la régie, le suivi des participants apparaît ici.</p>
+          <Link to={`/formateur/regie/${sessionId}`} className="text-lg font-semibold underline">
+            Retour à la régie
           </Link>
         </main>
       </div>

@@ -5,7 +5,7 @@ Lis ce fichier en entier, puis `docs/PLAN.md`, avant d'écrire du code.
 ## Le produit
 
 Outil de quiz en direct pour les formations présentielles de REVOLia (débutants en IA : PME, indépendants, assistantes…).
-Le formateur projette un **écran présentateur** ; les participants rejoignent sur **smartphone** (QR code ou code court, pseudo, aucun compte).
+Le formateur pilote depuis la **régie** (`/formateur/regie/:id`, sur son ordinateur) et projette la **projection** (`/presenter/:id`, sans aucune commande) ; les participants rejoignent sur **smartphone** (QR code ou code court, pseudo, aucun compte). Voir `docs/SPEC-REGIE.md`.
 
 **L'outil est coopératif par défaut. Il n'y a JAMAIS de classement, de rang, de podium ni de comparaison entre personnes ou entre tables, SAUF dans le « mode compétition » optionnel, activé explicitement par le formateur quiz par quiz (décision de JF du 30/11/2026, voir `docs/SPEC-PRECEDENTE-COMPETITION.md` : top 5 projeté, rang personnel sur le téléphone uniquement, jamais la liste des derniers). Jamais de classement par tables.** La gamification coopérative reste toujours active :
 - une **jauge collective** que toute la salle remplit ensemble (paliers célébrés) ;
@@ -31,7 +31,7 @@ JF (formateur, propriétaire du produit). Il n'est pas développeur : explique l
 
 ## Règles d'architecture — ne pas les contourner
 
-1. **Le serveur tranche.** Toute écriture sensible passe par une fonction Postgres (RPC) : `rejoindre_session`, `repondre`, et les fonctions de pilotage du formateur. Le client n'écrit jamais directement dans `reponses` ou `sessions`.
+1. **Le serveur tranche.** Toute écriture sensible passe par une fonction Postgres (RPC) : `rejoindre_session`, `repondre`, et les fonctions de pilotage du formateur. Le client n'écrit jamais directement dans `reponses` ou `sessions`. La régie pilote via `piloter_session` (commande gardée par l'étape vue à l'écran : jamais de saut en double).
 2. **La bonne réponse ne quitte jamais la base avant la fermeture de la question.** Elle vit dans `questions_session.solution`, colonne non lisible par les participants. Les résultats sont obtenus via RPC une fois la question fermée.
 3. **Une seule horloge : celle du serveur.** Le compte à rebours se calcule à partir de `sessions.fin_reponses_le` et d'un décalage d'horloge mesuré au chargement.
 4. **Reconnexion** : à chaque reconnexion (réseau, retour au premier plan), le client recharge l'état complet via `etat_session` puis se réabonne au temps réel. Ne jamais supposer qu'aucun événement n'a été manqué.

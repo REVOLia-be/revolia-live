@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import Bouton from '../Bouton'
 import Photo from '../Photo'
 import { Ampoule, Coche } from '../Pictos'
 import { Etincelle } from './elementsCelebration'
@@ -12,12 +11,6 @@ import { aPropositions, estSondage, lettre, type EtatSession } from '../../lib/s
 
 interface Props {
   etat: EtatSession
-  enCours: boolean
-  erreur: string | null
-  onSuivante: () => void
-  onBilan: () => void
-  onClassement: () => void
-  onAction: (fonction: 'basculer_coup_de_coeur' | 'masquer_reponse', idReponse: string) => void
 }
 
 // Moment de célébration choisi par le formateur. Une fois la mise en scène jouée (voir MomentCelebration),
@@ -50,10 +43,9 @@ function BlocPourquoiProjete({ texte, dessous }: { texte: string; dessous: boole
   )
 }
 
-export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBilan, onClassement, onAction }: Props) {
+export default function EcranResultats({ etat }: Props) {
   const question = etat.question!
   const resultats = etat.resultats
-  const dernier = question.ordre >= etat.nb_questions
 
   // Les barres partent de zéro puis grandissent (transition CSS).
   const [affiche, setAffiche] = useState(false)
@@ -83,26 +75,8 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
   const nbExacts = multiple ? Math.round(((resultats?.taux_reussite ?? 0) * total) / 100) : 0
   const nbBonnesChoix = multiple ? (resultats?.bonnes_reponses ?? []).length : 0
 
-  // Mode compétition : « Classement » vient d'abord (touche « suivant »), puis la question suivante.
-  const competition = Boolean(etat.competition)
-  const libelleSuite = dernier ? 'Voir le bilan' : 'Question suivante'
-  const bouton = competition ? (
-    <div className="flex flex-col gap-[1vh]">
-      <Bouton type="button" data-commande="suivant" onClick={onClassement} disabled={enCours}>
-        Classement
-      </Bouton>
-      <Bouton type="button" variante="secondaire" onClick={dernier ? onBilan : onSuivante} disabled={enCours}>
-        {libelleSuite}
-      </Bouton>
-    </div>
-  ) : (
-    <Bouton type="button" data-commande="suivant" onClick={dernier ? onBilan : onSuivante} disabled={enCours}>
-      {libelleSuite}
-    </Bouton>
-  )
-
   return (
-    <ZonesEcran code={etat.code} erreur={erreur} pied={bouton}>
+    <ZonesEcran code={etat.code}>
       {celebre && jouer && <MomentCelebration texte={etat.celebration!} cibleRef={refResultats} />}
       <div ref={refResultats} className="flex min-h-0 flex-1 flex-col">
       <ContenuAjuste cle={`resultats-${question.id}`} niveaux={3} plancherEm={0.6}>
@@ -206,7 +180,7 @@ export default function EcranResultats({ etat, enCours, erreur, onSuivante, onBi
                   <div className="flex min-h-0 min-w-0 flex-1 flex-col self-stretch">
                     {/* Le mur de cartes (question ouverte) occupe toute la place restante et s'y ajuste lui-même. */}
                     <div className={question.type === 'ouverte' ? 'flex min-h-0 flex-1 flex-col' : 'my-auto'}>
-                      <ResultatsLibres question={question} resultats={resultats} onAction={onAction} dense={dessous} />
+                      <ResultatsLibres question={question} resultats={resultats} dense={dessous} />
                     </div>
                   </div>
                   {explication && <BlocPourquoiProjete texte={explication} dessous={dessous} />}

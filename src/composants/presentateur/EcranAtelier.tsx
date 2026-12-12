@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import Bouton from '../Bouton'
 import { Coche } from '../Pictos'
 import ContenuAjuste from './ContenuAjuste'
 import ZonesEcran from './ZonesEcran'
@@ -9,14 +8,11 @@ import { useTexte } from '../../lib/adresse'
 
 interface Props {
   etat: EtatSession
-  enCours: boolean
-  erreur: string | null
-  onTerminer: () => void
 }
 
 // Écran projeté pendant un atelier : progression collective uniquement (jamais de nom, jamais de classement).
-// Pas de compte à rebours, jamais de fermeture automatique : seul le bouton (ou la télécommande, deux pressions) termine l'atelier.
-export default function EcranAtelier({ etat, enCours, erreur, onTerminer }: Props) {
+// Pas de compte à rebours, jamais de fermeture automatique : l'atelier se termine depuis la régie.
+export default function EcranAtelier({ etat }: Props) {
   const t = useTexte()
   const question = etat.question!
   const etapes = question.etapes ?? []
@@ -75,33 +71,13 @@ export default function EcranAtelier({ etat, enCours, erreur, onTerminer }: Prop
   )
 
   return (
-    <ZonesEcran
-      code={etat.code}
-      erreur={erreur}
-      pied={
-        <Bouton type="button" data-commande="terminer-atelier" onClick={onTerminer} disabled={enCours}>
-          Terminer l'atelier
-        </Bouton>
-      }
-    >
+    <ZonesEcran code={etat.code}>
       <ContenuAjuste cle={`atelier-${question.id}-${rendu ? 'rendu' : 'barres'}`} niveaux={2} plancherEm={0.62}>
         {(niveau) => (
           <>
-            <div className="flex shrink-0 items-start justify-between gap-[3vw]">
-              <div className="min-w-0">
-                <p className="[font-size:max(0.5em,14px)] font-semibold text-pAccent">{t('Atelier · à ton rythme', 'Atelier · à votre rythme')}</p>
-                <h1 data-texte-principal className="text-[0.95em] leading-tight [overflow-wrap:anywhere]">{question.enonce}</h1>
-              </div>
-              <a
-                href={`/presenter/${etat.session_id}/suivi`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 pt-[0.4vh] font-semibold text-pAccent underline"
-                style={{ fontSize: 'max(14px, 1.8vh)' }}
-              >
-                Suivi des participants
-                <span className="sr-only"> (s'ouvre dans un nouvel onglet, réservé au formateur)</span>
-              </a>
+            <div className="shrink-0">
+              <p className="[font-size:max(0.5em,14px)] font-semibold text-pAccent">{t('Atelier · à ton rythme', 'Atelier · à votre rythme')}</p>
+              <h1 data-texte-principal className="text-[0.95em] leading-tight [overflow-wrap:anywhere]">{question.enonce}</h1>
             </div>
 
             {rendu ? (

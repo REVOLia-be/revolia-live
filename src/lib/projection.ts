@@ -31,6 +31,16 @@ function lire(): ModeProjection | null {
 let choix: ModeProjection | null = typeof window === 'undefined' ? null : lire()
 const abonnes = new Set<() => void>()
 
+// La régie et la projection sont deux fenêtres : un choix fait dans la régie s'applique aussitôt à la projection
+// (l'évènement « storage » prévient les autres fenêtres du même ordinateur).
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key !== CLE) return
+    choix = lire()
+    abonnes.forEach((f) => f())
+  })
+}
+
 export function changerModeProjection(nouveau: ModeProjection) {
   choix = nouveau
   try {
