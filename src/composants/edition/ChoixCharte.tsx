@@ -6,7 +6,7 @@ import { Pastilles } from '../admin/chartes/ui'
 import { mesChartes, type CharteChoisissable } from '../../lib/charte'
 import { messageErreur } from '../../lib/erreurs'
 
-const COULEURS_REVOLIA = ['#00824d', '#004d3d', '#80bf9e', '#030159']
+const COULEURS_REVOLIA = ['#5b3fd1', '#111114', '#c8b6ff', '#008c46']
 
 function Carte1({ actif, nom, sous, couleurs, onChoisir }: { actif: boolean; nom: string; sous: string; couleurs: string[]; onChoisir: () => void }) {
   return (

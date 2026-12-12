@@ -23,7 +23,7 @@ interface FicheFormateurBrute {
   actif?: boolean
 }
 
-const COULEURS_REVOLIA = ['#00824d', '#004d3d', '#80bf9e', '#030159']
+const COULEURS_REVOLIA = ['#5b3fd1', '#111114', '#c8b6ff', '#008c46']
 
 function descriptionPolice(c: CharteAdmin): string {
   const nom = (p: CharteAdmin['police_titres']) => p.famille

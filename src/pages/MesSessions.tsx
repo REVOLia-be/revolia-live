@@ -70,7 +70,19 @@ export default function MesSessions() {
 }
 
 const classeLien =
-  'flex min-h-[56px] w-full items-center justify-center rounded-pilule border-2 border-vert bg-blanc px-8 text-lg font-semibold text-vert transition-colors hover:bg-vert hover:text-blanc'
+  'flex min-h-[44px] items-center justify-center rounded-champ bg-bouton px-5 font-titre text-base font-extrabold text-surBouton transition-colors hover:bg-boutonSurvol'
+
+/** Statut de la session : « En cours » ressort (violet doux), « Terminée » reste neutre. */
+function PastilleEtat({ etat }: { etat: LigneSession['etat'] }) {
+  const libelle = LIBELLES_ETAT[etat] ?? etat
+  const style =
+    etat === 'question' || etat === 'resultats'
+      ? 'bg-selectionDoux text-vertFonce'
+      : etat === 'attente'
+        ? 'border border-trait text-gris'
+        : 'bg-fond text-gris'
+  return <span className={`rounded-pilule px-2.5 py-0.5 text-xs font-semibold ${style}`}>{libelle}</span>
+}
 
 function ListeSessions() {
   const [sessions, setSessions] = useState<LigneSession[] | null>(null)
@@ -129,12 +141,19 @@ function ListeSessions() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-6 px-4 py-10">
-      <LogoMarque variante="vif" className="h-6 self-start" />
-      <Link to="/formateur" className="self-start text-base font-semibold text-vert underline">
-        ← Mes quiz
-      </Link>
-      <h1 className="text-4xl">Mes sessions passées</h1>
+    <main className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col gap-6 px-4 py-8">
+      <nav aria-label="Espace formateur" className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-trait pb-4 text-base">
+        <div className="w-full sm:mr-auto sm:w-auto">
+          <LogoMarque variante="vif" className="h-6" />
+        </div>
+        <Link to="/formateur" className="inline-flex min-h-[44px] items-center text-gris underline-offset-4 hover:text-vertFonce hover:underline">
+          ← Mes quiz
+        </Link>
+      </nav>
+      <div>
+        <p className="surtitre text-gris">Espace formateur</p>
+        <h1 className="text-4xl">Mes sessions passées</h1>
+      </div>
 
       {erreur && (
         <p role="alert" className="text-lg font-semibold">
@@ -149,59 +168,69 @@ function ListeSessions() {
         </Carte>
       )}
 
-      {sessions?.map((s) => (
-        <Carte key={s.id} className="flex flex-col gap-4">
-          <div>
-            <h2 className="text-2xl">{s.titre}</h2>
-            <p className="text-base">
-              Créée le {dateLisible(s.cree_le)} ·{' '}
-              {s.terminee_le ? `Terminée le ${dateLisible(s.terminee_le)}` : (LIBELLES_ETAT[s.etat] ?? s.etat)}
-            </p>
-            <p className="text-base">
-              Code <span className="font-bold tracking-widest">{s.code}</span>
-              {s.nb_participants != null ? ` · ${s.nb_participants} participant${s.nb_participants > 1 ? 's' : ''}` : ''}
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Link to={`/presenter/${s.id}`} className={classeLien}>
-              Rouvrir l'écran
-            </Link>
-            <Bouton
-              type="button"
-              variante="secondaire"
-              onClick={() => exporter(s)}
-              disabled={exportEnCours !== null}
-            >
-              {exportEnCours === s.id ? 'Export en cours…' : 'Exporter (CSV)'}
-            </Bouton>
-            {s.etat !== 'terminee' && (
-              <Bouton
-                type="button"
-                variante="secondaire"
-                onClick={() => setAArchiver(s.id)}
-                disabled={archivageEnCours !== null}
-              >
-                Archiver
-              </Bouton>
-            )}
-          </div>
-          {aArchiver === s.id && (
-            <div role="alertdialog" aria-label="Confirmer l'archivage" className="flex flex-col gap-3 rounded-champ border-2 border-vert p-4">
-              <p className="text-lg font-semibold">
-                Archiver cette session ? Elle sera terminée : les participants ne pourront plus y répondre. Ses résultats et son export restent disponibles.
-              </p>
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <Bouton type="button" onClick={() => void archiver(s)} disabled={archivageEnCours !== null}>
-                  {archivageEnCours === s.id ? 'Archivage…' : 'Oui, archiver'}
-                </Bouton>
-                <Bouton type="button" variante="secondaire" onClick={() => setAArchiver(null)} disabled={archivageEnCours !== null}>
-                  Non, garder
-                </Bouton>
+      {sessions && sessions.length > 0 && (
+        <ul className="flex flex-col gap-3">
+          {sessions.map((s) => (
+            <li key={s.id} className="flex flex-col gap-3 rounded-carte border border-trait bg-blanc px-5 py-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                <div className="min-w-0 flex-1 basis-60">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="truncate font-titre text-xl font-extrabold" title={s.titre}>
+                      {s.titre}
+                    </h2>
+                    <PastilleEtat etat={s.etat} />
+                  </div>
+                  <p className="text-sm text-gris">
+                    {dateLisible(s.cree_le)}
+                    {s.terminee_le && s.terminee_le.slice(0, 10) !== s.cree_le.slice(0, 10) ? ` → ${dateLisible(s.terminee_le)}` : ''}
+                    {' · '}Code <span className="font-bold tracking-widest text-vertFonce">{s.code}</span>
+                    {s.nb_participants != null ? ` · ${s.nb_participants} participant${s.nb_participants > 1 ? 's' : ''}` : ''}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link to={`/presenter/${s.id}`} className={classeLien}>
+                    Rouvrir l'écran
+                  </Link>
+                  <Bouton
+                    type="button"
+                    variante="secondaire"
+                    className="!w-auto min-h-[44px] px-5 !text-base"
+                    onClick={() => exporter(s)}
+                    disabled={exportEnCours !== null}
+                  >
+                    {exportEnCours === s.id ? 'Export en cours…' : 'Exporter (CSV)'}
+                  </Bouton>
+                  {s.etat !== 'terminee' && (
+                    <button
+                      type="button"
+                      onClick={() => setAArchiver(s.id)}
+                      disabled={archivageEnCours !== null}
+                      className="min-h-[44px] px-2 text-base font-semibold text-vertFonce underline underline-offset-4 disabled:text-gris"
+                    >
+                      Archiver
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
-        </Carte>
-      ))}
+              {aArchiver === s.id && (
+                <div role="alertdialog" aria-label="Confirmer l'archivage" className="flex flex-col gap-3 rounded-champ border border-trait bg-fond p-4">
+                  <p className="text-lg font-semibold">
+                    Archiver cette session ? Elle sera terminée : les participants ne pourront plus y répondre. Ses résultats et son export restent disponibles.
+                  </p>
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <Bouton type="button" onClick={() => void archiver(s)} disabled={archivageEnCours !== null}>
+                      {archivageEnCours === s.id ? 'Archivage…' : 'Oui, archiver'}
+                    </Bouton>
+                    <Bouton type="button" variante="secondaire" onClick={() => setAArchiver(null)} disabled={archivageEnCours !== null} autoFocus>
+                      Non, garder
+                    </Bouton>
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </main>
   )
 }

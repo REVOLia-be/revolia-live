@@ -79,8 +79,8 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
             qcm && !imagesChoix ? (
               <ul className={`grid shrink-0 gap-[1.5vh] ${deuxColonnes && !image ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {(question.choix ?? []).map((texte, i) => (
-                  <li key={i} className="flex items-center gap-[1.5vw] rounded-carte border-2 border-pTrait px-[1.5vw] py-[1.5vh]">
-                    <span className="flex h-[1.6em] w-[1.6em] shrink-0 items-center justify-center rounded-pilule bg-pPastille font-bold text-pSurPastille">
+                  <li key={i} className="entree-douce flex items-center gap-[1.5vw] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[1.5vw] py-[1.5vh]" style={{ animationDelay: `${i * 60}ms` }}>
+                    <span className="flex h-[1.6em] w-[1.6em] shrink-0 items-center justify-center rounded-[0.35em] bg-pPastille font-titre !font-extrabold text-pSurPastille">
                       {lettre(i)}
                     </span>
                     <span data-texte-principal className="min-w-0 text-[0.75em] leading-tight [overflow-wrap:anywhere]">{texte}</span>
@@ -92,7 +92,7 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
             <>
           <div className="flex shrink-0 items-start justify-between gap-[3vw]">
             <div className="min-w-0">
-              <p className="[font-size:max(0.5em,14px)] font-semibold text-pAccent">
+              <p className="mb-[0.6vh] font-titre [font-size:max(0.45em,14px)] !font-extrabold uppercase tracking-[0.08em] text-pAccent">
                 Question {question.ordre} sur {etat.nb_questions}
               </p>
               {aEnonce && <h1 data-texte-principal className="[overflow-wrap:anywhere] text-[0.95em] leading-tight">{question.enonce}</h1>}
@@ -137,7 +137,7 @@ export default function EcranQuestion({ etat, secondes, enCours, erreur, onArret
             listeTexte
           )}
 
-          <p className="shrink-0 pb-[0.6vh] font-semibold">
+          <p className="shrink-0 pb-[0.6vh] text-[0.8em] font-semibold">
             {multiples ? (
               <>
                 {question.nb_reponses} personne{question.nb_reponses > 1 ? 's ont' : ' a'} répondu

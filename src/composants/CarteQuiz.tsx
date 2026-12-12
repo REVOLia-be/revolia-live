@@ -86,7 +86,7 @@ export default function CarteQuiz({
 }: {
   quiz: DonneesCarteQuiz
   auteur?: string // côté administration : nom de l'auteur
-  action?: { libelle: string; onChoisir: () => void } // action principale (hors lancement)
+  action?: { libelle: string; onChoisir: () => void } // action visible à côté de « Lancer » (ex. Modifier) ou action principale côté administration
   menu: ActionMenu[] // actions du menu « … » ; « Supprimer » est ajoutée par la carte avec sa confirmation
   lancement?: boolean // côté formateur : l'action principale est « Lancer » (panneau de lancement)
   occupe?: boolean
@@ -106,23 +106,27 @@ export default function CarteQuiz({
   }
 
   return (
-    <li className="flex min-w-0 flex-col rounded-carte border border-vertClair/60 bg-blanc shadow-sm">
-      <div className="h-36 overflow-hidden rounded-t-carte sm:h-40">
+    <li className="flex min-w-0 flex-col rounded-carte border border-trait bg-blanc">
+      <div className="h-28 overflow-hidden rounded-t-carte">
         {quiz.image ? (
           <Photo chemin={quiz.image} alt="" ajuste="cover" className="h-full w-full" />
         ) : (
-          <div aria-hidden className="flex h-full w-full items-center justify-center bg-vertFonce text-blanc">
-            <span className="font-titre text-5xl tracking-wide">{initiales(quiz.titre)}</span>
+          <div aria-hidden className="flex h-full w-full items-center justify-center bg-fond text-vertFonce">
+            <span className="font-titre text-4xl font-black tracking-wide">{initiales(quiz.titre)}</span>
           </div>
         )}
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-col gap-1">
-          <h2 className="line-clamp-2 break-words font-titre text-xl leading-snug" title={quiz.titre}>
+          <h2 className="line-clamp-2 break-words font-titre text-xl font-extrabold leading-snug" title={quiz.titre}>
             {quiz.titre}
           </h2>
-          {quiz.description && <p className="line-clamp-2 break-words text-base">{quiz.description}</p>}
+          {quiz.description && (
+            <p className="line-clamp-2 break-words text-sm text-gris" title={quiz.description}>
+              {quiz.description}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm">
@@ -133,10 +137,10 @@ export default function CarteQuiz({
             <span className="rounded-pilule bg-vertFonce px-2.5 py-0.5 text-xs font-semibold text-blanc">Compétition</span>
           )}
           {quiz.charte_nom && (
-            <span className="rounded-pilule border border-vert px-2.5 py-0.5 text-xs font-semibold text-vert">Charte : {quiz.charte_nom}</span>
+            <span className="rounded-pilule bg-selectionDoux px-2.5 py-0.5 text-xs font-semibold text-vertFonce">Charte : {quiz.charte_nom}</span>
           )}
           {quiz.types.map((t) => (
-            <span key={t} className="rounded-pilule border border-vertFonce px-2.5 py-0.5 text-xs font-semibold text-vertFonce">
+            <span key={t} className="rounded-pilule border border-trait px-2.5 py-0.5 text-xs font-semibold text-gris">
               {LIBELLES_TYPES[t] ?? t}
             </span>
           ))}
@@ -148,13 +152,13 @@ export default function CarteQuiz({
           </p>
         )}
 
-        <p className="text-sm">
+        <p className="text-sm text-gris">
           {auteur && <>Auteur : {auteur}<br /></>}
           {date ? `Modifié le ${date}` : 'Jamais modifié'}
         </p>
 
         <div className="mt-auto flex items-center gap-2 pt-1">
-          {lancement ? (
+          {lancement && (
             <Bouton
               type="button"
               className="min-h-[44px] flex-1 px-4 text-base"
@@ -165,12 +169,11 @@ export default function CarteQuiz({
             >
               Lancer
             </Bouton>
-          ) : (
-            action && (
+          )}
+          {action && (
               <Bouton type="button" variante="secondaire" className="min-h-[44px] flex-1 px-4 text-base" onClick={action.onChoisir} disabled={occupe}>
                 {action.libelle}
               </Bouton>
-            )
           )}
           <MenuActions
             libelleBouton={`Autres actions pour « ${quiz.titre} »`}
@@ -180,13 +183,13 @@ export default function CarteQuiz({
         </div>
 
         {lancement && panneau && (
-          <div id={idPanneau} className="rounded-champ border-2 border-vert p-4">
+          <div id={idPanneau} className="rounded-champ border border-trait bg-fond p-4">
             <PanneauLancement quizId={quiz.id} libelle="Lancer maintenant" />
           </div>
         )}
 
         {confirmer && (
-          <div className="flex flex-col gap-3 rounded-champ border-2 border-vert p-4">
+          <div className="flex flex-col gap-3 rounded-champ border border-trait bg-fond p-4">
             <p className="text-base font-semibold">
               Supprimer « {quiz.titre} »{auteur ? `, le quiz de ${auteur},` : ''} et {auteur ? 'toutes ses questions' : 'ses questions'} ? Cette action est définitive.
             </p>
@@ -206,7 +209,7 @@ export default function CarteQuiz({
 }
 
 // Menu « … » : s'ouvre au clic ou à Entrée/Espace, flèches haut/bas pour naviguer, Échap pour fermer (le focus revient au bouton).
-function MenuActions({ libelleBouton, actions, disabled }: { libelleBouton: string; actions: ActionMenu[]; disabled: boolean }) {
+export function MenuActions({ libelleBouton, actions, disabled }: { libelleBouton: string; actions: ActionMenu[]; disabled: boolean }) {
   const [ouvert, setOuvert] = useState(false)
   const racine = useRef<HTMLDivElement>(null)
   const bouton = useRef<HTMLButtonElement>(null)
@@ -260,7 +263,7 @@ function MenuActions({ libelleBouton, actions, disabled }: { libelleBouton: stri
         aria-expanded={ouvert}
         disabled={disabled}
         onClick={() => setOuvert((o) => !o)}
-        className="flex h-[44px] w-[44px] items-center justify-center rounded-pilule border-2 border-vert bg-blanc text-vert transition-colors hover:bg-vert hover:text-blanc disabled:border-discret disabled:text-inactif disabled:hover:bg-blanc"
+        className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-champ border border-trait bg-blanc text-vertFonce transition-colors hover:border-vert hover:text-vert disabled:text-inactif"
       >
         <svg width={20} height={20} viewBox="0 0 24 24" fill="currentColor" aria-hidden className="block">
           <circle cx="5" cy="12" r="2" />
@@ -269,7 +272,7 @@ function MenuActions({ libelleBouton, actions, disabled }: { libelleBouton: stri
         </svg>
       </button>
       {ouvert && (
-        <div role="menu" aria-label={libelleBouton} className="absolute right-0 top-full z-10 mt-1 flex min-w-[14rem] flex-col rounded-champ border-2 border-vert bg-blanc py-1 shadow-lg">
+        <div role="menu" aria-label={libelleBouton} className="absolute right-0 top-full z-10 mt-1 flex min-w-[14rem] flex-col rounded-champ border border-trait bg-blanc py-1 shadow-lg">
           {actions.map((a, i) => (
             <button
               key={a.libelle}
@@ -282,7 +285,7 @@ function MenuActions({ libelleBouton, actions, disabled }: { libelleBouton: stri
                 fermer(false)
                 a.onChoisir()
               }}
-              className="min-h-[44px] px-4 text-left text-base font-semibold text-vertFonce hover:bg-vertClair/30 focus-visible:bg-vertClair/30"
+              className="min-h-[44px] px-4 text-left text-base font-semibold text-vertFonce hover:bg-selectionDoux focus-visible:bg-selectionDoux"
             >
               {a.libelle}
             </button>

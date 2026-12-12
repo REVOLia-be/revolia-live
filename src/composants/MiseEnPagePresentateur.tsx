@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
 import LogosEnTete from './LogosEnTete'
 import { changerModeProjection, useModeProjection } from '../lib/projection'
+import { useCharteCourante } from './HabillageCharte'
 
 // Écran projeté : plein écran, très grande typographie lisible à 10 m.
-// Deux modes (src/lib/projection.ts) : clair par défaut (fond blanc cassé, texte bleu violet), foncé en un clic (fond bleu violet).
+// Deux modes (src/lib/projection.ts) : « encre » (fond encre, texte blanc) par défaut pour REVOLia,
+// « clair » (fond clair, texte foncé ≥ 7:1) par défaut quand une charte partenaire est appliquée.
+// Le choix fait au bouton est mémorisé sur cet ordinateur et l'emporte sur le défaut.
 // Toutes les couleurs viennent des variables --projete-* de theme.css (couleurs Tailwind « p… »).
 // `haut` : bandeau fixe en haut (jauge de la salle).
 // `plein` : écran en zones fixes (la page ne défile jamais, chaque zone se partage la hauteur).
@@ -18,7 +21,8 @@ export default function MiseEnPagePresentateur({
   haut?: ReactNode
   plein?: boolean
 }) {
-  const mode = useModeProjection()
+  const { charte } = useCharteCourante()
+  const mode = useModeProjection(!!charte)
   return (
     <div
       data-projection={mode}
@@ -26,7 +30,7 @@ export default function MiseEnPagePresentateur({
     >
       <div className="flex shrink-0 items-center gap-[2vw] px-[5vw] pt-[2vh]">
         <LogosEnTete variante={mode === 'clair' ? 'vif' : 'clair'} cadre="projete" className="h-[max(1.25rem,3vh)] opacity-90" />
-        <BoutonModeProjection />
+        <BoutonModeProjection avecCharte={!!charte} />
       </div>
       {haut && <div className="shrink-0 px-[5vw] pt-[1.5vh]">{haut}</div>}
       <main
@@ -38,9 +42,9 @@ export default function MiseEnPagePresentateur({
   )
 }
 
-/** Petit bouton discret : passe l'écran projeté en clair ou en foncé selon la salle (mémorisé sur cet ordinateur). */
-function BoutonModeProjection() {
-  const mode = useModeProjection()
+/** Petit bouton discret : passe l'écran projeté en clair ou en foncé (encre) selon la salle (mémorisé sur cet ordinateur). */
+function BoutonModeProjection({ avecCharte }: { avecCharte: boolean }) {
+  const mode = useModeProjection(avecCharte)
   const vers = mode === 'clair' ? 'fonce' : 'clair'
   return (
     <button

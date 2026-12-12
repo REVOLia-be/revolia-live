@@ -11,13 +11,14 @@
   h1, h2, h3 {
     font-family: var(--police-titre);
     font-weight: var(--graisse-titre);
+    letter-spacing: var(--crenage-titre);
   }
   .font-titre {
     font-weight: var(--graisse-titre);
   }
   /* Un seul style de focus pour toute l'appli : anneau vert foncé de 3 px (blanc sur l'écran projeté). */
   :focus-visible {
-    outline: 3px solid var(--couleur-vert-fonce);
+    outline: 3px solid var(--couleur-vert);
     outline-offset: 2px;
   }
   .ecran-projete :focus-visible {
@@ -244,4 +245,31 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .entree-classement, .eclat-premiere, .montee-marche { animation: none; }
+}
+
+/* Mascotte : entrée douce, une seule fois (translation, jamais de déformation du personnage). */
+@keyframes mascotte-entree {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.mascotte-entree { animation: mascotte-entree 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both; }
+
+/* Apparition des écrans et des réponses (brève, une fois). Les cibles tactiles ne bougent plus une fois visibles. */
+@keyframes entree-douce {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.entree-douce { animation: entree-douce 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* Petit libellé au-dessus d'un titre (« Question 3 sur 10 », « Bilan de la salle ») : capitales courtes, très gras. */
+.surtitre {
+  font-family: var(--police-titre);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascotte-entree, .entree-douce { animation: none; }
 }

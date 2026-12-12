@@ -40,23 +40,28 @@ JF (formateur, propriétaire du produit). Il n'est pas développeur : explique l
 7. **RGPD** : aucun service tiers côté navigateur (pas d'analytics, pas de Google Fonts — les polices sont hébergées dans `public/fonts`). Les sessions sont supprimées automatiquement après `retention_jours` (90 par défaut).
 8. **V2 anticipée** : `participants.profil_id` (nullable) servira à rattacher un participant à un profil durable. Ne pas le supprimer.
 
-## Charte (manuel de marque Studio Pepper)
+## Charte (refonte visuelle du 12/12/2026, branche de refonte — à valider par JF)
+
+Direction : scène projetée sur fond encre, interfaces claires sur téléphone et côté formateur, accents violet et lilas, typographie forte, mascotte caméléon verte. Les valeurs vivent dans `src/theme.css` ; les noms historiques des variables (`--couleur-vert`, `--couleur-vert-fonce`…) sont gardés pour ne pas casser les chartes partenaires, mais portent maintenant la couleur d'action (violet) et le texte (encre).
 
 | Rôle | Valeur |
 |---|---|
-| Vert | `#00824d` — boutons, texte blanc dessus |
-| Vert foncé | `#004d3d` — texte sur blanc, fonds |
-| Vert clair | `#80bf9e` — texte/accent sur fond foncé uniquement, **jamais en fond** |
-| Bleu violet | `#030159` — texte de l'écran projeté (mode clair), fond de l'écran projeté en mode foncé, texte sur blanc |
-| Titres | iBrand Regular (`public/fonts`, licence web OK) → repli : Poppins |
-| Texte | Poppins |
+| Encre | `#111114` — texte sur clair, fond de la scène projetée |
+| Violet | `#5b3fd1` — boutons (texte blanc dessus, 6,8:1), sélection |
+| Violet profond | `#4a2fb8` — accent de l'écran projeté clair (≥ 7:1) |
+| Lilas | `#c8b6ff` — accent et boutons sur fond encre, **jamais en texte sur clair** |
+| Vert « réussite » | `#0e6b43` — bonne réponse (texte blanc dessus) ; distinct de la sélection (violet) |
+| Vert mascotte | `#008c46` — logo et mascotte uniquement |
+| Titres | Figtree 800/900 → repli Poppins |
+| Texte | Instrument Sans → repli Poppins (polices dans `public/fonts`) |
 
-Écran projeté (décision de JF du 08/12/2026, retour terrain : le blanc sur vert était illisible sur certains projecteurs) :
-- **mode clair, par défaut** : fond blanc cassé teinté vert (`--couleur-fond`), texte bleu violet, petits titres en vert foncé ; le vert ne sert qu'aux contours, barres, jauge et anneaux, **jamais sous du texte** ;
-- **mode foncé** en un clic sur l'écran présentateur (salle très sombre) : fond bleu violet, texte blanc, accent vert clair ; pastilles et boutons blancs ;
-- **tout texte projeté ≥ 7:1** (niveau AAA). Les composants de l'écran projeté n'utilisent que les variables `--projete-*` (couleurs Tailwind `p…`), voir `src/theme.css` et `src/lib/projection.ts`.
+Écran projeté :
+- **REVOLia : scène encre par défaut** (fond encre, texte blanc, accent lilas) ; **charte partenaire : mode clair par défaut** (contrôlé à 7:1 par `src/lib/projection.ts`). Le bouton « Écran clair / Écran foncé » reste là ; le choix est mémorisé sur l'ordinateur et l'emporte ;
+- **tout texte projeté ≥ 7:1** (niveau AAA). Les composants de l'écran projeté n'utilisent que les variables `--projete-*` (couleurs Tailwind `p…`).
 
-Téléphone : fond blanc, texte vert foncé, gros boutons verts.
+Mascotte : composant `src/composants/Mascotte.tsx` (état + taille), fichiers `public/mascotte/` — **ASSETS PROVISOIRES** (voir `public/mascotte/LISEZMOI.md`). Jamais affichée sous une charte partenaire (CEFORA…), jamais pendant le temps de réponse d'une question projetée, toujours `aria-hidden`.
+
+Téléphone : fond blanc, texte encre, gros boutons violets ; bonne réponse en vert réussite, sélection en violet doux, jamais de rouge.
 
 ## Conventions
 

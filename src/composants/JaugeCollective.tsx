@@ -17,7 +17,7 @@ export default function JaugeCollective({ jauge, variante }: { jauge: Jauge; var
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(part * 100)}
-        className="h-2 w-full overflow-hidden rounded-pilule border border-vert bg-blanc"
+        className="h-2 w-full overflow-hidden rounded-pilule bg-trait"
       >
         <div className="h-full rounded-pilule bg-vert transition-[width] duration-700" style={{ width: pourcentage }} />
       </div>
@@ -79,9 +79,9 @@ function JaugeGrande({ pourcentage }: { pourcentage: string }) {
   return (
     <div className="text-[max(1.1rem,2.6vh)]">
       <div className="mb-[1vh] flex items-center justify-between">
-        <span className="font-semibold">Jauge de la salle</span>
+        <span className="font-titre text-[0.8em] !font-extrabold uppercase tracking-[0.08em] text-pAccent">Jauge de la salle</span>
       </div>
-      <div ref={barre} role="progressbar" aria-label="Jauge de la salle" aria-valuemin={0} aria-valuemax={100} aria-valuenow={parseInt(pourcentage)} className="h-[2.4vh] w-full overflow-hidden rounded-pilule border-2 border-pTrait bg-pPiste">
+      <div ref={barre} role="progressbar" aria-label="Jauge de la salle" aria-valuemin={0} aria-valuemax={100} aria-valuenow={parseInt(pourcentage)} className="h-[1.8vh] w-full overflow-hidden rounded-pilule bg-pPiste">
         <div className="relative h-full rounded-pilule transition-[width] duration-1000" style={{ width: pourcentage }}>
           <div ref={remplissage} className="h-full w-full rounded-pilule bg-pJauge" />
           <span ref={reflet} aria-hidden className="absolute inset-y-0 left-0 w-[16%] opacity-0" style={{ background: 'linear-gradient(90deg, transparent, var(--projete-eclat), transparent)' }} />

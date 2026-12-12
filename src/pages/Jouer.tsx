@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import BlocPourquoi from '../composants/BlocPourquoi'
 import Bouton from '../composants/Bouton'
 import JaugeCollective from '../composants/JaugeCollective'
+import Mascotte from '../composants/Mascotte'
+import { useCharteCourante } from '../composants/HabillageCharte'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import BarreValidation from '../composants/BarreValidation'
 import { Ampoule, Coche, Fleche, Personne } from '../composants/Pictos'
@@ -80,6 +82,7 @@ function EcranProbleme({ message, onRetour }: { message: string; onRetour: () =>
   const t = useTexte()
   return (
     <MiseEnPageParticipant>
+      <Mascotte etat="reflexion" taille={132} anime />
       <h1 className="text-3xl">{t("On n'arrive pas à t'afficher le quiz", "On n'arrive pas à vous afficher le quiz")}</h1>
       <p className="text-lg">{message}</p>
       <Bouton type="button" onClick={onRetour}>
@@ -122,11 +125,11 @@ function Partie({ sessionId, code }: { sessionId: string; code: string }) {
       {numero !== undefined && etat.nb_questions > 0 && (
         <div className="mb-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-lg font-bold">
-              Question {numero} <span className="font-normal text-discret">/ {etat.nb_questions}</span>
+            <span className="surtitre text-vert">
+              Question {numero} <span className="text-discret">sur {etat.nb_questions}</span>
             </span>
             {enQuestion && secondes !== null && secondes > 0 && (
-              <span role="timer" aria-label="Secondes restantes" className="min-w-[3.5ch] shrink-0 rounded-pilule border-2 border-vert px-3 text-center text-lg font-bold tabular-nums">
+              <span role="timer" aria-label="Secondes restantes" className="min-w-[3.5ch] shrink-0 rounded-pilule bg-vertFonce px-3 py-0.5 text-center font-titre text-lg !font-extrabold tabular-nums text-blanc">
                 {secondes}
               </span>
             )}
@@ -140,24 +143,25 @@ function Partie({ sessionId, code }: { sessionId: string; code: string }) {
             className="mt-2.5 flex gap-1"
           >
             {Array.from({ length: etat.nb_questions }, (_, i) => (
-              <i key={i} className={`h-1.5 flex-1 rounded-pilule border-[1.5px] border-vert ${i < numero ? 'bg-vert' : 'bg-blanc'}`} />
+              <i key={i} className={`h-1.5 flex-1 rounded-pilule ${i < numero ? 'bg-vert' : 'bg-trait'}`} />
             ))}
           </div>
         </div>
       )}
       <div className="flex items-center gap-3">
-        <span className="shrink-0 text-sm font-semibold">La salle</span>
+        <span className="shrink-0 text-sm font-semibold text-discret">La salle</span>
         <div className="flex-1">
           <JaugeCollective jauge={etat.jauge} variante="fine" />
         </div>
         {numero === undefined && enQuestion && secondes !== null && secondes > 0 && (
-          <span role="timer" aria-label="Secondes restantes" className="min-w-[3.5ch] shrink-0 rounded-pilule border-2 border-vert px-3 text-center text-xl font-bold tabular-nums">
+          <span role="timer" aria-label="Secondes restantes" className="min-w-[3.5ch] shrink-0 rounded-pilule bg-vertFonce px-3 py-0.5 text-center font-titre text-xl !font-extrabold tabular-nums text-blanc">
             {secondes}
           </span>
         )}
       </div>
       {connexionPerdue && (
-        <p role="status" className="mt-2 rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">
+        <p role="status" className="mt-2 flex items-start gap-3 rounded-champ border-2 border-vertFonce bg-fond px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">
+          <Ampoule taille={24} />
           {t(
             'Connexion perdue. Attends quelques secondes avant de répondre : on réessaie tout seul.',
             'Connexion perdue. Attendez quelques secondes avant de répondre : on réessaie tout seul.',
@@ -191,10 +195,19 @@ function Ecran({
   if (etat.etat === 'attente') {
     return (
       <>
-        <h1 className="text-3xl [overflow-wrap:anywhere]">
-          {t('Tu es', 'Vous êtes')} dans la salle, {pseudo.replace(/-/g, '\u2011')} !
-        </h1>
-        <p className="text-lg">{t("Regarde l'écran.", "Regardez l'écran.")}</p>
+        <Mascotte etat="bienvenue" taille={168} anime />
+        <div className="flex flex-col gap-2">
+          <p className="surtitre text-vert">Salle d'attente</p>
+          <h1 className="text-[32px] leading-tight [overflow-wrap:anywhere]">
+            {t('Tu es', 'Vous êtes')} dans la salle, {pseudo.replace(/-/g, '\u2011')} !
+          </h1>
+        </div>
+        <p className="text-lg">
+          {t(
+            "Le formateur lance la première question depuis l'écran de la salle. Garde cette page ouverte.",
+            "Le formateur lance la première question depuis l'écran de la salle. Gardez cette page ouverte.",
+          )}
+        </p>
       </>
     )
   }
@@ -328,8 +341,19 @@ function EcranQuestion({
   if (aRepondu) {
     return (
       <>
-        <h1 className="text-3xl">Réponse envoyée ✓</h1>
-        {rappel && <p className="text-lg font-semibold">{t('Tu as répondu', 'Vous avez répondu')} : {rappel}</p>}
+        <Mascotte etat="attente" taille={140} anime />
+        <h1 className="flex items-center gap-3 text-3xl">
+          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-pilule bg-vertFonce text-blanc">
+            <Coche taille={26} trace />
+          </span>
+          Réponse envoyée
+        </h1>
+        {rappel && (
+          <p className="rounded-champ bg-fond px-4 py-3 text-lg font-semibold [overflow-wrap:anywhere]">
+            <span className="block text-sm font-semibold text-discret">{t('Tu as répondu', 'Vous avez répondu')}</span>
+            {rappel}
+          </p>
+        )}
         <p className="text-lg">{t("Regarde l'écran pour découvrir les résultats.", "Regardez l'écran pour découvrir les résultats.")}</p>
       </>
     )
@@ -342,6 +366,7 @@ function EcranQuestion({
   if (tempsEcoule) {
     return (
       <>
+        <Mascotte etat="encouragement" taille={140} anime />
         <h1 className="text-3xl">Le temps est écoulé</h1>
         <p className="text-lg">
           {t(
@@ -357,12 +382,12 @@ function EcranQuestion({
     <>
       {question.image && <PhotoQuestion chemin={question.image} />}
       {question.enonce.trim() ? (
-        <h1 className="text-2xl leading-snug [overflow-wrap:anywhere]">{question.enonce}</h1>
+        <h1 className="entree-douce text-[26px] leading-tight [overflow-wrap:anywhere]">{question.enonce}</h1>
       ) : (
         <h1 className="sr-only">Question {question.ordre}</h1>
       )}
       {erreur && (
-        <p ref={blocErreur} role="alert" className="rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">
+        <p ref={blocErreur} role="alert" className="rounded-champ border-2 border-vertFonce bg-fond px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">
           {erreur}
         </p>
       )}
@@ -371,15 +396,16 @@ function EcranQuestion({
       )}
       {(question.type === 'qcm' || question.type === 'sondage') && !question.images_choix && (
         <div className="flex flex-col gap-3">
+          <p className="text-sm font-semibold text-discret">{t('Touche une réponse : elle part tout de suite.', 'Touchez une réponse : elle part tout de suite.')}</p>
           {(question.choix ?? []).map((texte, i) => (
             <button
               key={i}
               type="button"
               disabled={bloque}
               onClick={() => repondre(i)}
-              className="flex min-h-[64px] w-full items-center gap-4 rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-left text-lg font-semibold text-vertFonce transition-colors active:bg-vert active:text-blanc disabled:opacity-50"
+              className="flex min-h-[64px] w-full items-center gap-4 rounded-champ border-2 border-trait bg-blanc px-4 py-3 text-left text-lg font-semibold text-vertFonce transition-colors hover:border-vert active:border-vert active:bg-selectionDoux disabled:opacity-50"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-pilule bg-vert text-blanc">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-vertFonce font-titre text-lg !font-extrabold text-blanc">
                 {lettre(i)}
               </span>
               <span className="min-w-0 [overflow-wrap:anywhere]">{texte}</span>
@@ -399,7 +425,7 @@ function EcranQuestion({
                 type="button"
                 disabled={bloque}
                 onClick={() => repondre(n)}
-                className="flex min-h-[72px] items-center justify-center rounded-champ border-2 border-vert bg-blanc text-3xl font-bold text-vertFonce transition-colors active:bg-vert active:text-blanc disabled:opacity-50"
+                className="flex min-h-[72px] items-center justify-center rounded-champ border-2 border-trait bg-blanc font-titre text-3xl !font-extrabold text-vertFonce transition-colors hover:border-vert active:border-vert active:bg-selectionDoux disabled:opacity-50"
               >
                 {n}
               </button>
@@ -444,7 +470,7 @@ function libelleReponse(question: NonNullable<EtatSession['question']>, valeur: 
 // (une seule fois ; en mode « moins d'animations », simple fondu).
 function EncartCelebration({ texte }: { texte: string }) {
   return (
-    <p role="status" className="celeb-tel flex items-center gap-3 rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-lg font-bold leading-snug text-vert [overflow-wrap:anywhere]">
+    <p role="status" className="celeb-tel flex items-center gap-3 rounded-champ border-2 border-vert bg-selectionDoux px-4 py-3 text-lg font-bold leading-snug text-vertFonce [overflow-wrap:anywhere]">
       <span aria-hidden className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-pilule bg-vert text-blanc">
         <span className="celeb-onde absolute inset-0 rounded-pilule border-2 border-vert" />
         <Coche taille={22} trace />
@@ -459,19 +485,19 @@ function LigneChoix({ lettreChoix, texte, bonne, aussiMienne = false }: { lettre
   const t = useTexte()
   return (
     <div
-      className={`flex min-h-[60px] items-center gap-3 rounded-champ px-3 py-2 text-base font-semibold leading-tight ${
-        bonne ? 'bg-vert text-blanc' : 'border-2 border-vertFonce'
+      className={`entree-douce flex min-h-[60px] items-center gap-3 rounded-champ px-3 py-2 text-base font-semibold leading-tight ${
+        bonne ? 'bg-reussite text-surReussite' : 'border-2 border-vert bg-selectionDoux'
       }`}
     >
       <span
-        className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-pilule ${bonne ? 'bg-blanc text-vert' : 'bg-vertFonce text-blanc'}`}
+        className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] font-titre !font-extrabold ${bonne ? 'bg-blanc text-reussite' : 'bg-vertFonce text-blanc'}`}
       >
         {lettreChoix}
       </span>
       <span className="min-w-0 [overflow-wrap:anywhere]">{texte}</span>
       <span
         className={`ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap rounded-pilule px-2 py-0.5 text-xs font-bold ${
-          bonne ? 'bg-blanc text-vert' : 'border-[1.5px] border-vertFonce'
+          bonne ? 'bg-blanc text-reussite' : 'border-[1.5px] border-vertFonce bg-blanc'
         }`}
       >
         {bonne ? <Coche taille={14} /> : <Personne />}
@@ -511,13 +537,13 @@ function Statut({ pastille, titre, sous, tracee = false }: { pastille: 'coche' |
   return (
     <div className="flex items-center gap-3.5">
       <span
-        className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-pilule text-blanc ${pastille === 'coche' ? 'bg-vert' : 'bg-vertFonce'}`}
+        className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-pilule ${pastille === 'coche' ? 'bg-reussite text-surReussite' : 'bg-vertFonce text-blanc'}`}
       >
         {pastille === 'coche' ? <Coche taille={30} trace={tracee} /> : <Ampoule taille={28} />}
       </span>
       <div>
         <h1 className="text-[32px] leading-tight">{titre}</h1>
-        {sous && <div className="mt-0.5 text-lg font-bold text-vert">{sous}</div>}
+        {sous && <div className="mt-0.5 text-lg font-semibold text-discret">{sous}</div>}
       </div>
     </div>
   )
@@ -540,6 +566,7 @@ function EcranResultats({ etat }: { etat: EtatSession }) {
   // Jamais de rouge : une mauvaise réponse reste un encouragement.
   return (
     <>
+      <Mascotte etat={juste ? 'bravo' : 'encouragement'} taille={132} anime />
       {juste ? (
         <Statut pastille="coche" tracee titre="Bien vu !" sous={`+${contribution} pour la salle`} />
       ) : aRepondu ? (
@@ -606,7 +633,7 @@ function ChoixMultiples({
         onValider([...choisis].sort((a, b) => a - b))
       }}
     >
-      <p className="text-lg font-bold text-vert">{attendu !== null ? t(`Choisis ${attendu} réponses`, `Choisissez ${attendu} réponses`) : 'Plusieurs réponses possibles'}</p>
+      <p className="text-lg font-bold text-vertFonce">{attendu !== null ? t(`Choisis ${attendu} réponses, puis valide`, `Choisissez ${attendu} réponses, puis validez`) : 'Plusieurs réponses possibles'}</p>
       {question.images_choix && (
         <GrilleChoixPhotos choix={question.choix ?? []} images={question.images_choix} multiple choisis={choisis} bloque={bloque || envoye} onChoisir={basculer} />
       )}
@@ -622,14 +649,14 @@ function ChoixMultiples({
               aria-checked={coche}
               disabled={bloque || envoye}
               onClick={() => basculer(i)}
-              className={`flex min-h-[64px] w-full items-center gap-4 rounded-champ border-2 px-4 py-3 text-left text-lg font-semibold transition-colors disabled:opacity-50 ${
-                coche ? 'border-vert bg-vert text-blanc' : 'border-vert bg-blanc text-vertFonce'
+              className={`flex min-h-[64px] w-full items-center gap-4 rounded-champ border-2 px-4 py-3 text-left text-lg font-semibold text-vertFonce transition-colors disabled:opacity-50 ${
+                coche ? 'border-vert bg-selectionDoux' : 'border-trait bg-blanc hover:border-vert'
               }`}
             >
               <span
                 aria-hidden
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border-[3px] ${
-                  coche ? 'border-blanc bg-blanc text-vert' : 'border-vertFonce bg-blanc text-vert'
+                  coche ? 'border-vert bg-vert text-surVert' : 'border-vertFonce bg-blanc'
                 }`}
               >
                 {coche && <Coche taille={24} />}
@@ -659,17 +686,17 @@ function LigneMultiple({ lettreChoix, texte, bonne, mienne }: { lettreChoix: str
   return (
     <div
       className={`flex min-h-[60px] items-center gap-3 rounded-champ px-3 py-2 text-base font-semibold leading-tight ${
-        bonne ? 'bg-vert text-blanc' : mienne ? 'border-2 border-vertFonce' : 'border-2 border-dashed border-vertFonce/40 text-vertFonce'
+        bonne ? 'bg-reussite text-surReussite' : mienne ? 'border-2 border-vert bg-selectionDoux' : 'border-2 border-dashed border-trait text-vertFonce'
       }`}
     >
-      <span className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-pilule ${bonne ? 'bg-blanc text-vert' : 'bg-vertFonce text-blanc'}`}>
+      <span className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] font-titre !font-extrabold ${bonne ? 'bg-blanc text-reussite' : 'bg-vertFonce text-blanc'}`}>
         {lettreChoix}
       </span>
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{texte}</span>
       {(bonne || mienne) && (
         <span className="ml-auto flex shrink-0 flex-col items-end gap-1">
           {bonne && (
-            <span className="flex items-center gap-1 whitespace-nowrap rounded-pilule bg-blanc px-2 py-0.5 text-xs font-bold text-vert">
+            <span className="flex items-center gap-1 whitespace-nowrap rounded-pilule bg-blanc px-2 py-0.5 text-xs font-bold text-reussite">
               <Coche taille={14} />
               Bonne réponse
             </span>
@@ -677,7 +704,7 @@ function LigneMultiple({ lettreChoix, texte, bonne, mienne }: { lettreChoix: str
           {mienne && (
             <span
               className={`flex items-center gap-1 whitespace-nowrap rounded-pilule px-2 py-0.5 text-xs font-bold ${
-                bonne ? 'bg-blanc text-vertFonce' : 'border-[1.5px] border-vertFonce'
+                bonne ? 'bg-blanc text-vertFonce' : 'border-[1.5px] border-vertFonce bg-blanc'
               }`}
             >
               <Personne />
@@ -705,6 +732,7 @@ function EcranResultatsMultiple({ etat }: { etat: EtatSession }) {
 
   return (
     <>
+      <Mascotte etat={exact ? 'bravo' : 'encouragement'} taille={132} anime />
       {exact ? (
         <Statut pastille="coche" tracee titre="Bien vu !" sous={`+${contribution} pour la salle`} />
       ) : presque ? (
@@ -825,7 +853,7 @@ function ChampTexte({
         <button
           type="submit"
           disabled={envoi || vide}
-          className="mb-1 flex min-h-[56px] shrink-0 items-center gap-1 rounded-pilule bg-bouton px-5 text-lg font-semibold text-surBouton transition-colors hover:bg-boutonSurvol disabled:cursor-not-allowed disabled:bg-inactif disabled:text-blanc"
+          className="mb-1 flex min-h-[56px] shrink-0 items-center gap-1 rounded-champ bg-bouton px-5 font-titre text-lg !font-extrabold text-surBouton transition-colors hover:bg-boutonSurvol disabled:cursor-not-allowed disabled:bg-filet disabled:text-gris"
         >
           Envoyer
           <Fleche taille={20} />
@@ -919,14 +947,14 @@ function ReponsesMultiples({
     <section aria-labelledby="tes-reponses" className="flex flex-col gap-2">
       <h2 id="tes-reponses" className="flex items-baseline justify-between gap-3 text-lg font-bold">
         <span>{t('Tes réponses', 'Vos réponses')}</span>
-        <span data-testid="compteur-reponses" className="tabular-nums text-vert">
+        <span data-testid="compteur-reponses" className="tabular-nums text-vertFonce">
           {n} / {max}
         </span>
       </h2>
       <ol className="flex flex-col gap-2">
         {liste.map((t, i) => (
-          <li key={i} className="flex gap-3 rounded-champ border-2 border-vertFonce px-3 py-2 text-base font-semibold leading-snug">
-            <span className="shrink-0 tabular-nums text-vert">{i + 1}.</span>
+          <li key={i} className="flex gap-3 rounded-champ border-2 border-vert bg-selectionDoux px-3 py-2 text-base font-semibold leading-snug">
+            <span className="shrink-0 tabular-nums text-vertFonce">{i + 1}.</span>
             <span className="min-w-0 [overflow-wrap:anywhere]">{t}</span>
           </li>
         ))}
@@ -937,10 +965,11 @@ function ReponsesMultiples({
   if (auMaximum || termine) {
     return (
       <>
+        <Mascotte etat="attente" taille={140} anime />
         {auMaximum ? (
           <h1 className="text-3xl">{t(`Merci ! Tu as envoyé tes ${max} réponses.`, `Merci ! Vous avez envoyé vos ${max} réponses.`)}</h1>
         ) : (
-          <h1 className="text-3xl">Réponses envoyées ✓</h1>
+          <h1 className="text-3xl">Réponses envoyées</h1>
         )}
         {reponsesEnvoyees}
         <p className="text-lg">{t("Regarde l'écran pour découvrir les résultats.", "Regardez l'écran pour découvrir les résultats.")}</p>
@@ -967,11 +996,11 @@ function ReponsesMultiples({
     <>
       {question.image && <PhotoQuestion chemin={question.image} />}
       {titre}
-      <p className="text-lg font-bold text-vert">
+      <p className="text-lg font-bold text-vertFonce">
         {t(`Tu peux envoyer jusqu'à ${max} réponses, une par une.`, `Vous pouvez envoyer jusqu'à ${max} réponses, une par une.`)}
       </p>
       {erreur && (
-        <p ref={blocErreur} role="alert" className="rounded-champ border-2 border-vert bg-blanc px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">
+        <p ref={blocErreur} role="alert" className="rounded-champ border-2 border-vertFonce bg-fond px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">
           {erreur}
         </p>
       )}
@@ -1012,9 +1041,9 @@ function EcranResultatsLibre({ etat }: { etat: EtatSession }) {
       )}
       {aRepondu &&
         (plusieurs ? mes : [libelleReponse(question, (resultats.ma_reponse ?? mes[0]) as number | number[] | string)]).map((texte, i) => (
-          <div key={i} className="flex min-h-[60px] items-center gap-3 rounded-champ border-2 border-vertFonce px-3 py-2 text-base font-semibold leading-tight">
+          <div key={i} className="flex min-h-[60px] items-center gap-3 rounded-champ border-2 border-vert bg-selectionDoux px-3 py-2 text-base font-semibold leading-tight">
             <span className="min-w-0 [overflow-wrap:anywhere]">{plusieurs ? `« ${texte} »` : texte}</span>
-            <span className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap rounded-pilule border-[1.5px] border-vertFonce px-2 py-0.5 text-xs font-bold">
+            <span className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap rounded-pilule border-[1.5px] border-vertFonce bg-blanc px-2 py-0.5 text-xs font-bold">
               <Personne />
               {plusieurs ? t(`Ta réponse ${i + 1}`, `Votre réponse ${i + 1}`) : t('Ta réponse', 'Votre réponse')}
             </span>
@@ -1060,7 +1089,7 @@ function encouragement(m: MonScore, t: (tu: string, vous: string) => string): st
 function Parcours({ score }: { score: MonScore }) {
   const t = useTexte()
   return (
-    <section aria-labelledby="titre-parcours" className="rounded-carte border-2 border-vert px-[18px] py-4">
+    <section aria-labelledby="titre-parcours" className="rounded-carte border border-trait bg-blanc px-[18px] py-4">
       <h2 id="titre-parcours" className="text-xl">{t('Ton parcours', 'Votre parcours')}</h2>
       <p className="mb-2 text-sm text-discret">{t('Visible seulement par toi', 'Visible seulement par vous')}</p>
       <ul className="flex flex-col gap-1.5 text-lg">
@@ -1074,10 +1103,10 @@ function Parcours({ score }: { score: MonScore }) {
           </li>
         )}
         <li>
-          {t('Ta contribution', 'Votre contribution')} à la jauge de la salle : <strong className="text-vert">+{score.contribution}</strong>
+          {t('Ta contribution', 'Votre contribution')} à la jauge de la salle : <strong>+{score.contribution}</strong>
         </li>
       </ul>
-      <p className="mt-3 flex items-center gap-2 text-lg font-bold text-vert">
+      <p className="mt-3 flex items-center gap-2 text-lg font-bold text-reussite">
         <Coche taille={20} />
         {encouragement(score, t)}
       </p>
@@ -1101,9 +1130,9 @@ function BlocCompetition({ etat }: { etat: EtatSession }) {
   const monPseudo = etat.moi?.pseudo
   const dansLeTop = top?.some((l) => l.pseudo === monPseudo && l.rang === c.rang) ?? false
   return (
-    <section aria-label={t('Tes points', 'Vos points')} className="flex flex-col gap-3 rounded-carte border-2 border-vert px-[18px] py-4">
+    <section aria-label={t('Tes points', 'Vos points')} className="flex flex-col gap-3 rounded-carte border border-trait bg-blanc px-[18px] py-4">
       {points !== null && (
-        <p className="text-2xl font-bold text-vert" data-testid="points-question">
+        <p className="font-titre text-2xl !font-extrabold text-vertFonce" data-testid="points-question">
           {points > 0 ? `+${formaterScore(points)} point${points > 1 ? 's' : ''}` : '0 point cette fois — la prochaine sera la bonne !'}
         </p>
       )}
@@ -1144,9 +1173,9 @@ function BlocCompetition({ etat }: { etat: EtatSession }) {
 function ScoreFinal({ classement }: { classement: MonClassement }) {
   const t = useTexte()
   return (
-    <section aria-labelledby="titre-score-final" className="rounded-carte border-2 border-vert px-[18px] py-4">
+    <section aria-labelledby="titre-score-final" className="rounded-carte border border-trait bg-blanc px-[18px] py-4">
       <h2 id="titre-score-final" className="text-xl">{t('Ton score final', 'Votre score final')}</h2>
-      <p className="mt-1 text-3xl font-bold text-vert">{formaterScore(classement.score)} points</p>
+      <p className="mt-1 font-titre text-3xl !font-extrabold text-vertFonce">{formaterScore(classement.score)} points</p>
       <p className="mt-1 text-lg">{phraseRang(classement, t)}. Bravo d'avoir joué le jeu !</p>
     </section>
   )
@@ -1158,11 +1187,14 @@ function EcranBilanParticipant({ etat }: { etat: EtatSession }) {
   const mes = (etat.bilan?.mentions ?? []).filter((m) => m.pseudo === etat.moi?.pseudo)
   const jauge = etat.bilan?.jauge ?? etat.jauge
   const part = jauge.maximum > 0 ? Math.min(100, Math.max(0, Math.round((jauge.points / jauge.maximum) * 100))) : 0
+  // Sous une charte partenaire, pas de mascotte REVOLia : on garde la coche et ses éclats.
+  const { charte } = useCharteCourante()
 
   return (
     <>
       <div className="flex flex-col items-start gap-4">
-        <span className="relative flex h-[84px] w-[84px] items-center justify-center rounded-pilule bg-vert text-blanc">
+        {!charte && <Mascotte etat="celebration" taille={176} anime />}
+        <span className={`relative h-[84px] w-[84px] items-center justify-center rounded-pilule bg-vert text-blanc ${charte ? 'flex' : 'hidden'}`}>
           {/* Éclats : une seule fois, en vert et vert foncé (jamais de vert clair sur fond blanc) */}
           <span aria-hidden className="absolute inset-0">
             {ECLATS.map((e, i) => (
@@ -1178,7 +1210,7 @@ function EcranBilanParticipant({ etat }: { etat: EtatSession }) {
         <h1 className="text-[32px] leading-tight [overflow-wrap:anywhere]">Merci d'avoir joué{pseudo && `, ${pseudo}`} !</h1>
       </div>
 
-      <section className="rounded-carte border-2 border-vert px-[18px] py-4">
+      <section className="rounded-carte border border-trait bg-blanc px-[18px] py-4">
         <h2 className="mb-2 text-xl">Ce que la salle a fait ensemble</h2>
         <div
           role="progressbar"
@@ -1186,7 +1218,7 @@ function EcranBilanParticipant({ etat }: { etat: EtatSession }) {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={part}
-          className="h-3 w-full overflow-hidden rounded-pilule border-[1.5px] border-vert bg-blanc"
+          className="h-3 w-full overflow-hidden rounded-pilule bg-trait"
         >
           <div className="h-full rounded-pilule bg-vert" style={{ width: `${part}%` }} />
         </div>
@@ -1199,7 +1231,7 @@ function EcranBilanParticipant({ etat }: { etat: EtatSession }) {
       {etat.rapport?.propose && <EncartRapport sessionId={etat.session_id} rapport={etat.rapport} />}
 
       {mes.map((m, i) => (
-        <p key={i} className="flex items-center gap-3 text-[17px] font-bold text-vert">
+        <p key={i} className="flex items-center gap-3 rounded-champ bg-selectionDoux px-4 py-3 text-[17px] font-bold text-vertFonce">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
             <path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2 6.3 20.3l1.2-6.4L2.8 9.5l6.4-.8z" />
           </svg>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
+import Mascotte from '../composants/Mascotte'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import { appelerRpc } from '../lib/api'
 import { assurerConnexionAnonyme } from '../lib/auth'
@@ -82,6 +83,7 @@ export default function Rejoindre() {
   if (erreurChargement) {
     return (
       <MiseEnPageParticipant>
+        <Mascotte etat="reflexion" taille={132} anime />
         <h1 className="text-3xl">On ne trouve pas ce quiz</h1>
         <p className="text-lg">{erreurChargement}</p>
         <Bouton type="button" onClick={() => navigate('/')}>
@@ -103,7 +105,9 @@ export default function Rejoindre() {
 
   return (
     <MiseEnPageParticipant>
-      <h1 className="text-4xl">{infos.mode_tables ? t('Choisis ta table', 'Choisissez votre table') : t('Choisis ton pseudo', 'Choisissez votre pseudo')}</h1>
+      <Mascotte etat="bienvenue" taille={150} anime />
+      {infos.titre?.trim() && <p className="surtitre -mb-3 text-vert [overflow-wrap:anywhere]">{infos.titre}</p>}
+      <h1 className="text-4xl leading-tight">{infos.mode_tables ? t('Choisis ta table', 'Choisissez votre table') : t('Choisis ton pseudo', 'Choisissez votre pseudo')}</h1>
       <p className="text-lg">
         {infos.mode_tables
           ? t(
@@ -132,6 +136,8 @@ export default function Rejoindre() {
 
         {/* En mode par table, le pseudo n'apparaît qu'après le choix de la table : le clavier ne cache plus rien. */}
         {(!infos.mode_tables || tableId !== null) && (
+          <label className="flex flex-col gap-2 text-sm font-semibold">
+          {t('Ton pseudo', 'Votre pseudo')}
           <input
             autoFocus
             value={pseudo}
@@ -140,12 +146,13 @@ export default function Rejoindre() {
             autoComplete="off"
             aria-label={t('Ton pseudo', 'Votre pseudo')}
             placeholder={t('Ton pseudo', 'Votre pseudo')}
-            className="min-h-[56px] w-full rounded-champ border-2 border-vert bg-blanc px-4 text-xl text-vertFonce placeholder:text-discret"
+            className="min-h-[56px] w-full rounded-champ border-2 border-trait bg-blanc px-4 text-xl font-normal text-vertFonce placeholder:text-discret focus:border-vert"
           />
+          </label>
         )}
 
         {erreur && (
-          <p role="alert" className="text-lg font-semibold">
+          <p role="alert" className="rounded-champ border-2 border-vertFonce bg-fond px-4 py-3 text-lg font-semibold">
             {erreur}
           </p>
         )}

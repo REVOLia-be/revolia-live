@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
-import CarteQuiz, { GrilleQuiz, resumerQuestions, type DonneesCarteQuiz } from '../composants/CarteQuiz'
+import CarteQuiz, { GrilleQuiz, MenuActions, resumerQuestions, type DonneesCarteQuiz } from '../composants/CarteQuiz'
 import LogoMarque from '../composants/LogoMarque'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import SelecteurVue, { usePreferenceVue } from '../composants/SelecteurVue'
@@ -85,9 +85,9 @@ function BoutonDeconnexion() {
     navigate('/formateur/connexion')
   }
   return (
-    <Bouton type="button" variante="secondaire" onClick={sortir}>
+    <button type="button" onClick={sortir} className="min-h-[44px] text-base text-gris underline-offset-4 hover:text-vertFonce hover:underline">
       Me déconnecter
-    </Bouton>
+    </button>
   )
 }
 
@@ -95,7 +95,9 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
   const [quiz, setQuiz] = useState<LigneQuiz[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [creation, setCreation] = useState(false)
-  const [vue, setVue] = usePreferenceVue('revolia-live:vue-quiz:mes-quiz', 'cartes')
+  const [vue, setVue] = usePreferenceVue('revolia-live:vue-quiz:mes-quiz', 'liste')
+  const [filtre, setFiltre] = useState('')
+  const [tri, setTri] = useState<Tri>('recent')
   const [occupe, setOccupe] = useState<string | null>(null)
   const navigate = useNavigate()
   const nomsChartes = useNomsChartes()
@@ -215,27 +217,90 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
     }
   }
 
+  // Recherche et tri : faits dans le navigateur sur la liste déjà chargée (aucune requête en plus).
+  const recherche = normaliser(filtre)
+  const visibles = quiz
+    ? quiz
+        .filter((q) => !recherche || normaliser(`${q.titre} ${q.description ?? ''} ${q.code ?? ''}`).includes(recherche))
+        .sort((a, b) =>
+          tri === 'titre'
+            ? a.titre.localeCompare(b.titre, 'fr-BE', { sensitivity: 'base' })
+            : (b.modifie_le ?? '').localeCompare(a.modifie_le ?? ''),
+        )
+    : null
+
   return (
-    <main className={`mx-auto flex min-h-dvh w-full flex-col gap-6 px-4 py-10 ${vue === 'cartes' ? 'max-w-7xl' : 'max-w-3xl'}`}>
-      <LogoMarque variante="vif" className="h-6 self-start" />
-      <div className="flex flex-wrap gap-6">
-        <Link to="/formateur/sessions" className="self-start text-base text-vert underline">
-          Mes sessions passées →
+    <main className={`mx-auto flex min-h-dvh w-full flex-col gap-6 px-4 py-8 ${vue === 'cartes' ? 'max-w-7xl' : 'max-w-4xl'}`}>
+      <nav aria-label="Espace formateur" className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-trait pb-4 text-base">
+        <div className="w-full sm:mr-auto sm:w-auto">
+          <LogoMarque variante="vif" className="h-6" />
+        </div>
+        <span aria-current="page" className="inline-flex min-h-[44px] items-center font-semibold text-vertFonce">
+          Mes quiz
+        </span>
+        <Link to="/formateur/sessions" className="inline-flex min-h-[44px] items-center text-gris underline-offset-4 hover:text-vertFonce hover:underline">
+          Sessions passées
         </Link>
-        <Link to="/formateur/utilisation" className="self-start text-base text-vert underline">
-          Utilisation →
+        <Link to="/formateur/utilisation" className="inline-flex min-h-[44px] items-center text-gris underline-offset-4 hover:text-vertFonce hover:underline">
+          Utilisation
         </Link>
-        <Link to="/formateur/connexions" className="self-start text-sm text-vertFonce underline">
+        <Link to="/formateur/connexions" className="inline-flex min-h-[44px] items-center text-gris underline-offset-4 hover:text-vertFonce hover:underline">
           Applications connectées
         </Link>
         {estAdmin && (
-          <Link to="/admin" className="self-start text-sm text-vertFonce underline sm:ml-auto">
+          <Link to="/admin" className="inline-flex min-h-[44px] items-center text-gris underline-offset-4 hover:text-vertFonce hover:underline">
             Administration
           </Link>
         )}
+        <BoutonDeconnexion />
+      </nav>
+
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="mr-auto">
+          <p className="surtitre text-gris">Espace formateur</p>
+          <h1 className="text-4xl">Mes quiz</h1>
+        </div>
+        <button
+          type="button"
+          onClick={creerDemo}
+          disabled={creation}
+          className="min-h-[44px] px-2 text-base font-semibold text-vertFonce underline underline-offset-4 disabled:text-gris"
+        >
+          {creation ? 'Création…' : 'Quiz de démonstration'}
+        </button>
+        <Bouton type="button" variante="secondaire" onClick={creerNouveau} disabled={creation} className="!w-auto min-h-[44px] px-5 !text-base">
+          + Nouveau quiz
+        </Bouton>
       </div>
-      <h1 className="text-4xl">Mes quiz</h1>
-      <SelecteurVue vue={vue} onChange={setVue} />
+
+      {quiz && quiz.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex min-w-[14rem] flex-1 flex-col gap-1 text-sm font-semibold text-gris">
+            Rechercher
+            <input
+              type="search"
+              value={filtre}
+              onChange={(e) => setFiltre(e.target.value)}
+              placeholder="Titre, description ou code"
+              className="min-h-[44px] rounded-champ border border-trait bg-blanc px-4 text-base font-normal text-vertFonce placeholder:text-gris"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-semibold text-gris">
+            Trier
+            <select
+              value={tri}
+              onChange={(e) => setTri(e.target.value as Tri)}
+              className="min-h-[44px] rounded-champ border border-trait bg-blanc px-3 text-base font-normal text-vertFonce"
+            >
+              <option value="recent">Modifiés récemment</option>
+              <option value="titre">Titre (A → Z)</option>
+            </select>
+          </label>
+          <div className="self-end">
+            <SelecteurVue vue={vue} onChange={setVue} />
+          </div>
+        </div>
+      )}
 
       {erreur && (
         <p role="alert" className="text-lg font-semibold">
@@ -249,36 +314,44 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
           <p className="text-lg">Tu n'as pas encore de quiz. Crée un nouveau quiz, ou le quiz de démonstration pour essayer.</p>
         </Carte>
       )}
-      {quiz && quiz.length > 0 && vue === 'liste' && quiz.map((q) => <LigneListeQuiz key={q.id} quiz={avecCharte(q)} formateurId={formateurId} onChange={charger} onErreur={setErreur} />)}
-      {quiz && quiz.length > 0 && vue === 'cartes' && (
+      {quiz && quiz.length > 0 && visibles?.length === 0 && (
+        <p className="text-lg">Aucun quiz ne correspond à « {filtre.trim()} ».</p>
+      )}
+      {visibles && visibles.length > 0 && vue === 'liste' && (
+        <ul className="flex flex-col gap-3">
+          {visibles.map((q) => (
+            <LigneListeQuiz key={q.id} quiz={avecCharte(q)} formateurId={formateurId} onChange={charger} onErreur={setErreur} />
+          ))}
+        </ul>
+      )}
+      {visibles && visibles.length > 0 && vue === 'cartes' && (
         <GrilleQuiz>
-          {quiz.map((q) => (
+          {visibles.map((q) => (
             <CarteQuiz
               key={q.id}
               quiz={avecCharte(q)}
               lancement
               occupe={occupe === q.id}
-              menu={[
-                { libelle: 'Modifier', onChoisir: () => navigate(`/formateur/quiz/${q.id}`) },
-                { libelle: 'Dupliquer', onChoisir: () => void dupliquerCarte(q) },
-              ]}
+              action={{ libelle: 'Modifier', onChoisir: () => navigate(`/formateur/quiz/${q.id}`) }}
+              menu={[{ libelle: 'Dupliquer', onChoisir: () => void dupliquerCarte(q) }]}
               onSupprimer={() => supprimerCarte(q)}
             />
           ))}
         </GrilleQuiz>
       )}
-
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Bouton type="button" onClick={creerNouveau} disabled={creation}>
-          Nouveau quiz
-        </Bouton>
-        <Bouton type="button" variante="secondaire" onClick={creerDemo} disabled={creation}>
-          {creation ? 'Création…' : 'Créer un quiz de démonstration'}
-        </Bouton>
-        <BoutonDeconnexion />
-      </div>
     </main>
   )
+}
+
+type Tri = 'recent' | 'titre'
+
+/** Minuscules et sans accents, pour que « reunion » trouve « Réunion ». */
+function normaliser(texte: string): string {
+  return texte
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase('fr-BE')
+    .trim()
 }
 
 function LigneListeQuiz({
@@ -319,42 +392,69 @@ function LigneListeQuiz({
     setConfirmer(false)
   }
 
+  const [panneau, setPanneau] = useState(false)
+  const [details, setDetails] = useState(false)
+  const date = dateCourte(quiz.modifie_le)
+
   return (
-    <Carte className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-2xl">{quiz.titre}</h2>
-        <p className="text-base">
-          {quiz.nb_questions} question{quiz.nb_questions > 1 ? 's' : ''}
-          {quiz.code && (
-            <>
-              {' · '}Code <span data-testid="code-liste" className="font-bold tracking-widest">{quiz.code}</span>
-            </>
-          )}
-          {quiz.charte_nom && <> · Charte {quiz.charte_nom}</>}
-        </p>
-        {quiz.description && <p className="mt-1 text-base">{quiz.description}</p>}
+    <li className="flex flex-col gap-3 rounded-carte border border-trait bg-blanc px-5 py-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1 basis-60">
+          <h2 className="truncate font-titre text-xl font-extrabold" title={quiz.titre}>
+            {quiz.titre}
+          </h2>
+          <p className="text-sm text-gris">
+            {quiz.nb_questions} question{quiz.nb_questions > 1 ? 's' : ''}
+            {quiz.code && (
+              <>
+                {' · '}Code <span data-testid="code-liste" className="font-bold tracking-widest text-vertFonce">{quiz.code}</span>
+              </>
+            )}
+            {quiz.mode_competition && <> · Compétition</>}
+            {quiz.charte_nom && <> · Charte {quiz.charte_nom}</>}
+            {date && <> · Modifié le {date}</>}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Bouton
+            type="button"
+            className="!w-auto min-h-[44px] px-5 !text-base"
+            aria-expanded={panneau}
+            onClick={() => setPanneau((p) => !p)}
+            disabled={occupe}
+          >
+            Lancer
+          </Bouton>
+          <Bouton
+            type="button"
+            variante="secondaire"
+            className="!w-auto min-h-[44px] px-5 !text-base"
+            onClick={() => navigate(`/formateur/quiz/${quiz.id}`)}
+            disabled={occupe}
+          >
+            Modifier
+          </Bouton>
+          <MenuActions
+            libelleBouton={`Autres actions pour « ${quiz.titre} »`}
+            disabled={occupe}
+            actions={[
+              ...(quiz.description ? [{ libelle: details ? 'Masquer la description' : 'Voir la description', onChoisir: () => setDetails((d) => !d) }] : []),
+              { libelle: 'Dupliquer', onChoisir: () => void dupliquer() },
+              { libelle: 'Supprimer', onChoisir: () => setConfirmer(true) },
+            ]}
+          />
+        </div>
       </div>
+      {details && quiz.description && <p className="text-base text-gris">{quiz.description}</p>}
 
-      <PanneauLancement quizId={quiz.id} />
+      {panneau && (
+        <div className="rounded-champ border border-trait bg-fond p-4">
+          <PanneauLancement quizId={quiz.id} libelle="Lancer maintenant" />
+        </div>
+      )}
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Bouton type="button" variante="secondaire" onClick={() => navigate(`/formateur/quiz/${quiz.id}`)} disabled={occupe}>
-          Modifier
-        </Bouton>
-        <Bouton type="button" variante="secondaire" onClick={dupliquer} disabled={occupe}>
-          Dupliquer
-        </Bouton>
-        <button
-          type="button"
-          onClick={() => setConfirmer(true)}
-          disabled={occupe}
-          className="min-h-[56px] px-4 text-base font-semibold text-vertFonce underline disabled:opacity-60 sm:ml-auto"
-        >
-          Supprimer
-        </button>
-      </div>
       {confirmer && (
-        <div className="flex flex-col gap-3 rounded-champ border-2 border-vert p-4">
+        <div className="flex flex-col gap-3 rounded-champ border border-trait bg-fond p-4">
           <p className="text-lg font-semibold">
             Supprimer « {quiz.titre} » et ses questions ? Cette action est définitive.
           </p>
@@ -362,12 +462,19 @@ function LigneListeQuiz({
             <Bouton type="button" onClick={supprimer} disabled={occupe}>
               Oui, supprimer
             </Bouton>
-            <Bouton type="button" variante="secondaire" onClick={() => setConfirmer(false)} disabled={occupe}>
+            <Bouton type="button" variante="secondaire" onClick={() => setConfirmer(false)} disabled={occupe} autoFocus>
               Non, garder
             </Bouton>
           </div>
         </div>
       )}
-    </Carte>
+    </li>
   )
+}
+
+function dateCourte(iso: string | null): string | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }

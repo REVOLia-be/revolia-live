@@ -522,10 +522,10 @@ export function chartePourAffichage(c: CharteAdmin): ChartesSession {
 
 export const ADRESSE_REVOLIA = 'tu' as const
 export const COULEURS_REVOLIA: CouleursCharte = {
-  principale: '#00824d',
-  foncee: '#004d3d',
-  accent: '#80bf9e',
-  fond: '#030159',
+  principale: '#5b3fd1',
+  foncee: '#111114',
+  accent: '#c8b6ff',
+  fond: '#111114',
 }
 
 // --- Habillage d'une session : charte + logo de l'organisateur (cache léger, partagé par les écrans participant et présentateur) ----------
