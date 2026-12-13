@@ -29,6 +29,7 @@ export default {
         reussite: 'var(--couleur-reussite)',
         surReussite: 'var(--couleur-sur-reussite)',
         selectionDoux: 'var(--couleur-selection-doux)',
+        contourChoix: 'var(--couleur-contour-choix)',
         surVert: 'var(--couleur-sur-vert)',
         survol: 'var(--couleur-vert-survol)',
         discret: 'var(--couleur-discret)',
@@ -64,6 +65,7 @@ export default {
         pPiste: 'var(--projete-piste)',
         pVoile: 'var(--projete-voile)',
         pVoileTrait: 'var(--projete-voile-trait)',
+        pBonne: 'var(--projete-bonne)',
       },
       fontFamily: {
         titre: 'var(--police-titre)',

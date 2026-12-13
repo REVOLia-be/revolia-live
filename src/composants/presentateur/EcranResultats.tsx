@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Photo from '../Photo'
+import Mascotte from '../Mascotte'
 import { Ampoule, Coche } from '../Pictos'
 import { Etincelle } from './elementsCelebration'
 import ZonesEcran from './ZonesEcran'
@@ -30,14 +31,19 @@ function BandeauCelebration({ texte, anime }: { texte: string; anime: boolean })
 }
 
 function BlocPourquoiProjete({ texte, dessous }: { texte: string; dessous: boolean }) {
+  // Carte à part du tableau des votes : fond de carte, contour de la marque. Mascotte en clin d'œil (REVOLia seulement :
+  // le composant ne rend rien sous une charte partenaire).
   return (
-    <section className={`flex shrink-0 flex-col rounded-carte border-2 border-pBordCarte bg-pCarte p-[1.2vw] text-pSurCarte ${dessous ? 'w-full' : 'w-[42%] self-start'}`}>
-      <h2 className="mb-[0.8vh] flex shrink-0 items-center gap-[0.8vw] text-[0.8em] leading-tight text-pSurCarte">
-        <span className="flex h-[1.3em] w-[1.3em] shrink-0 items-center justify-center rounded-pilule bg-pPastille text-pSurPastille">
-          <Ampoule taille={28} className="h-[70%] w-[70%]" />
-        </span>
-        Pourquoi ?
-      </h2>
+    <section className={`entree-douce mb-[4px] flex shrink-0 flex-col rounded-carte border-2 border-pMarque bg-pCarte p-[1.4vw] text-pSurCarte ${dessous ? 'w-full' : 'w-[40%] self-center'}`}>
+      <div className="mb-[0.8vh] flex shrink-0 items-center justify-between gap-[1vw]">
+        <h2 className="flex items-center gap-[0.8vw] text-[0.8em] leading-tight text-pSurCarte">
+          <span className="flex h-[1.3em] w-[1.3em] shrink-0 items-center justify-center rounded-pilule bg-pPastille text-pSurPastille">
+            <Ampoule taille={28} className="h-[70%] w-[70%]" />
+          </span>
+          Pourquoi ?
+        </h2>
+        {!dessous && <Mascotte etat="clin-oeil" taille="2.6em" className="-my-[0.4em] shrink-0" />}
+      </div>
       <p data-texte-principal className="text-[0.62em] leading-snug [overflow-wrap:anywhere]">{texte}</p>
     </section>
   )
@@ -110,6 +116,18 @@ export default function EcranResultats({ etat }: Props) {
                   ) : (
                     <h1 className="sr-only">Question {question.ordre} sur {etat.nb_questions}</h1>
                   )}
+                  {/* Résumé calculé par le produit (aucun chiffre inventé), sous la question qui reste le contexte. */}
+                  {aPropositions(question.type) && resultats && (
+                    <p className="mt-[0.6vh] text-[0.62em] font-semibold text-pAccent">
+                      {total === 0
+                      ? "Personne n'a répondu cette fois."
+                      : sondage
+                        ? `${total} personne${total > 1 ? 's ont' : ' a'} répondu${question.type === 'sondage_multiple' ? ' (plusieurs choix possibles)' : ''}`
+                        : multiple
+                        ? `${nbExacts} personne${nbExacts > 1 ? 's' : ''} sur ${total} ${nbExacts > 1 ? 'ont' : 'a'} trouvé toutes les bonnes réponses`
+                        : `${repartition[resultats.bonne_reponse ?? 0] ?? 0} personne${(repartition[resultats.bonne_reponse ?? 0] ?? 0) > 1 ? 's' : ''} sur ${total} ${(repartition[resultats.bonne_reponse ?? 0] ?? 0) > 1 ? 'ont' : 'a'} choisi la bonne réponse`}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -127,7 +145,12 @@ export default function EcranResultats({ etat }: Props) {
                         const part = total > 0 ? (nombre / total) * 100 : 0
                         const bonne = sondage ? false : multiple ? (resultats.bonnes_reponses ?? []).includes(i) : i === resultats.bonne_reponse
                         return (
-                          <li key={i} className={`flex items-center gap-[1.5vw] ${compact ? '' : 'first:mt-auto last:mb-auto'}`}>
+                          <li
+                            key={i}
+                            className={`flex items-center gap-[1.2vw] rounded-carte px-[1.2vw] py-[1vh] ${compact ? '' : 'first:mt-auto last:mb-auto'} ${
+                              bonne ? 'border-[3px] border-pMarque bg-pBonne' : 'border-2 border-pVoileTrait bg-pVoile'
+                            }`}
+                          >
                             <span
                               className={`flex h-[1.4em] w-[1.4em] shrink-0 items-center justify-center rounded-[0.3em] bg-pPastille font-titre !font-extrabold text-pSurPastille ${bonne ? 'halo-bonne-reponse' : ''}`}
                             >
@@ -143,37 +166,32 @@ export default function EcranResultats({ etat }: Props) {
                               />
                             )}
                             <div className="min-w-0 flex-1">
-                              <p className={`flex items-center gap-[0.8vw] text-[0.6em] leading-tight ${bonne ? 'font-bold' : 'font-normal'}`}>
-                                {bonne && <Coche taille={24} className="h-[1em] w-[1em] shrink-0" />}
-                                <span data-texte-principal className="min-w-0 [overflow-wrap:anywhere]">{imagesChoix && !texte.trim() ? `Photo ${lettre(i)}` : texte}</span>
-                                {bonne && (
-                                  <span className="shrink-0 rounded-pilule bg-pPastille px-[0.7em] py-[0.05em] text-[0.7em] font-bold text-pSurPastille">Bonne réponse</span>
-                                )}
+                              {bonne && (
+                                <span className="mb-[0.4vh] inline-flex items-center gap-[0.3em] rounded-pilule bg-pPastille px-[0.6em] py-[0.1em] text-[0.42em] font-bold text-pSurPastille">
+                                  <Coche taille={24} className="h-[1em] w-[1em] shrink-0" />
+                                  Bonne réponse
+                                </span>
+                              )}
+                              <p className={`text-[0.6em] leading-tight ${bonne ? 'font-bold' : 'font-normal'}`}>
+                                <span data-texte-principal className="[overflow-wrap:anywhere]">{imagesChoix && !texte.trim() ? `Photo ${lettre(i)}` : texte}</span>
                               </p>
-                              <div className="mt-[0.4vh] h-[0.45em] overflow-hidden rounded-pilule bg-pPiste">
+                              <div className="mt-[0.6vh] h-[0.4em] overflow-hidden rounded-pilule bg-pPiste">
                                 <div
                                   className={`h-full rounded-pilule transition-[width] duration-1000 ease-out ${bonne ? 'bg-pMarque' : 'bg-pBarre'}`}
                                   style={{ width: affiche ? `${part}%` : '0%' }}
                                 />
                               </div>
                             </div>
-                            <span className={`w-[1.3em] text-right tabular-nums ${bonne ? 'font-bold' : ''}`}>{nombre}</span>
-                            <span className="w-[3.2em] text-[0.55em] font-semibold tabular-nums text-pAccent">{Math.round(part)} %</span>
+                            <p className="flex w-[3.4em] shrink-0 flex-col items-end leading-none tabular-nums">
+                              <span className={bonne ? 'font-bold' : ''}>{nombre}</span>
+                              <span className="mt-[0.15em] text-[0.5em] font-semibold text-pAccent">{Math.round(part)} %</span>
+                            </p>
                           </li>
                         )
                       })}
                     </ul>
                     {explication && <BlocPourquoiProjete texte={explication} dessous={dessous} />}
                   </div>
-                  <p className="shrink-0 text-[0.75em] font-semibold text-pAccent">
-                    {total === 0
-                      ? "Personne n'a répondu cette fois."
-                      : sondage
-                        ? `${total} personne${total > 1 ? 's ont' : ' a'} répondu${question.type === 'sondage_multiple' ? ' (plusieurs choix possibles)' : ''}`
-                        : multiple
-                        ? `${nbExacts} personne${nbExacts > 1 ? 's' : ''} sur ${total} ${nbExacts > 1 ? 'ont' : 'a'} trouvé toutes les bonnes réponses`
-                        : `${repartition[resultats.bonne_reponse ?? 0] ?? 0} personne${(repartition[resultats.bonne_reponse ?? 0] ?? 0) > 1 ? 's' : ''} sur ${total} ${(repartition[resultats.bonne_reponse ?? 0] ?? 0) > 1 ? 'ont' : 'a'} choisi la bonne réponse`}
-                  </p>
                 </>
               ) : resultats ? (
                 <div className={`min-h-0 flex-1 ${rangee}`}>

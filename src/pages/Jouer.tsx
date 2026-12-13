@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import BlocPourquoi from '../composants/BlocPourquoi'
+import BandeauParticipant from '../composants/BandeauParticipant'
 import Bouton from '../composants/Bouton'
+import HorlogeRonde from '../composants/HorlogeRonde'
 import JaugeCollective from '../composants/JaugeCollective'
 import Mascotte from '../composants/Mascotte'
 import { useCharteCourante } from '../composants/HabillageCharte'
@@ -12,7 +14,7 @@ import { appelerRpc } from '../lib/api'
 import { assurerConnexionAnonyme } from '../lib/auth'
 import EcranPasCommence, { estPasEncoreCommence } from '../composants/EcranPasCommence'
 import { codeErreur, estErreurReseau, messageErreur } from '../lib/erreurs'
-import { useSecondesRestantes } from '../lib/horloge'
+import { dureeEffective, useSecondesRestantes } from '../lib/horloge'
 import { lireSalle, oublierSalle } from '../lib/memoire'
 import { usePrechargement } from '../lib/photos'
 import { useTexte } from '../lib/adresse'
@@ -97,7 +99,7 @@ function Partie({ sessionId, code }: { sessionId: string; code: string }) {
   const navigate = useNavigate()
   const t = useTexte()
   const { etat, decalage, erreur, connexionPerdue, recharger } = useEtatSession(sessionId)
-  const enQuestion = etat?.etat === 'question' && etat.a_repondu !== true
+  const enQuestion = etat?.etat === 'question'
   const secondes = useSecondesRestantes(enQuestion ? etat?.question?.fin_reponses_le : undefined, decalage)
   // Les photos de la question sont demandées dès que l'état arrive : elles sont déjà là quand l'écran s'affiche.
   usePrechargement(etat?.question?.image, etat?.question?.images_choix)
@@ -117,35 +119,58 @@ function Partie({ sessionId, code }: { sessionId: string; code: string }) {
     return <EcranAtelierParticipant key={etat.question!.id} etat={etat} recharger={recharger} connexionPerdue={connexionPerdue} />
   }
 
-  // Bandeau fixe : progression « Question N / total », chronomètre et jauge de la salle (toujours visibles).
+  const messageConnexion = connexionPerdue && (
+    <p role="status" className="mt-2 flex items-start gap-3 rounded-champ border-2 border-vertFonce bg-fond px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">
+      <Ampoule taille={24} />
+      {t(
+        'Connexion perdue. Attends quelques secondes avant de répondre : on réessaie tout seul.',
+        'Connexion perdue. Attendez quelques secondes avant de répondre : on réessaie tout seul.',
+      )}
+    </p>
+  )
+
+  // Salle d'attente : en-tête d'accueil (nom du quiz), sans jauge ni progression (rien n'a encore commencé).
+  if (etat.etat === 'attente') {
+    return (
+      <MiseEnPageParticipant
+        centre={false}
+        bandeau={<BandeauParticipant surtitre={`Code ${etat.code}`} titre={etat.titre?.trim() || 'Le quiz'} />}
+      >
+        {messageConnexion}
+        <Ecran etat={etat} decalage={decalage} recharger={recharger} connexionPerdue={connexionPerdue} />
+      </MiseEnPageParticipant>
+    )
+  }
+
+  // Bandeau fixe : progression « Question N / total » à gauche, horloge ronde à droite, jauge de la salle dessous.
   const enBilan = etat.etat === 'bilan' || etat.etat === 'terminee'
   const numero = enBilan ? etat.nb_questions : etat.question?.ordre
+  const horloge =
+    enQuestion && etat.question ? (
+      <HorlogeRonde key={etat.question.id} secondes={secondes} duree={dureeEffective(etat.question)} taille="60px" />
+    ) : null
   const haut = estAtelier ? undefined : (
     <>
       {numero !== undefined && etat.nb_questions > 0 && (
-        <div className="mb-3">
-          <div className="flex items-center justify-between gap-3">
+        <div className="mb-3 flex items-center gap-4">
+          <div className="min-w-0 flex-1">
             <span className="surtitre text-vert">
               Question {numero} <span className="text-discret">sur {etat.nb_questions}</span>
             </span>
-            {enQuestion && secondes !== null && secondes > 0 && (
-              <span role="timer" aria-label="Secondes restantes" className="min-w-[3.5ch] shrink-0 rounded-pilule bg-vertFonce px-3 py-0.5 text-center font-titre text-lg !font-extrabold tabular-nums text-blanc">
-                {secondes}
-              </span>
-            )}
+            <div
+              role="progressbar"
+              aria-label={`Question ${numero} sur ${etat.nb_questions}`}
+              aria-valuemin={1}
+              aria-valuemax={etat.nb_questions}
+              aria-valuenow={numero}
+              className="mt-2.5 flex gap-1"
+            >
+              {Array.from({ length: etat.nb_questions }, (_, i) => (
+                <i key={i} className={`h-1.5 flex-1 rounded-pilule ${i < numero ? 'bg-vert' : 'bg-trait'}`} />
+              ))}
+            </div>
           </div>
-          <div
-            role="progressbar"
-            aria-label={`Question ${numero} sur ${etat.nb_questions}`}
-            aria-valuemin={1}
-            aria-valuemax={etat.nb_questions}
-            aria-valuenow={numero}
-            className="mt-2.5 flex gap-1"
-          >
-            {Array.from({ length: etat.nb_questions }, (_, i) => (
-              <i key={i} className={`h-1.5 flex-1 rounded-pilule ${i < numero ? 'bg-vert' : 'bg-trait'}`} />
-            ))}
-          </div>
+          {horloge}
         </div>
       )}
       <div className="flex items-center gap-3">
@@ -153,26 +178,14 @@ function Partie({ sessionId, code }: { sessionId: string; code: string }) {
         <div className="flex-1">
           <JaugeCollective jauge={etat.jauge} variante="fine" />
         </div>
-        {numero === undefined && enQuestion && secondes !== null && secondes > 0 && (
-          <span role="timer" aria-label="Secondes restantes" className="min-w-[3.5ch] shrink-0 rounded-pilule bg-vertFonce px-3 py-0.5 text-center font-titre text-xl !font-extrabold tabular-nums text-blanc">
-            {secondes}
-          </span>
-        )}
+        {numero === undefined && horloge}
       </div>
-      {connexionPerdue && (
-        <p role="status" className="mt-2 flex items-start gap-3 rounded-champ border-2 border-vertFonce bg-fond px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">
-          <Ampoule taille={24} />
-          {t(
-            'Connexion perdue. Attends quelques secondes avant de répondre : on réessaie tout seul.',
-            'Connexion perdue. Attendez quelques secondes avant de répondre : on réessaie tout seul.',
-          )}
-        </p>
-      )}
+      {messageConnexion}
     </>
   )
 
   return (
-    <MiseEnPageParticipant haut={haut}>
+    <MiseEnPageParticipant haut={haut} centre={etat.etat !== 'question'}>
       <Ecran etat={etat} decalage={decalage} recharger={recharger} connexionPerdue={connexionPerdue} />
     </MiseEnPageParticipant>
   )
@@ -195,18 +208,15 @@ function Ecran({
   if (etat.etat === 'attente') {
     return (
       <>
-        <Mascotte etat="bienvenue" taille={168} anime />
-        <div className="flex flex-col gap-2">
-          <p className="surtitre text-vert">Salle d'attente</p>
-          <h1 className="text-[32px] leading-tight [overflow-wrap:anywhere]">
-            {t('Tu es', 'Vous êtes')} dans la salle, {pseudo.replace(/-/g, '\u2011')} !
-          </h1>
-        </div>
-        <p className="text-lg">
-          {t(
-            "Le formateur lance la première question depuis l'écran de la salle. Garde cette page ouverte.",
-            "Le formateur lance la première question depuis l'écran de la salle. Gardez cette page ouverte.",
-          )}
+        <Mascotte etat="bienvenue" taille={150} anime className="self-center" />
+        <h2 className="text-[34px] leading-[1.05] [overflow-wrap:anywhere]">
+          {t('Tu es dans la salle', 'Vous êtes dans la salle')}, {pseudo.replace(/-/g, '\u2011')}.
+        </h2>
+        <p role="status" className="self-start rounded-pilule border-2 border-vert px-4 py-1.5 font-titre text-lg !font-extrabold text-vert">
+          En attente du formateur
+        </p>
+        <p className="text-lg text-discret">
+          {t('Garde cette page ouverte. La question arrive ici.', 'Gardez cette page ouverte. La question arrive ici.')}
         </p>
       </>
     )
@@ -267,6 +277,8 @@ function EcranQuestion({
   const [envoyee, setEnvoyee] = useState(false)
   const [rappel, setRappel] = useState<string | null>(null) // « Tu as répondu : … »
   const [envoi, setEnvoi] = useState(false)
+  // Proposition touchée (QCM simple, sondage) : mise en avant pendant l'envoi. Couleur d'action, jamais la couleur « réussite ».
+  const [choisi, setChoisi] = useState<number | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const blocErreur = useRef<HTMLParagraphElement>(null)
   // Pas de réseau : les boutons sont grisés (la réponse ne partirait pas).
@@ -343,13 +355,13 @@ function EcranQuestion({
       <>
         <Mascotte etat="attente" taille={140} anime />
         <h1 className="flex items-center gap-3 text-3xl">
-          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-pilule bg-vertFonce text-blanc">
+          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-pilule bg-vert text-surVert">
             <Coche taille={26} trace />
           </span>
           Réponse envoyée
         </h1>
         {rappel && (
-          <p className="rounded-champ bg-fond px-4 py-3 text-lg font-semibold [overflow-wrap:anywhere]">
+          <p className="rounded-champ border-2 border-vert bg-selectionDoux px-4 py-3 text-lg font-semibold [overflow-wrap:anywhere]">
             <span className="block text-sm font-semibold text-discret">{t('Tu as répondu', 'Vous avez répondu')}</span>
             {rappel}
           </p>
@@ -382,7 +394,7 @@ function EcranQuestion({
     <>
       {question.image && <PhotoQuestion chemin={question.image} />}
       {question.enonce.trim() ? (
-        <h1 className="entree-douce text-[26px] leading-tight [overflow-wrap:anywhere]">{question.enonce}</h1>
+        <h1 className={`entree-douce leading-tight [overflow-wrap:anywhere] ${tailleEnonce(question.enonce)}`}>{question.enonce}</h1>
       ) : (
         <h1 className="sr-only">Question {question.ordre}</h1>
       )}
@@ -397,20 +409,36 @@ function EcranQuestion({
       {(question.type === 'qcm' || question.type === 'sondage') && !question.images_choix && (
         <div className="flex flex-col gap-3">
           <p className="text-sm font-semibold text-discret">{t('Touche une réponse : elle part tout de suite.', 'Touchez une réponse : elle part tout de suite.')}</p>
-          {(question.choix ?? []).map((texte, i) => (
-            <button
-              key={i}
-              type="button"
-              disabled={bloque}
-              onClick={() => repondre(i)}
-              className="flex min-h-[64px] w-full items-center gap-4 rounded-champ border-2 border-trait bg-blanc px-4 py-3 text-left text-lg font-semibold text-vertFonce transition-colors hover:border-vert active:border-vert active:bg-selectionDoux disabled:opacity-50"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-vertFonce font-titre text-lg !font-extrabold text-blanc">
-                {lettre(i)}
-              </span>
-              <span className="min-w-0 [overflow-wrap:anywhere]">{texte}</span>
-            </button>
-          ))}
+          {(question.choix ?? []).map((texte, i) => {
+            const enCours = choisi === i && envoi
+            return (
+              <button
+                key={i}
+                type="button"
+                disabled={bloque}
+                aria-busy={enCours || undefined}
+                onClick={async () => {
+                  setChoisi(i)
+                  if (!(await repondre(i))) setChoisi(null)
+                }}
+                className={`flex min-h-[64px] w-full items-center gap-4 rounded-champ border-2 px-4 py-3 text-left text-lg font-semibold text-vertFonce transition-colors ${
+                  enCours
+                    ? 'border-vert bg-selectionDoux'
+                    : 'border-contourChoix bg-blanc hover:border-vert active:border-vert active:bg-selectionDoux disabled:opacity-50'
+                }`}
+              >
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] font-titre text-lg !font-extrabold ${
+                    enCours ? 'bg-vert text-surVert' : 'bg-selectionDoux text-vertFonce'
+                  }`}
+                >
+                  {lettre(i)}
+                </span>
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{texte}</span>
+                {enCours && <span className="shrink-0 text-sm font-bold">Envoi…</span>}
+              </button>
+            )
+          })}
         </div>
       )}
       {(question.type === 'qcm_multiple' || question.type === 'sondage_multiple') && (
@@ -425,7 +453,7 @@ function EcranQuestion({
                 type="button"
                 disabled={bloque}
                 onClick={() => repondre(n)}
-                className="flex min-h-[72px] items-center justify-center rounded-champ border-2 border-trait bg-blanc font-titre text-3xl !font-extrabold text-vertFonce transition-colors hover:border-vert active:border-vert active:bg-selectionDoux disabled:opacity-50"
+                className="flex min-h-[72px] items-center justify-center rounded-champ border-2 border-contourChoix bg-blanc font-titre text-3xl !font-extrabold text-vertFonce transition-colors hover:border-vert active:border-vert active:bg-selectionDoux disabled:opacity-50"
               >
                 {n}
               </button>
@@ -452,6 +480,15 @@ function EcranQuestion({
       )}
     </>
   )
+}
+
+// Taille de la question sur le téléphone : grande pour une question courte, plus sobre pour une longue
+// (jamais sous 22 px ; on laisse la page défiler plutôt que de rendre le texte illisible).
+function tailleEnonce(texte: string): string {
+  const n = texte.trim().length
+  if (n <= 70) return 'text-[30px]'
+  if (n <= 130) return 'text-[26px]'
+  return 'text-[22px] leading-snug'
 }
 
 // Rappel lisible de ce que la personne a envoyé.
@@ -650,7 +687,7 @@ function ChoixMultiples({
               disabled={bloque || envoye}
               onClick={() => basculer(i)}
               className={`flex min-h-[64px] w-full items-center gap-4 rounded-champ border-2 px-4 py-3 text-left text-lg font-semibold text-vertFonce transition-colors disabled:opacity-50 ${
-                coche ? 'border-vert bg-selectionDoux' : 'border-trait bg-blanc hover:border-vert'
+                coche ? 'border-vert bg-selectionDoux' : 'border-contourChoix bg-blanc hover:border-vert'
               }`}
             >
               <span

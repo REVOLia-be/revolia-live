@@ -3,6 +3,8 @@ import ZonesEcran from './ZonesEcran'
 import ContenuAjuste from './ContenuAjuste'
 import { aPropositions, estSondage, lettre, type EtatSession } from '../../lib/session'
 import { useTexte } from '../../lib/adresse'
+import { dureeEffective } from '../../lib/horloge'
+import HorlogeRonde from '../HorlogeRonde'
 
 interface Props {
   etat: EtatSession
@@ -67,7 +69,7 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null }: 
             qcm && !imagesChoix ? (
               <ul className={`grid shrink-0 gap-[1.5vh] ${deuxColonnes && !image ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {(question.choix ?? []).map((texte, i) => (
-                  <li key={i} className="entree-douce flex items-center gap-[1.5vw] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[1.5vw] py-[1.5vh]" style={{ animationDelay: `${i * 60}ms` }}>
+                  <li key={i} className="entree-douce flex items-center gap-[1.4vw] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[1.4vw] py-[1.6vh]" style={{ animationDelay: `${i * 60}ms` }}>
                     <span className="flex h-[1.6em] w-[1.6em] shrink-0 items-center justify-center rounded-[0.35em] bg-pPastille font-titre !font-extrabold text-pSurPastille">
                       {lettre(i)}
                     </span>
@@ -78,7 +80,7 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null }: 
             ) : null
           return (
             <>
-          <div className="flex shrink-0 items-start justify-between gap-[3vw]">
+          <div className="flex shrink-0 items-center justify-between gap-[3vw]">
             <div className="min-w-0">
               <p className="mb-[0.6vh] font-titre [font-size:max(0.45em,14px)] !font-extrabold uppercase tracking-[0.08em] text-pAccent">
                 Question {question.ordre} sur {etat.nb_questions}
@@ -106,13 +108,8 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null }: 
                   : t('Réponds sur ton téléphone', 'Répondez sur votre téléphone')}
               </p>
             </div>
-            <p
-              role="timer"
-              aria-label="Secondes restantes"
-              className="min-w-[2em] shrink-0 text-right font-titre text-[2.6em] [font-weight:var(--graisse-titre)] leading-none tabular-nums text-pAccent"
-            >
-              {secondes ?? ''}
-            </p>
+            {/* Horloge ronde dans une zone stable de l'en-tête (même temps que la régie et les téléphones). */}
+            <HorlogeRonde key={question.id} secondes={secondes} duree={dureeEffective(question)} taille="min(16vh, 10vw)" />
           </div>
 
           {image || imagesChoix ? (
@@ -125,23 +122,34 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null }: 
             listeTexte
           )}
 
-          <p className="shrink-0 pb-[0.6vh] text-[0.8em] font-semibold">
-            {multiples ? (
-              <>
-                {question.nb_reponses} personne{question.nb_reponses > 1 ? 's ont' : ' a'} répondu
-                {totalReponses !== null && (
-                  <>
-                    {' · '}
-                    {totalReponses} réponse{totalReponses > 1 ? 's' : ''}
-                  </>
-                )}
-              </>
-            ) : (
-              <>
-                {question.nb_reponses} / {etat.nb_participants} réponses
-              </>
+          <div className="flex shrink-0 items-center gap-[2vw] pb-[0.6vh]">
+            <p className="shrink-0 text-[0.7em] font-semibold tabular-nums">
+              {multiples ? (
+                <>
+                  {question.nb_reponses} personne{question.nb_reponses > 1 ? 's ont' : ' a'} répondu
+                  {totalReponses !== null && (
+                    <>
+                      {' · '}
+                      {totalReponses} réponse{totalReponses > 1 ? 's' : ''}
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  {question.nb_reponses} / {etat.nb_participants} réponses
+                </>
+              )}
+            </p>
+            {/* Barre de participation : seulement avec un nombre de participants connu (jamais un chiffre inventé). */}
+            {!multiples && etat.nb_participants > 0 && (
+              <div aria-hidden="true" className="h-[1.2vh] min-w-0 flex-1 overflow-hidden rounded-pilule bg-pPiste">
+                <div
+                  className="h-full rounded-pilule bg-pJauge transition-[width] duration-500 ease-out"
+                  style={{ width: `${Math.min(100, (question.nb_reponses / etat.nb_participants) * 100)}%` }}
+                />
+              </div>
             )}
-          </p>
+          </div>
             </>
           )
         }}
