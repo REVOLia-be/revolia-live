@@ -175,7 +175,7 @@ function MurDeCartes({ resultats, dense }: Pick<Props, 'resultats' | 'dense'>) {
               key={r.id}
               hidden={i < debut || i >= fin}
               className={`animation-apparition flex flex-col justify-center gap-[0.8vh] rounded-carte border-2 p-[0.9vw] [&[hidden]]:hidden ${
-                r.coup_de_coeur ? 'border-pAccent bg-pCarte text-pSurCarte' : 'border-pTrait'
+                r.coup_de_coeur ? 'border-pAccent bg-pCarte text-pSurCarte' : 'border-pVoileTrait bg-pVoile'
               }`}
             >
               <p data-texte-principal className="[overflow-wrap:anywhere]">{r.texte}</p>
@@ -195,7 +195,8 @@ function MurDeCartes({ resultats, dense }: Pick<Props, 'resultats' | 'dense'>) {
   )
 }
 
-// 5 barres verticales animées + moyenne en grand.
+// 5 barres verticales animées (effectif + part de la salle) + moyenne calculée par le serveur.
+// Même couleur pour tous les niveaux : un avis élevé n'est pas une « bonne réponse ».
 function BarresEchelle({ question, resultats }: Pick<Props, 'question' | 'resultats'>) {
   const [affiche, setAffiche] = useState(false)
   useEffect(() => {
@@ -205,6 +206,8 @@ function BarresEchelle({ question, resultats }: Pick<Props, 'question' | 'result
 
   const repartition = resultats.repartition ?? [0, 0, 0, 0, 0]
   const maximum = Math.max(1, ...repartition)
+  const total = repartition.reduce((a, b) => a + b, 0)
+  if (total === 0) return <p className="text-center text-pAccent">Personne n'a répondu cette fois.</p>
 
   return (
     <div className="flex items-end justify-center gap-[5vw]">
@@ -212,7 +215,10 @@ function BarresEchelle({ question, resultats }: Pick<Props, 'question' | 'result
         <div className="flex h-[6em] items-end gap-[1.5vw]">
           {repartition.map((nombre, i) => (
             <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-[0.5vh]">
-              <span className="tabular-nums text-[0.8em] font-semibold">{nombre}</span>
+              <span className="flex flex-col items-center leading-none tabular-nums">
+                <span className="text-[0.8em] font-semibold">{nombre}</span>
+                <span className="mt-[0.2em] text-[0.5em] font-semibold text-pAccent">{Math.round((nombre / total) * 100)} %</span>
+              </span>
               <div
                 className="w-full rounded-t-carte bg-pBarre transition-[height] duration-1000 ease-out"
                 style={{ height: affiche ? `${(nombre / maximum) * 85}%` : '0%', minHeight: nombre > 0 ? '0.5vh' : 0 }}
