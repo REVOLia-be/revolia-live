@@ -175,7 +175,7 @@ export default function ChoixOrganisateur({
           </>
         )}
         <p id="aide-organisateur" className="text-[15px] leading-snug">
-          <b>Le logo est figé au lancement de la session.</b> « Retirer » vide seulement les champs de ce quiz (le fichier reste en stockage). Retirer le logo pour fond clair retire aussi la version pour fond foncé. Formats acceptés : SVG ou PNG, 2 Mo au maximum.
+          SVG ou PNG, 2 Mo au maximum. « Retirer » enlève le logo de ce quiz (et sa version pour fond foncé). Une session déjà lancée garde son logo.
         </p>
       </fieldset>
     </Carte>

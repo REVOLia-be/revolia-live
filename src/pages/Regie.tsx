@@ -637,7 +637,7 @@ function Temps({ etat, secondes }: { etat: EtatSession; secondes: number | null 
       <HorlogeRonde key={q.id} secondes={secondes} duree={dureeEffective(q)} taille="76px" />
       <p className="text-right text-lg">
         <strong>{q.nb_reponses}</strong> / {etat.nb_participants} ont répondu
-        {multiples && q.nb_reponses_total !== undefined && <span className="block text-base">{q.nb_reponses_total} réponses en tout</span>}
+        {multiples && q.nb_reponses_total !== undefined && <span className="block text-base">{q.nb_reponses_total} réponse{q.nb_reponses_total > 1 ? 's' : ''} en tout</span>}
       </p>
     </div>
   )

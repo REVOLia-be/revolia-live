@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import EspaceFormateur from '../composants/EspaceFormateur'
+import { MenuActions } from '../composants/MenuActions'
 import ApercuQuestion from '../composants/edition/ApercuQuestion'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import EditeurQuestion from '../composants/edition/EditeurQuestion'
@@ -117,6 +118,8 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   const modeDefaut = useModeProjection(false)
   const [modeApercu, setModeApercu] = useState<ModeProjection | null>(null) // null = celui de cet ordinateur
   const [lancementOuvert, setLancementOuvert] = useState(false)
+  const panneauLancement = useRef<HTMLDivElement>(null)
+  const lancementDepuisMenu = useRef(false) // pour rendre le focus au bon bouton à la fermeture
   const modifieLeCharge = useRef<string | null>(null) // date de modification lue à l'ouverture (contrôle avant d'enregistrer)
   const [conflit, setConflit] = useState(false)
   const [envoisPhotos, setEnvoisPhotos] = useState(0) // photos en cours d'envoi : on n'enregistre pas avant la fin
@@ -215,6 +218,14 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
     return () => window.removeEventListener('beforeunload', garde)
   }, [modifie])
 
+  // Fenêtre de lancement ouverte : on l'amène à l'écran (en haut du contenu, sous l'en-tête).
+  useEffect(() => {
+    if (!lancementOuvert) return
+    const p = panneauLancement.current
+    p?.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    if (lancementDepuisMenu.current) p?.focus({ preventScroll: true })
+  }, [lancementOuvert])
+
   // Code refusé par le serveur (déjà pris) : on montre l'onglet où il se corrige.
   useEffect(() => {
     if (erreurCode) setOnglet('acces')
@@ -294,6 +305,17 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
     changer({ questions: [...courant.questions, nouvelle] })
     setSelection(nouvelle.id)
     setVueMobile('question')
+  }
+  function ouvrirLancement(depuisMenu: boolean) {
+    lancementDepuisMenu.current = depuisMenu
+    setLancementOuvert(true)
+  }
+  function fermerLancement() {
+    setLancementOuvert(false)
+    const cible = lancementDepuisMenu.current
+      ? document.querySelector<HTMLButtonElement>('button[aria-label="Actions du quiz"]')
+      : document.getElementById('bouton-lancer')
+    window.setTimeout(() => cible?.focus(), 0)
   }
   function choisir(id: string) {
     setSelection(id)
@@ -533,26 +555,40 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   return (
     <EspaceFormateur rubrique={auteur ? 'admin' : 'quiz'} estAdmin={estAdmin} avantNavigation={retour} pleineLargeur>
       {/* En-tête : fixe sur ordinateur (Enregistrer toujours à portée). Sur téléphone, Enregistrer est dans la barre du bas. */}
-      <header className="border-b border-trait bg-blanc px-4 pb-0 pt-4 sm:px-8 lg:sticky lg:top-0 lg:z-20">
-        <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2 text-sm text-gris">
-          <Link to={auteur ? '/admin' : '/formateur'} onClick={retour} className="inline-flex min-h-[32px] shrink-0 items-center whitespace-nowrap font-semibold underline-offset-4 hover:text-vertFonce hover:underline">
-            {auteur ? '← Administration' : '← Mes quiz'}
-          </Link>
-          <span aria-hidden>/</span>
-          <span className="min-w-0 truncate" aria-current="page">
-            {titreAffiche}
-          </span>
-        </nav>
-        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 lg:flex-nowrap">
-          <h1 className="min-w-0 flex-1 basis-full break-words text-2xl sm:basis-auto sm:text-3xl">{titreAffiche}</h1>
+      <header className="border-b border-trait bg-blanc px-4 pb-0 pt-2 sm:px-8 sm:pt-4 lg:sticky lg:top-0 lg:z-20">
+        <div className="flex items-center justify-between gap-3">
+          <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2 text-sm text-gris">
+            <Link to={auteur ? '/admin' : '/formateur'} onClick={retour} className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap font-semibold underline-offset-4 hover:text-vertFonce hover:underline sm:min-h-[32px]">
+              {auteur ? '← Administration' : '← Mes quiz'}
+            </Link>
+            {/* Téléphone : le titre complet est juste en dessous, inutile de le répéter tronqué. */}
+            <span aria-hidden className="hidden sm:inline">
+              /
+            </span>
+            <span className="hidden min-w-0 truncate sm:inline" aria-current="page">
+              {titreAffiche}
+            </span>
+          </nav>
+          {/* Téléphone : « Lancer » passe dans ce menu pour laisser la place à la question. Ouvrir le menu ne lance rien. */}
+          <MenuActions
+            className="sm:hidden"
+            libelleBouton="Actions du quiz"
+            texte="Actions"
+            disabled={false}
+            actions={[{ libelle: auteur ? 'Dupliquer pour animer…' : 'Lancer le quiz…', onChoisir: () => ouvrirLancement(true) }]}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:mt-1 lg:flex-nowrap">
+          <h1 className="min-w-0 flex-1 basis-full break-words text-xl leading-tight sm:basis-auto sm:text-3xl">{titreAffiche}</h1>
           <div className="hidden shrink-0 lg:block">{statut}</div>
           <Bouton
+            id="bouton-lancer"
             type="button"
             variante="secondaire"
-            className="!w-auto min-h-[48px] px-5 !text-base"
+            className="hidden !w-auto min-h-[48px] px-5 !text-base sm:inline-block"
             aria-expanded={lancementOuvert}
             aria-controls="panneau-lancement"
-            onClick={() => setLancementOuvert((o) => !o)}
+            onClick={() => (lancementOuvert ? fermerLancement() : ouvrirLancement(false))}
           >
             {auteur ? 'Dupliquer pour animer' : 'Lancer'}
           </Bouton>
@@ -563,7 +599,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
         <div
           role="tablist"
           aria-label="Parties du quiz"
-          className="mt-3 flex gap-1 overflow-x-auto"
+          className="mt-1 flex gap-1 overflow-x-auto sm:mt-3"
           onKeyDown={(e) => {
             const i = ONGLETS.findIndex((o) => o.cle === onglet)
             const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
@@ -584,23 +620,27 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
               aria-controls={`panneau-${o.cle}`}
               tabIndex={onglet === o.cle ? 0 : -1}
               onClick={() => setOnglet(o.cle)}
-              className={`-mb-px flex min-h-[48px] items-center gap-2 border-b-[3px] px-4 font-titre text-lg font-extrabold transition-colors ${
+              className={`-mb-px flex min-h-[48px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-b-[3px] px-1 font-titre text-base font-extrabold transition-colors sm:flex-none sm:gap-2 sm:px-4 sm:text-lg ${
                 onglet === o.cle ? 'border-vert text-vertFonce' : 'border-transparent text-gris hover:text-vertFonce'
               }`}
             >
               {o.libelle}
-              {o.cle === 'questions' && <span className="text-base font-semibold text-gris">{nb}</span>}
+              {o.cle === 'questions' && <span className="text-sm font-semibold text-gris sm:text-base">{nb}</span>}
               {ongletsAvecErreurs.includes(o.cle) && (
-                <span className="rounded-pilule bg-selectionDoux px-2 py-0.5 text-xs font-semibold text-vertFonce">à corriger</span>
+                <>
+                  {/* Téléphone : un point (le libellé reste lu par les lecteurs d'écran) ; ordinateur : la pastille. */}
+                  <span aria-hidden className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-vert sm:hidden" />
+                  <span className="sr-only rounded-pilule bg-selectionDoux px-2 py-0.5 text-xs font-semibold text-vertFonce sm:not-sr-only">à corriger</span>
+                </>
               )}
             </button>
           ))}
         </div>
       </header>
 
-      <div className="flex flex-col gap-5 px-4 pb-32 pt-5 sm:px-8 lg:pb-10">
+      <div className="flex flex-col gap-3 px-4 pb-32 pt-3 sm:gap-5 sm:px-8 sm:pt-5 lg:pb-10">
         {lancementOuvert && (
-          <div id="panneau-lancement">
+          <div id="panneau-lancement" ref={panneauLancement} tabIndex={-1} className="scroll-mt-20 outline-none lg:scroll-mt-48">
             {auteur ? (
               <Carte className="flex flex-col gap-3">
                 <h2 className="text-2xl">Animer ce quiz</h2>
@@ -621,7 +661,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
               <Carte>
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <h2 className="text-2xl">Lancer ce quiz en direct</h2>
-                  <button type="button" onClick={() => setLancementOuvert(false)} className="min-h-[44px] px-2 text-sm font-semibold text-gris hover:text-vertFonce">
+                  <button type="button" onClick={fermerLancement} className="min-h-[44px] px-2 text-sm font-semibold text-gris hover:text-vertFonce">
                     Fermer
                   </button>
                 </div>
@@ -655,7 +695,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
         )}
 
         {/* Les trois parties restent montées (masquées avec « hidden ») : rien n'est perdu en changeant d'onglet. */}
-        <div id="panneau-questions" role="tabpanel" aria-labelledby="onglet-questions" hidden={onglet !== 'questions'} className={onglet === 'questions' ? 'flex flex-col gap-5' : 'hidden'}>
+        <div id="panneau-questions" role="tabpanel" aria-labelledby="onglet-questions" hidden={onglet !== 'questions'} className={onglet === 'questions' ? 'flex flex-col gap-3 sm:gap-5' : 'hidden'}>
           <Carte className="!py-3">
             <button
               type="button"
@@ -727,7 +767,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
           </div>
 
           <div
-            className={`flex flex-col gap-5 lg:grid lg:items-start lg:gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] ${
+            className={`flex flex-col gap-3 sm:gap-5 lg:grid lg:items-start lg:gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] ${
               apercuOuvert && questionSel ? 'xl:grid-cols-[15rem_minmax(0,1fr)_20rem] 2xl:grid-cols-[17rem_minmax(0,1fr)_24rem]' : 'xl:grid-cols-[15rem_minmax(0,1fr)] 2xl:grid-cols-[17rem_minmax(0,1fr)]'
             }`}
           >

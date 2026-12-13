@@ -19,6 +19,7 @@ import { dureeEffective, useSecondesRestantes } from '../lib/horloge'
 import { lireSalle, oublierSalle } from '../lib/memoire'
 import { usePrechargement } from '../lib/photos'
 import { useTexte } from '../lib/adresse'
+import { supabase } from '../lib/supabase'
 import EncartRapport from '../composants/rapport/EncartRapport'
 import EcranAtelierParticipant from '../composants/atelier/EcranAtelierParticipant'
 import { GrilleChoixPhotos, PhotoQuestion, TuileResultat } from '../composants/PhotosParticipant'
@@ -338,6 +339,31 @@ function EcranQuestion({
 
   const aRepondu = envoyee || etat.a_repondu === true
   const tempsEcoule = secondes === 0
+
+  // Après un rechargement, le serveur dit « déjà répondu » mais le résumé « Tu as répondu… » était perdu :
+  // on relit SA propre réponse (lecture seule, autorisée pour sa ligne uniquement). Rien n'est renvoyé,
+  // et la bonne réponse n'est pas concernée (est_correcte n'est pas lu).
+  const participantId = etat.moi?.participant_id
+  useEffect(() => {
+    if (!etat.a_repondu || rappel !== null || !participantId) return
+    if (!['qcm', 'qcm_multiple', 'sondage', 'sondage_multiple', 'echelle', 'nuage', 'ouverte'].includes(question.type)) return
+    let actif = true
+    void supabase
+      .from('reponses')
+      .select('valeur')
+      .eq('question_id', question.id)
+      .eq('participant_id', participantId)
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        const valeur = data?.valeur as number | number[] | string | null | undefined
+        if (actif && valeur != null) setRappel(libelleReponse(question, valeur))
+      })
+    return () => {
+      actif = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [etat.a_repondu, question.id, participantId, rappel])
 
   async function repondre(valeur: number | number[] | string): Promise<boolean> {
     if (envoi) return false

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import Carte from '../Carte'
+import EnTeteElement from './EnTeteElement'
 import Markdown from '../../lib/markdown'
 import ContenuEtape from '../atelier/ContenuEtape'
 import {
@@ -93,30 +94,17 @@ export default function EditeurAtelier({
 
   return (
     <Carte className="flex flex-col gap-4 border-2 border-vertFonce">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xl">
-          Atelier {numero} <span className="text-base font-normal">· {LIBELLE_ATELIER} · {question.etapes.length} étape{question.etapes.length > 1 ? 's' : ''}</span>
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={BOUTON_FLECHE} onClick={onMonter} disabled={numero === 1} aria-label={`Monter l'atelier ${numero}`} title="Monter">
-            <span aria-hidden>↑</span>
-          </button>
-          <button type="button" className={BOUTON_FLECHE} onClick={onDescendre} disabled={numero === total} aria-label={`Descendre l'atelier ${numero}`} title="Descendre">
-            <span aria-hidden>↓</span>
-          </button>
-          <button type="button" className={PETIT_BOUTON} onClick={onDupliquer}>
-            Dupliquer
-          </button>
-          <button type="button" className={PETIT_BOUTON} onClick={onSupprimer}>
-            Supprimer
-          </button>
-          {onReplier && (
-            <button type="button" className={PETIT_BOUTON} onClick={onReplier} aria-expanded="true">
-              Replier
-            </button>
-          )}
-        </div>
-      </div>
+      <EnTeteElement
+        genre="atelier"
+        numero={numero}
+        total={total}
+        detail={`${LIBELLE_ATELIER} · ${question.etapes.length} étape${question.etapes.length > 1 ? 's' : ''}`}
+        onMonter={onMonter}
+        onDescendre={onDescendre}
+        onDupliquer={onDupliquer}
+        onSupprimer={onSupprimer}
+        onReplier={onReplier}
+      />
 
       <div>
         <label className="mb-1 block text-base font-semibold" htmlFor={`enonce-${question.id}`}>

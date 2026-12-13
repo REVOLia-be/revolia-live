@@ -112,8 +112,8 @@ function Chiffre({ valeur, libelle }: { valeur: string | number; libelle: string
 function SectionChiffres({ bilan }: { bilan: Bilan }) {
   return (
     <div className="grid grid-cols-3 gap-[2vw]">
-      <Chiffre valeur={bilan.nb_participants} libelle="participants" />
-      <Chiffre valeur={bilan.nb_reponses} libelle="réponses" />
+      <Chiffre valeur={bilan.nb_participants} libelle={bilan.nb_participants > 1 ? 'participants' : 'participant'} />
+      <Chiffre valeur={bilan.nb_reponses} libelle={bilan.nb_reponses > 1 ? 'réponses' : 'réponse'} />
       {bilan.taux_reussite_qcm != null && (
         <Chiffre valeur={`${bilan.taux_reussite_qcm} %`} libelle="de bonnes réponses aux QCM" />
       )}
