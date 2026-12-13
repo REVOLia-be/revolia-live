@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
-import { MenuActions, type ActionMenu } from '../composants/CarteQuiz'
+import { MenuActions, type ActionMenu } from '../composants/MenuActions'
 import EspaceFormateur from '../composants/EspaceFormateur'
 import Mascotte from '../composants/Mascotte'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
@@ -132,6 +132,7 @@ function ListeSessions() {
   const [archivageEnCours, setArchivageEnCours] = useState<string | null>(null)
   const [recherche, setRecherche] = useState('')
   const [filtre, setFiltre] = useState<Filtre>('toutes')
+  const [activesOuvertes, setActivesOuvertes] = useState(false) // téléphone : bloc « sessions en cours » replié par défaut
   const [tri, setTri] = useState<Tri>('recentes')
   const [detail, setDetail] = useState<string | null>(null)
   const declencheur = useRef<HTMLElement | null>(null) // élément à re-focaliser à la fermeture du panneau
@@ -254,19 +255,34 @@ function ListeSessions() {
         <h1 className="text-4xl">Sessions</h1>
       </div>
 
-      {/* Sessions non terminées : mises en avant (toutes, s'il y en a plusieurs). */}
+      {/* Sessions non terminées : accès rapide, en dehors des filtres de la liste.
+          Ordinateur : toujours dépliées (les trois plus récentes). Téléphone : une ligne compacte, à déplier. */}
       {actives.length > 0 && (
-        <section aria-labelledby="t-actives" className="flex flex-col gap-2 rounded-carte bg-selectionDoux p-4 sm:p-5">
-          <h2 id="t-actives" className="sr-only">
-            Sessions en cours
-          </h2>
-          {actives.length > 1 && <p className="text-sm font-semibold">{actives.length} sessions ne sont pas terminées.</p>}
-          <ul className="flex flex-col gap-3">
-            {actives.slice(0, 3).map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <section aria-labelledby="t-actives" className="flex flex-col gap-3 rounded-carte border-2 border-vert bg-selectionDoux p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 id="t-actives" className="flex items-center gap-2 font-titre text-lg font-extrabold leading-snug">
+                <span aria-hidden className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-vert" />
+                {actives.length} session{actives.length > 1 ? 's' : ''} en cours
+              </h2>
+              <p className="text-sm text-gris">Accès rapide, en dehors des filtres ci-dessous.</p>
+            </div>
+            <button
+              type="button"
+              aria-expanded={activesOuvertes}
+              aria-controls="liste-actives"
+              onClick={() => setActivesOuvertes((o) => !o)}
+              className="min-h-[44px] shrink-0 rounded-champ border-2 border-boutonContour bg-blanc px-4 text-base font-semibold text-boutonContour lg:hidden"
+            >
+              {activesOuvertes ? 'Masquer' : 'Afficher'}
+            </button>
+          </div>
+          <ul id="liste-actives" className={`${activesOuvertes ? 'flex' : 'hidden'} flex-col gap-3 lg:flex`}>
+            {(activesOuvertes ? actives : actives.slice(0, 3)).map((s, i) => (
+              <li key={s.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-trait pt-3 ${i >= 3 ? 'lg:hidden' : ''}`}>
                 <PastilleEtat etat={s.etat} />
                 <div className="min-w-0 flex-1 basis-56">
-                  <p className="break-words font-titre text-xl font-extrabold leading-snug">{s.titre}</p>
+                  <p className="break-words font-titre text-lg font-extrabold leading-snug sm:text-xl">{s.titre}</p>
                   <p className="text-sm text-gris">
                     {dateCourte(s.cree_le)}
                     {s.nb_participants != null && ` · ${s.nb_participants} participant${s.nb_participants > 1 ? 's' : ''}`}
@@ -280,8 +296,8 @@ function ListeSessions() {
             ))}
           </ul>
           {actives.length > 3 && (
-            <button type="button" onClick={() => setFiltre('en_cours')} className="self-start text-sm font-semibold underline underline-offset-4">
-              Voir les {actives.length} sessions non terminées
+            <button type="button" onClick={() => setFiltre('en_cours')} className="hidden min-h-[44px] self-start text-sm font-semibold underline underline-offset-4 lg:block">
+              Voir les {actives.length} sessions en cours dans la liste
             </button>
           )}
         </section>

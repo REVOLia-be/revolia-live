@@ -118,7 +118,10 @@ export default function PanneauLancement({
           {lancement ? 'Lancement…' : libelle}
         </Bouton>
       )}
-      <p className="text-base">Ouvre l'écran à projeter. Mets-le sur le vidéoprojecteur (F11 pour le plein écran).</p>
+      <p className="text-base">
+        Ouvre la régie pour piloter la session. Utilise ensuite « Ouvrir la projection » pour afficher le quiz aux participants. Sur l'écran projeté,
+        la touche F (ou le bouton « Plein écran ») passe en plein écran.
+      </p>
     </div>
   )
 }

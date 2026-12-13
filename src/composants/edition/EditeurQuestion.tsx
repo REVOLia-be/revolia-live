@@ -1,4 +1,5 @@
 import Carte from '../Carte'
+import EnTeteElement from './EnTeteElement'
 import Photo from '../Photo'
 import BlocPhoto from './BlocPhoto'
 import ChampExtensible from './ChampExtensible'
@@ -100,30 +101,17 @@ export default function EditeurQuestion({
 
   return (
     <Carte className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xl">
-          Question {numero} <span className="text-base font-normal">· {libelleType}</span>
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={BOUTON_FLECHE} onClick={onMonter} disabled={numero === 1} aria-label={`Monter la question ${numero}`} title="Monter">
-            <span aria-hidden>↑</span>
-          </button>
-          <button type="button" className={BOUTON_FLECHE} onClick={onDescendre} disabled={numero === total} aria-label={`Descendre la question ${numero}`} title="Descendre">
-            <span aria-hidden>↓</span>
-          </button>
-          <button type="button" className={PETIT_BOUTON} onClick={onDupliquer}>
-            Dupliquer
-          </button>
-          <button type="button" className={PETIT_BOUTON} onClick={onSupprimer}>
-            Supprimer
-          </button>
-          {onReplier && (
-            <button type="button" className={PETIT_BOUTON} onClick={onReplier} aria-expanded="true">
-              Replier
-            </button>
-          )}
-        </div>
-      </div>
+      <EnTeteElement
+        genre="question"
+        numero={numero}
+        total={total}
+        detail={libelleType}
+        onMonter={onMonter}
+        onDescendre={onDescendre}
+        onDupliquer={onDupliquer}
+        onSupprimer={onSupprimer}
+        onReplier={onReplier}
+      />
 
       <div>
         <label className="mb-1 block text-base font-semibold" htmlFor={`enonce-${question.id}`}>

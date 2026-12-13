@@ -1,0 +1,123 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+
+// Menu « … » partagé (quiz, question, session) : s'ouvre au clic ou à Entrée/Espace, flèches haut/bas pour naviguer,
+// Échap pour fermer (le focus revient au bouton). Ouvrir le menu ne déclenche jamais rien : seul le choix d'une ligne agit.
+
+export interface ActionMenu {
+  libelle: string
+  onChoisir: () => void
+  /** Ligne visible mais grisée (par exemple « Monter » pour la première question). */
+  desactive?: boolean
+  /** Action destructrice (Supprimer…) : séparée des autres par un trait. Sa confirmation reste gérée par l'appelant. */
+  separee?: boolean
+}
+
+export function MenuActions({
+  libelleBouton,
+  actions,
+  disabled,
+  focusApresChoix = false,
+  className = '',
+  texte,
+}: {
+  libelleBouton: string
+  actions: ActionMenu[]
+  disabled: boolean
+  /** Rendre le focus au bouton « … » après un choix (actions qui restent sur place : Monter, Dupliquer…). */
+  focusApresChoix?: boolean
+  className?: string
+  /** Libellé visible à côté des points (sinon le bouton ne montre que « … », son nom reste lu par les lecteurs d'écran). */
+  texte?: string
+}) {
+  const [ouvert, setOuvert] = useState(false)
+  const racine = useRef<HTMLDivElement>(null)
+  const bouton = useRef<HTMLButtonElement>(null)
+  const items = useRef<(HTMLButtonElement | null)[]>([])
+
+  useEffect(() => {
+    if (!ouvert) return
+    items.current.find((b) => b && !b.disabled)?.focus()
+    function dehors(e: PointerEvent) {
+      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false)
+    }
+    document.addEventListener('pointerdown', dehors)
+    return () => document.removeEventListener('pointerdown', dehors)
+  }, [ouvert])
+
+  function fermer(rendreLeFocus: boolean) {
+    setOuvert(false)
+    if (rendreLeFocus) bouton.current?.focus()
+  }
+
+  function touche(e: KeyboardEvent<HTMLDivElement>) {
+    const liste = items.current.filter((b): b is HTMLButtonElement => Boolean(b) && !b!.disabled)
+    const i = liste.indexOf(document.activeElement as HTMLButtonElement)
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      fermer(true)
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      liste[(i + 1) % liste.length]?.focus()
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      liste[(i - 1 + liste.length) % liste.length]?.focus()
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      liste[0]?.focus()
+    } else if (e.key === 'End') {
+      e.preventDefault()
+      liste[liste.length - 1]?.focus()
+    } else if (e.key === 'Tab') {
+      setOuvert(false)
+    }
+  }
+
+  return (
+    <div ref={racine} className={`relative ${className}`} onKeyDown={ouvert ? touche : undefined}>
+      <button
+        ref={bouton}
+        type="button"
+        aria-label={libelleBouton}
+        title={libelleBouton}
+        aria-haspopup="menu"
+        aria-expanded={ouvert}
+        disabled={disabled}
+        onClick={() => setOuvert((o) => !o)}
+        className={`flex h-[44px] ${texte ? 'gap-2 px-3 text-base font-semibold' : 'w-[44px]'} shrink-0 items-center justify-center rounded-champ border bg-blanc text-vertFonce transition-colors hover:border-vert hover:text-vert disabled:text-inactif ${
+          ouvert ? 'border-vert' : 'border-trait'
+        }`}
+      >
+        <svg width={20} height={20} viewBox="0 0 24 24" fill="currentColor" aria-hidden className="block">
+          <circle cx="5" cy="12" r="2" />
+          <circle cx="12" cy="12" r="2" />
+          <circle cx="19" cy="12" r="2" />
+        </svg>
+        {texte && <span aria-hidden>{texte}</span>}
+      </button>
+      {ouvert && (
+        <div role="menu" aria-label={libelleBouton} className="absolute right-0 top-full z-30 mt-1 flex min-w-[14rem] flex-col rounded-champ border border-trait bg-blanc py-1 shadow-lg">
+          {actions.map((a, i) => (
+            <button
+              key={a.libelle}
+              ref={(el) => {
+                items.current[i] = el
+              }}
+              type="button"
+              role="menuitem"
+              disabled={a.desactive}
+              onClick={() => {
+                fermer(focusApresChoix)
+                a.onChoisir()
+              }}
+              className={`min-h-[44px] px-4 text-left text-base font-semibold text-vertFonce hover:bg-selectionDoux focus-visible:bg-selectionDoux disabled:text-inactif disabled:hover:bg-transparent ${
+                a.separee ? 'mt-1 border-t border-trait' : ''
+              }`}
+            >
+              {a.libelle}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
