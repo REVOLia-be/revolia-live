@@ -147,7 +147,27 @@ function Partie({ sessionId, code }: { sessionId: string; code: string }) {
     if (erreur) return <EcranProbleme message={erreur} onRetour={() => navigate(`/rejoindre/${code}`)} />
     return <EcranChargement />
   }
+  return <VueParticipant etat={etat} decalage={decalage} secondes={secondes} recharger={recharger} connexionPerdue={connexionPerdue} />
+}
 
+/**
+ * Écran du participant pour un état donné (sans réseau ici : l'état arrive d'en haut).
+ * Réutilisé par l'aperçu de l'éditeur (/formateur/apercu), avec un état de démonstration et les appels au serveur bloqués.
+ */
+export function VueParticipant({
+  etat,
+  decalage,
+  secondes,
+  recharger,
+  connexionPerdue,
+}: {
+  etat: EtatSession
+  decalage: number
+  secondes: number | null
+  recharger: () => void
+  connexionPerdue: boolean
+}) {
+  const enQuestion = etat.etat === 'question'
   // Atelier en cours : écran à son rythme, plein écran (barre d'étapes, pied de page fixe), sans jauge ni compte à rebours.
   const estAtelier = etat.question?.type === 'atelier' && (etat.etat === 'question' || etat.etat === 'resultats')
   if (estAtelier && etat.etat === 'question') {

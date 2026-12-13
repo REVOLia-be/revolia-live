@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import Carte from '../composants/Carte'
-import LogoMarque from '../composants/LogoMarque'
+import EspaceFormateur from '../composants/EspaceFormateur'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
@@ -140,7 +140,11 @@ export default function Utilisation() {
       </MiseEnPageParticipant>
     )
   }
-  return <JournalUtilisation formateurId={formateur.id} />
+  return (
+    <EspaceFormateur rubrique="utilisation" estAdmin={formateur.est_admin}>
+      <JournalUtilisation formateurId={formateur.id} />
+    </EspaceFormateur>
+  )
 }
 
 function JournalUtilisation({ formateurId }: { formateurId: string }) {
@@ -165,11 +169,7 @@ function JournalUtilisation({ formateurId }: { formateurId: string }) {
   }, [formateurId])
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-6 px-4 py-10">
-      <LogoMarque variante="vif" className="h-6 self-start" />
-      <Link to="/formateur" className="self-start text-base font-semibold text-vert underline">
-        ← Mes quiz
-      </Link>
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <h1 className="text-4xl">Utilisation</h1>
 
       {erreur && (

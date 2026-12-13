@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import CarteQuiz, { GrilleQuiz, MenuActions, resumerQuestions, type DonneesCarteQuiz } from '../composants/CarteQuiz'
-import LogoMarque from '../composants/LogoMarque'
+import EspaceFormateur from '../composants/EspaceFormateur'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import SelecteurVue, { usePreferenceVue } from '../composants/SelecteurVue'
 import PanneauLancement from '../composants/edition/PanneauLancement'
@@ -230,31 +230,8 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
     : null
 
   return (
-    <main className={`mx-auto flex min-h-dvh w-full flex-col gap-6 px-4 py-8 ${vue === 'cartes' ? 'max-w-7xl' : 'max-w-4xl'}`}>
-      <nav aria-label="Espace formateur" className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-trait pb-4 text-base">
-        <div className="w-full sm:mr-auto sm:w-auto">
-          <LogoMarque variante="vif" className="h-6" />
-        </div>
-        <span aria-current="page" className="inline-flex min-h-[44px] items-center font-semibold text-vertFonce">
-          Mes quiz
-        </span>
-        <Link to="/formateur/sessions" className="inline-flex min-h-[44px] items-center text-gris underline-offset-4 hover:text-vertFonce hover:underline">
-          Sessions passées
-        </Link>
-        <Link to="/formateur/utilisation" className="inline-flex min-h-[44px] items-center text-gris underline-offset-4 hover:text-vertFonce hover:underline">
-          Utilisation
-        </Link>
-        <Link to="/formateur/connexions" className="inline-flex min-h-[44px] items-center text-gris underline-offset-4 hover:text-vertFonce hover:underline">
-          Applications connectées
-        </Link>
-        {estAdmin && (
-          <Link to="/admin" className="inline-flex min-h-[44px] items-center text-gris underline-offset-4 hover:text-vertFonce hover:underline">
-            Administration
-          </Link>
-        )}
-        <BoutonDeconnexion />
-      </nav>
-
+    <EspaceFormateur rubrique="quiz" estAdmin={estAdmin}>
+    <main className={`mx-auto flex w-full flex-col gap-6 ${vue === 'cartes' ? 'max-w-7xl' : 'max-w-5xl'}`}>
       <div className="flex flex-wrap items-end gap-4">
         <div className="mr-auto">
           <p className="surtitre text-gris">Espace formateur</p>
@@ -340,6 +317,7 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
         </GrilleQuiz>
       )}
     </main>
+    </EspaceFormateur>
   )
 }
 
@@ -400,7 +378,7 @@ function LigneListeQuiz({
     <li className="flex flex-col gap-3 rounded-carte border border-trait bg-blanc px-5 py-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-60">
-          <h2 className="truncate font-titre text-xl font-extrabold" title={quiz.titre}>
+          <h2 className="break-words font-titre text-xl font-extrabold leading-snug">
             {quiz.titre}
           </h2>
           <p className="text-sm text-gris">
