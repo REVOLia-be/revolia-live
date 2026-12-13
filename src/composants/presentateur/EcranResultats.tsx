@@ -151,11 +151,13 @@ export default function EcranResultats({ etat }: Props) {
                               bonne ? 'border-[3px] border-pMarque bg-pBonne' : 'border-2 border-pVoileTrait bg-pVoile'
                             }`}
                           >
-                            <span
-                              className={`flex h-[1.4em] w-[1.4em] shrink-0 items-center justify-center rounded-[0.3em] bg-pPastille font-titre !font-extrabold text-pSurPastille ${bonne ? 'halo-bonne-reponse' : ''}`}
-                            >
-                              {lettre(i)}
-                            </span>
+                            {(!sondage || imagesChoix) && (
+                              <span
+                                className={`flex h-[1.4em] w-[1.4em] shrink-0 items-center justify-center rounded-[0.3em] bg-pPastille font-titre !font-extrabold text-pSurPastille ${bonne ? 'halo-bonne-reponse' : ''}`}
+                              >
+                                {lettre(i)}
+                              </span>
+                            )}
                             {imagesChoix?.[i] && (
                               <Photo
                                 chemin={imagesChoix[i]}
@@ -175,17 +177,21 @@ export default function EcranResultats({ etat }: Props) {
                               <p className={`text-[0.6em] leading-tight ${bonne ? 'font-bold' : 'font-normal'}`}>
                                 <span data-texte-principal className="[overflow-wrap:anywhere]">{imagesChoix && !texte.trim() ? `Photo ${lettre(i)}` : texte}</span>
                               </p>
+                              {total > 0 && (
                               <div className="mt-[0.6vh] h-[0.4em] overflow-hidden rounded-pilule bg-pPiste">
                                 <div
                                   className={`h-full rounded-pilule transition-[width] duration-1000 ease-out ${bonne ? 'bg-pMarque' : 'bg-pBarre'}`}
                                   style={{ width: affiche ? `${part}%` : '0%' }}
                                 />
                               </div>
+                              )}
                             </div>
-                            <p className="flex w-[3.4em] shrink-0 flex-col items-end leading-none tabular-nums">
-                              <span className={bonne ? 'font-bold' : ''}>{nombre}</span>
-                              <span className="mt-[0.15em] text-[0.5em] font-semibold text-pAccent">{Math.round(part)} %</span>
-                            </p>
+                            {total > 0 && (
+                              <p className="flex w-[3.4em] shrink-0 flex-col items-end leading-none tabular-nums">
+                                <span className={bonne ? 'font-bold' : ''}>{nombre}</span>
+                                <span className="mt-[0.15em] text-[0.5em] font-semibold text-pAccent">{Math.round(part)} %</span>
+                              </p>
+                            )}
                           </li>
                         )
                       })}

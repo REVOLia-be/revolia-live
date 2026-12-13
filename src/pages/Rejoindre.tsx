@@ -6,6 +6,7 @@ import Mascotte from '../composants/Mascotte'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import { appelerRpc } from '../lib/api'
 import { assurerConnexionAnonyme } from '../lib/auth'
+import EcranChargement from '../composants/EcranChargement'
 import EcranPasCommence, { estPasEncoreCommence } from '../composants/EcranPasCommence'
 import { codeErreur, messageErreur } from '../lib/erreurs'
 import { lireSalle, memoriserSalle, oublierSalle } from '../lib/memoire'
@@ -49,7 +50,10 @@ export default function Rejoindre() {
       } catch (e) {
         if (!actif) return
         if (estPasEncoreCommence(codeErreur(e))) setPasCommence(true)
-        else {
+        else if (codeErreur(e) === 'P0002') {
+          // Code inconnu : retour à l'accueil, message sous le champ et code conservé pour le corriger.
+          navigate('/', { replace: true, state: { code, erreur: messageErreur(e) } })
+        } else {
           setPasCommence(false)
           setErreurChargement(messageErreur(e))
         }
@@ -58,7 +62,7 @@ export default function Rejoindre() {
     return () => {
       actif = false
     }
-  }, [code, essai])
+  }, [code, essai, navigate])
 
   async function valider(e: FormEvent) {
     e.preventDefault()
@@ -95,11 +99,7 @@ export default function Rejoindre() {
   }
 
   if (!infos) {
-    return (
-      <MiseEnPageParticipant>
-        <p className="text-lg">Un instant…</p>
-      </MiseEnPageParticipant>
-    )
+    return <EcranChargement />
   }
 
   const peutEntrer = pseudo.trim() !== '' && (!infos.mode_tables || tableId !== null)

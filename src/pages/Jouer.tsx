@@ -12,6 +12,7 @@ import BarreValidation from '../composants/BarreValidation'
 import { Ampoule, Coche, Fleche, Personne } from '../composants/Pictos'
 import { appelerRpc } from '../lib/api'
 import { assurerConnexionAnonyme } from '../lib/auth'
+import EcranChargement from '../composants/EcranChargement'
 import EcranPasCommence, { estPasEncoreCommence } from '../composants/EcranPasCommence'
 import { codeErreur, estErreurReseau, messageErreur } from '../lib/erreurs'
 import { dureeEffective, useSecondesRestantes } from '../lib/horloge'
@@ -71,13 +72,52 @@ export default function Jouer() {
     return <EcranProbleme message={pret.erreur} onRetour={() => navigate('/')} />
   }
   if (!pret) {
-    return (
-      <MiseEnPageParticipant>
-        <p className="text-lg">Un instant…</p>
-      </MiseEnPageParticipant>
-    )
+    return <EcranChargement />
   }
   return <Partie sessionId={pret.sessionId} code={code} />
+}
+
+// Connexion : encart calme pendant la coupure (l'application réessaie réellement toute seule : canal temps réel,
+// retour du réseau, rechargement de secours régulier), puis « Connexion rétablie » quelques secondes au retour.
+// Rien ne clignote ; le petit anneau de reconnexion ne tourne que si l'appareil accepte les animations.
+function IndicateurConnexion({ perdue }: { perdue: boolean }) {
+  const t = useTexte()
+  const [retablie, setRetablie] = useState(false)
+  const avant = useRef(perdue)
+  useEffect(() => {
+    if (avant.current && !perdue) {
+      setRetablie(true)
+      const minuteur = window.setTimeout(() => setRetablie(false), 4000)
+      avant.current = perdue
+      return () => window.clearTimeout(minuteur)
+    }
+    if (perdue) setRetablie(false)
+    avant.current = perdue
+  }, [perdue])
+
+  if (perdue) {
+    return (
+      <div role="status" data-testid="connexion-perdue" className="mt-2 flex items-start gap-3 rounded-champ border-2 border-vert bg-selectionDoux px-4 py-3 text-vertFonce">
+        <span aria-hidden className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-pilule border-[3px] border-vert border-t-transparent motion-safe:animate-spin" />
+        <p className="min-w-0 text-base leading-snug">
+          <strong className="block text-lg">Connexion interrompue</strong>
+          {t(
+            'Reconnexion en cours… Garde cette page ouverte ; tu pourras répondre dès le retour du réseau.',
+            'Reconnexion en cours… Gardez cette page ouverte ; vous pourrez répondre dès le retour du réseau.',
+          )}
+        </p>
+      </div>
+    )
+  }
+  if (retablie) {
+    return (
+      <p role="status" className="mt-2 flex items-center gap-3 rounded-champ border-2 border-trait bg-blanc px-4 py-2 text-base font-semibold text-vertFonce">
+        <Coche taille={20} />
+        Connexion rétablie
+      </p>
+    )
+  }
+  return null
 }
 
 function EcranProbleme({ message, onRetour }: { message: string; onRetour: () => void }) {
@@ -97,7 +137,6 @@ function EcranProbleme({ message, onRetour }: { message: string; onRetour: () =>
 // Étape 2 : suivre l'état de la session et afficher l'écran qui correspond.
 function Partie({ sessionId, code }: { sessionId: string; code: string }) {
   const navigate = useNavigate()
-  const t = useTexte()
   const { etat, decalage, erreur, connexionPerdue, recharger } = useEtatSession(sessionId)
   const enQuestion = etat?.etat === 'question'
   const secondes = useSecondesRestantes(enQuestion ? etat?.question?.fin_reponses_le : undefined, decalage)
@@ -106,11 +145,7 @@ function Partie({ sessionId, code }: { sessionId: string; code: string }) {
 
   if (!etat) {
     if (erreur) return <EcranProbleme message={erreur} onRetour={() => navigate(`/rejoindre/${code}`)} />
-    return (
-      <MiseEnPageParticipant>
-        <p className="text-lg">Un instant…</p>
-      </MiseEnPageParticipant>
-    )
+    return <EcranChargement />
   }
 
   // Atelier en cours : écran à son rythme, plein écran (barre d'étapes, pied de page fixe), sans jauge ni compte à rebours.
@@ -119,15 +154,7 @@ function Partie({ sessionId, code }: { sessionId: string; code: string }) {
     return <EcranAtelierParticipant key={etat.question!.id} etat={etat} recharger={recharger} connexionPerdue={connexionPerdue} />
   }
 
-  const messageConnexion = connexionPerdue && (
-    <p role="status" className="mt-2 flex items-start gap-3 rounded-champ border-2 border-vertFonce bg-fond px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">
-      <Ampoule taille={24} />
-      {t(
-        'Connexion perdue. Attends quelques secondes avant de répondre : on réessaie tout seul.',
-        'Connexion perdue. Attendez quelques secondes avant de répondre : on réessaie tout seul.',
-      )}
-    </p>
-  )
+  const messageConnexion = <IndicateurConnexion perdue={connexionPerdue} />
 
   // Salle d'attente : en-tête d'accueil (nom du quiz), sans jauge ni progression (rien n'a encore commencé).
   if (etat.etat === 'attente') {
@@ -407,14 +434,24 @@ function EcranQuestion({
         <GrilleChoixPhotos choix={question.choix ?? []} images={question.images_choix} bloque={bloque} onChoisir={(i) => repondre(i)} />
       )}
       {(question.type === 'qcm' || question.type === 'sondage') && !question.images_choix && (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm font-semibold text-discret">{t('Touche une réponse : elle part tout de suite.', 'Touchez une réponse : elle part tout de suite.')}</p>
+        <div className="flex flex-col gap-3" role={question.type === 'sondage' ? 'radiogroup' : undefined} aria-label={question.type === 'sondage' ? 'Propositions' : undefined}>
+          {question.type === 'sondage' ? (
+            <p className="text-lg font-bold text-vertFonce">
+              {t('Choisis une réponse', 'Choisissez une réponse')}
+              <span className="block text-sm font-semibold text-discret">{t('Elle part dès que tu la touches.', 'Elle part dès que vous la touchez.')}</span>
+            </p>
+          ) : (
+            <p className="text-sm font-semibold text-discret">{t('Touche une réponse : elle part tout de suite.', 'Touchez une réponse : elle part tout de suite.')}</p>
+          )}
           {(question.choix ?? []).map((texte, i) => {
             const enCours = choisi === i && envoi
+            const radio = question.type === 'sondage'
             return (
               <button
                 key={i}
                 type="button"
+                role={radio ? 'radio' : undefined}
+                aria-checked={radio ? choisi === i : undefined}
                 disabled={bloque}
                 aria-busy={enCours || undefined}
                 onClick={async () => {
@@ -427,13 +464,20 @@ function EcranQuestion({
                     : 'border-contourChoix bg-blanc hover:border-vert active:border-vert active:bg-selectionDoux disabled:opacity-50'
                 }`}
               >
-                <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] font-titre text-lg !font-extrabold ${
-                    enCours ? 'bg-vert text-surVert' : 'bg-selectionDoux text-vertFonce'
-                  }`}
-                >
-                  {lettre(i)}
-                </span>
+                {radio ? (
+                  // Sondage : un avis, pas de lettre à retrouver à l'écran. Rond de sélection (jamais la couleur « réussite »).
+                  <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-pilule border-[3px] ${choisi === i ? 'border-vert' : 'border-vertFonce'} bg-blanc`}>
+                    {choisi === i && <span className="h-3.5 w-3.5 rounded-pilule bg-vert" />}
+                  </span>
+                ) : (
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] font-titre text-lg !font-extrabold ${
+                      enCours ? 'bg-vert text-surVert' : 'bg-selectionDoux text-vertFonce'
+                    }`}
+                  >
+                    {lettre(i)}
+                  </span>
+                )}
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{texte}</span>
                 {enCours && <span className="shrink-0 text-sm font-bold">Envoi…</span>}
               </button>
@@ -447,22 +491,34 @@ function EcranQuestion({
       {question.type === 'echelle' && (
         <div className="flex flex-col gap-2">
           <div className="grid grid-cols-5 gap-2">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                disabled={bloque}
-                onClick={() => repondre(n)}
-                className="flex min-h-[72px] items-center justify-center rounded-champ border-2 border-contourChoix bg-blanc font-titre text-3xl !font-extrabold text-vertFonce transition-colors hover:border-vert active:border-vert active:bg-selectionDoux disabled:opacity-50"
-              >
-                {n}
-              </button>
-            ))}
+            {[1, 2, 3, 4, 5].map((n) => {
+              const touche = choisi === n
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  disabled={bloque}
+                  aria-pressed={touche}
+                  aria-busy={(touche && envoi) || undefined}
+                  aria-label={`${n} sur 5`}
+                  onClick={async () => {
+                    setChoisi(n)
+                    if (!(await repondre(n))) setChoisi(null)
+                  }}
+                  className={`flex min-h-[72px] items-center justify-center rounded-champ border-2 font-titre text-3xl !font-extrabold text-vertFonce transition-colors ${
+                    touche ? 'border-[3px] border-vert bg-selectionDoux' : 'border-contourChoix bg-blanc hover:border-vert active:border-vert active:bg-selectionDoux disabled:opacity-50'
+                  }`}
+                >
+                  {n}
+                </button>
+              )
+            })}
           </div>
           <div className="flex justify-between gap-4 text-sm font-semibold">
             <span className="max-w-[45%]">{question.libelle_min}</span>
             <span className="max-w-[45%] text-right">{question.libelle_max}</span>
           </div>
+          {choisi !== null && envoi && <p role="status" className="text-center text-base font-semibold">Envoi…</p>}
         </div>
       )}
       {question.type === 'nuage' && (
@@ -471,12 +527,13 @@ function EcranQuestion({
           ligneUnique
           indication="Un mot ou une courte expression"
           envoi={bloque}
+          enCours={envoi}
           onEnvoyer={repondre}
           onBrouillon={garderBrouillon}
         />
       )}
       {question.type === 'ouverte' && (
-        <ChampTexte maximum={280} indication={t('Écris ta réponse', 'Écrivez votre réponse')} envoi={bloque} onEnvoyer={repondre} onBrouillon={garderBrouillon} />
+        <ChampTexte maximum={280} indication={t('Écris ta réponse', 'Écrivez votre réponse')} envoi={bloque} enCours={envoi} onEnvoyer={repondre} onBrouillon={garderBrouillon} />
       )}
     </>
   )
@@ -494,7 +551,16 @@ function tailleEnonce(texte: string): string {
 // Rappel lisible de ce que la personne a envoyé.
 function libelleReponse(question: NonNullable<EtatSession['question']>, valeur: number | number[] | string): string {
   // Proposition en photo sans légende : « A » seulement (pas de tiret orphelin).
-  const nom = (i: number) => (question.choix?.[i]?.trim() ? `${lettre(i)} — ${question.choix[i]}` : question.images_choix ? `Photo ${lettre(i)}` : lettre(i))
+  // Sondage sans photo : le texte seul (aucune lettre n'est affichée, ni ici ni à l'écran).
+  const sansLettre = (question.type === 'sondage' || question.type === 'sondage_multiple') && !question.images_choix
+  const nom = (i: number) =>
+    question.choix?.[i]?.trim()
+      ? sansLettre
+        ? question.choix[i]
+        : `${lettre(i)} — ${question.choix[i]}`
+      : question.images_choix
+        ? `Photo ${lettre(i)}`
+        : lettre(i)
   if ((question.type === 'qcm_multiple' || question.type === 'sondage_multiple') && Array.isArray(valeur)) {
     return [...valeur].sort((a, b) => a - b).map(nom).join(' ; ')
   }
@@ -570,13 +636,14 @@ function Attente({ etat }: { etat: EtatSession }) {
 }
 
 // Titre du résultat : pictogramme + mot (+ contribution). Jamais de rouge.
-function Statut({ pastille, titre, sous, tracee = false }: { pastille: 'coche' | 'ampoule'; titre: string; sous?: ReactNode; tracee?: boolean }) {
+// `merci` : avis reçu (sondage, échelle, nuage, ouverte) : coche dans une pastille violette, jamais la couleur « réussite ».
+function Statut({ pastille, titre, sous, tracee = false }: { pastille: 'coche' | 'merci' | 'ampoule'; titre: string; sous?: ReactNode; tracee?: boolean }) {
   return (
     <div className="flex items-center gap-3.5">
       <span
-        className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-pilule ${pastille === 'coche' ? 'bg-reussite text-surReussite' : 'bg-vertFonce text-blanc'}`}
+        className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-pilule ${pastille === 'coche' ? 'bg-reussite text-surReussite' : pastille === 'merci' ? 'bg-vert text-surVert' : 'bg-vertFonce text-blanc'}`}
       >
-        {pastille === 'coche' ? <Coche taille={30} trace={tracee} /> : <Ampoule taille={28} />}
+        {pastille === 'ampoule' ? <Ampoule taille={28} /> : <Coche taille={30} trace={tracee} />}
       </span>
       <div>
         <h1 className="text-[32px] leading-tight">{titre}</h1>
@@ -670,7 +737,11 @@ function ChoixMultiples({
         onValider([...choisis].sort((a, b) => a - b))
       }}
     >
-      <p className="text-lg font-bold text-vertFonce">{attendu !== null ? t(`Choisis ${attendu} réponses, puis valide`, `Choisissez ${attendu} réponses, puis validez`) : 'Plusieurs réponses possibles'}</p>
+      <p className="text-lg font-bold text-vertFonce">{attendu !== null
+          ? t(`Choisis ${attendu} réponses, puis valide`, `Choisissez ${attendu} réponses, puis validez`)
+          : question.type === 'sondage_multiple'
+            ? 'Plusieurs choix possibles'
+            : 'Plusieurs réponses possibles'}</p>
       {question.images_choix && (
         <GrilleChoixPhotos choix={question.choix ?? []} images={question.images_choix} multiple choisis={choisis} bloque={bloque || envoye} onChoisir={basculer} />
       )}
@@ -818,6 +889,7 @@ function ChampTexte({
   ligneUnique = false,
   indication,
   envoi,
+  enCours = false,
   onEnvoyer,
   onBrouillon,
   vider = false,
@@ -826,6 +898,8 @@ function ChampTexte({
   ligneUnique?: boolean
   indication: string
   envoi: boolean
+  /** Envoi réellement en cours (le bouton affiche « Envoi… ») ; `envoi` peut aussi venir d'une connexion perdue. */
+  enCours?: boolean
   onEnvoyer: (texte: string) => void | boolean | Promise<boolean | void>
   /** Texte en cours de saisie, pour l'envoyer automatiquement quand le temps se termine. */
   onBrouillon?: (texte: string) => void
@@ -890,10 +964,19 @@ function ChampTexte({
         <button
           type="submit"
           disabled={envoi || vide}
-          className="mb-1 flex min-h-[56px] shrink-0 items-center gap-1 rounded-champ bg-bouton px-5 font-titre text-lg !font-extrabold text-surBouton transition-colors hover:bg-boutonSurvol disabled:cursor-not-allowed disabled:bg-filet disabled:text-gris"
+          aria-busy={enCours || undefined}
+          className={`mb-1 flex min-h-[56px] shrink-0 items-center gap-1 rounded-champ px-5 font-titre text-lg !font-extrabold transition-colors ${
+            enCours ? 'cursor-wait bg-bouton text-surBouton opacity-80' : 'bg-bouton text-surBouton hover:bg-boutonSurvol disabled:cursor-not-allowed disabled:bg-filet disabled:text-gris'
+          }`}
         >
-          Envoyer
-          <Fleche taille={20} />
+          {enCours ? (
+            'Envoi…'
+          ) : (
+            <>
+              Envoyer
+              <Fleche taille={20} />
+            </>
+          )}
         </button>
       </div>
       <p className="text-right text-sm font-semibold tabular-nums">
@@ -1046,6 +1129,7 @@ function ReponsesMultiples({
         maximum={280}
         indication={n === 0 ? t('Écris ta réponse', 'Écrivez votre réponse') : t('Écris une autre réponse', 'Écrivez une autre réponse')}
         envoi={bloque}
+        enCours={envoi}
         onEnvoyer={envoyer}
         onBrouillon={(texte) => (brouillon.current = texte)}
         vider
@@ -1072,7 +1156,7 @@ function EcranResultatsLibre({ etat }: { etat: EtatSession }) {
   return (
     <>
       {aRepondu ? (
-        <Statut pastille="coche" titre="Merci !" sous={`+${resultats.ma_contribution ?? 1} pour la salle`} />
+        <Statut pastille="merci" titre="Merci !" sous={`+${resultats.ma_contribution ?? 1} pour la salle`} />
       ) : (
         <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
       )}
@@ -1220,6 +1304,7 @@ function ScoreFinal({ classement }: { classement: MonClassement }) {
 
 function EcranBilanParticipant({ etat }: { etat: EtatSession }) {
   const t = useTexte()
+  const navigate = useNavigate()
   const pseudo = (etat.moi?.pseudo ?? '').replace(/-/g, '\u2011')
   const mes = (etat.bilan?.mentions ?? []).filter((m) => m.pseudo === etat.moi?.pseudo)
   const jauge = etat.bilan?.jauge ?? etat.jauge
@@ -1275,7 +1360,18 @@ function EcranBilanParticipant({ etat }: { etat: EtatSession }) {
           <span>{t('Ta mention', 'Votre mention')} : {LIBELLES_MENTION[m.type]}</span>
         </p>
       ))}
-      <p className="text-sm text-discret">Le bilan de la salle est à l'écran.</p>
+      {etat.etat === 'terminee' ? (
+        // Le formateur a terminé la session : on le dit, avec la seule suite possible (rejoindre un autre quiz).
+        <section aria-labelledby="titre-terminee" className="flex flex-col gap-3 rounded-carte bg-selectionDoux px-[18px] py-4">
+          <h2 id="titre-terminee" className="text-2xl">La session est terminée</h2>
+          <p className="text-lg">{t('Tu peux fermer cette page.', 'Vous pouvez fermer cette page.')}</p>
+          <Bouton type="button" variante="secondaire" onClick={() => navigate('/')}>
+            Rejoindre un autre quiz
+          </Bouton>
+        </section>
+      ) : (
+        <p className="text-sm text-discret">Le bilan de la salle est à l'écran.</p>
+      )}
     </>
   )
 }

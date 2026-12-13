@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import BandeauParticipant from '../composants/BandeauParticipant'
 import Bouton from '../composants/Bouton'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
@@ -9,8 +9,13 @@ import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 const CODE_MIN = 4
 const CODE_MAX = 10
 
+const nettoyer = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_MAX)
+
 export default function Accueil() {
-  const [code, setCode] = useState('')
+  // Retour depuis « Rejoindre » avec un code inconnu : on garde le code et on affiche le message sous le champ.
+  const retour = (useLocation().state ?? null) as { code?: string; erreur?: string } | null
+  const [code, setCode] = useState(() => nettoyer(retour?.code ?? ''))
+  const [erreur, setErreur] = useState<string | null>(retour?.erreur ?? null)
   const navigate = useNavigate()
   const valide = code.length >= CODE_MIN && code.length <= CODE_MAX
 
@@ -29,7 +34,12 @@ export default function Accueil() {
         <input
           id="code-quiz"
           value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_MAX))}
+          onChange={(e) => {
+            setCode(nettoyer(e.target.value))
+            setErreur(null)
+          }}
+          autoFocus={Boolean(erreur)}
+          aria-invalid={erreur ? true : undefined}
           maxLength={CODE_MAX}
           autoCapitalize="characters"
           autoComplete="off"
@@ -37,11 +47,16 @@ export default function Accueil() {
           spellCheck={false}
           inputMode="text"
           enterKeyHint="go"
-          aria-describedby="aide-code"
-          className={`min-h-[72px] w-full rounded-champ border-2 border-trait bg-selectionDoux px-4 text-center font-titre !font-extrabold uppercase text-vertFonce focus:border-vert ${
+          aria-describedby={erreur ? 'erreur-code aide-code' : 'aide-code'}
+          className={`min-h-[72px] w-full rounded-champ border-2 ${erreur ? 'border-vertFonce' : 'border-trait'} bg-selectionDoux px-4 text-center font-titre !font-extrabold uppercase text-vertFonce focus:border-vert ${
             code.length > 7 ? 'text-3xl tracking-[0.12em]' : 'text-4xl tracking-[0.22em]'
           }`}
         />
+        {erreur && (
+          <p id="erreur-code" role="alert" className="-mt-1 rounded-champ border-2 border-vertFonce bg-fond px-4 py-3 text-lg font-semibold leading-snug">
+            {erreur}
+          </p>
+        )}
         <Bouton type="submit" disabled={!valide}>
           Rejoindre
         </Bouton>

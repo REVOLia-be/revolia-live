@@ -70,9 +70,12 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null }: 
               <ul className={`grid shrink-0 gap-[1.5vh] ${deuxColonnes && !image ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {(question.choix ?? []).map((texte, i) => (
                   <li key={i} className="entree-douce flex items-center gap-[1.4vw] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[1.4vw] py-[1.6vh]" style={{ animationDelay: `${i * 60}ms` }}>
-                    <span className="flex h-[1.6em] w-[1.6em] shrink-0 items-center justify-center rounded-[0.35em] bg-pPastille font-titre !font-extrabold text-pSurPastille">
-                      {lettre(i)}
-                    </span>
+                    {/* Sondage : un avis, pas de lettre (le téléphone n'en affiche pas non plus). */}
+                    {!estSondage(question.type) && (
+                      <span className="flex h-[1.6em] w-[1.6em] shrink-0 items-center justify-center rounded-[0.35em] bg-pPastille font-titre !font-extrabold text-pSurPastille">
+                        {lettre(i)}
+                      </span>
+                    )}
                     <span data-texte-principal className="min-w-0 text-[0.75em] leading-tight [overflow-wrap:anywhere]">{texte}</span>
                   </li>
                 ))}
