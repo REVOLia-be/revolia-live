@@ -35,7 +35,19 @@ function Carte1({ actif, nom, sous, couleurs, onChoisir }: { actif: boolean; nom
   )
 }
 
-export default function ChoixCharte({ charteId, onChange }: { charteId: string | null; onChange: (id: string | null) => void }) {
+export default function ChoixCharte({
+  charteId,
+  onChange,
+  compact = false,
+  exempleSeul = false,
+}: {
+  charteId: string | null
+  onChange: (id: string | null) => void
+  /** Éditeur : pas d'aperçu générique ici (l'aperçu de la vraie question est à côté), texte d'aide raccourci. */
+  compact?: boolean
+  /** Seulement l'aperçu générique, nommé « Exemple de charte » (quand le quiz n'a encore aucune question). */
+  exempleSeul?: boolean
+}) {
   const [chartes, setChartes] = useState<CharteChoisissable[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
 
@@ -50,6 +62,16 @@ export default function ChoixCharte({ charteId, onChange }: { charteId: string |
   }, [])
 
   const choisie = chartes?.find((c) => c.id === charteId) ?? null
+  if (exempleSeul) {
+    if (!chartes && !erreur) return null
+    return (
+      <Carte className="flex flex-col gap-3">
+        <h2 className="text-xl">Exemple de charte</h2>
+        <ApercuCharte charte={choisie} largeurProjete={440} largeurTelephone={156} libelleProjete="Écran projeté" libelleTelephone="Téléphone" />
+        <p className="text-sm text-gris">Contenu d'exemple. Ajoute une question pour voir l'aperçu de ton quiz.</p>
+      </Carte>
+    )
+  }
   // Aucune charte attribuée et le quiz est en REVOLia : le bloc n'apporte rien, on ne l'affiche pas.
   if (chartes && chartes.length === 0 && charteId === null) return null
 
@@ -59,7 +81,7 @@ export default function ChoixCharte({ charteId, onChange }: { charteId: string |
         <h2 id="t-charte" className="text-2xl">
           Charte graphique
         </h2>
-        <p className="mt-1">Choisis l’apparence de l’écran projeté et des téléphones des participants pour ce quiz. Ton espace formateur ne change pas.</p>
+        {!compact && <p className="mt-1">Choisis l’apparence de l’écran projeté et des téléphones des participants pour ce quiz. Ton espace formateur ne change pas.</p>}
       </div>
       {erreur && (
         <p role="alert" className="text-base font-semibold">
@@ -82,12 +104,18 @@ export default function ChoixCharte({ charteId, onChange }: { charteId: string |
           <p className="text-base font-semibold">La charte actuelle de ce quiz ne t’est plus attribuée. Tu peux la garder ou choisir une autre charte.</p>
         )}
       </div>
-      {(choisie || charteId === null) && chartes && (
+      {!compact && (choisie || charteId === null) && chartes && (
         <ApercuCharte charte={choisie} largeurProjete={440} largeurTelephone={156} libelleProjete="Écran projeté" libelleTelephone="Téléphone" />
       )}
+      {compact ? (
+        <p className="text-sm leading-snug">
+          <b>Figée au lancement :</b> une session déjà lancée garde sa charte ; le changement vaut pour la prochaine.
+        </p>
+      ) : (
       <p className="text-[15px] leading-snug">
         <b>La charte est figée au lancement de la session.</b> Si tu la changes ici après le lancement, la session en cours garde celle qu’elle a déjà ; la nouvelle s’applique à la prochaine session. Elle ne s’applique qu’à l’écran projeté et aux téléphones : l’adresse sous le QR code reste quiz.revolia.be.
       </p>
+      )}
     </Carte>
   )
 }

@@ -9,6 +9,7 @@ import Utilisation from './pages/Utilisation'
 import Connexions from './pages/Connexions'
 import ConsentementOAuth from './pages/ConsentementOAuth'
 import EditionQuiz from './pages/EditionQuiz'
+import Apercu from './pages/Apercu'
 import Admin from './pages/Admin'
 import Projection from './pages/Projection'
 import Regie from './pages/Regie'
@@ -32,6 +33,8 @@ export default function App() {
       <Route path="/oauth/consent" element={<ConsentementOAuth />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/formateur/quiz/:id" element={<EditionQuiz />} />
+      {/* Aperçu de l'éditeur, affiché dans une iframe : écrans réels, état de démonstration, aucun appel au serveur. */}
+      <Route path="/formateur/apercu" element={<Apercu />} />
       <Route path="/formateur/regie/:sessionId" element={<Regie />} />
       {/* Projection (adresse historique, gardée pour les liens et favoris existants) : aucune commande, voir Projection.tsx */}
       <Route path="/presenter/:sessionId" element={<HabillageParSession><Projection /></HabillageParSession>} />

@@ -7,16 +7,23 @@ export function lireDate(texte: string): number {
 
 // Secondes restantes avant `fin`, selon l'horloge du SERVEUR (heure du téléphone + décalage mesuré).
 // Renvoie null s'il n'y a pas de fin. Se met à jour 4 fois par seconde.
+// Aperçu de l'éditeur (fenêtre isolée /formateur/apercu) : l'horloge est figée, aucun compte à rebours ne tourne.
+let horlogeFigee: number | null = null
+export function figerHorloge(instant: number) {
+  horlogeFigee = instant
+}
+const maintenantMs = () => horlogeFigee ?? Date.now()
+
 export function useSecondesRestantes(fin: string | null | undefined, decalage: number): number | null {
   const [, rafraichir] = useState(0)
   useEffect(() => {
-    if (!fin) return
+    if (!fin || horlogeFigee !== null) return
     const minuteur = window.setInterval(() => rafraichir((n) => n + 1), 250)
     return () => window.clearInterval(minuteur)
   }, [fin])
 
   if (!fin) return null
-  return Math.max(0, Math.ceil((lireDate(fin) - (Date.now() + decalage)) / 1000))
+  return Math.max(0, Math.ceil((lireDate(fin) - (maintenantMs() + decalage)) / 1000))
 }
 
 // --- Horloge ronde (calculs d'affichage, sans état : testés par scripts/test-horloge.mjs) ---------------

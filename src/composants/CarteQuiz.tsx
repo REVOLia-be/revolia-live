@@ -119,7 +119,7 @@ export default function CarteQuiz({
 
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-col gap-1">
-          <h2 className="line-clamp-2 break-words font-titre text-xl font-extrabold leading-snug" title={quiz.titre}>
+          <h2 className="break-words font-titre text-xl font-extrabold leading-snug">
             {quiz.titre}
           </h2>
           {quiz.description && (

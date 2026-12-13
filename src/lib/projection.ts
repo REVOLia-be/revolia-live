@@ -51,6 +51,12 @@ export function changerModeProjection(nouveau: ModeProjection) {
   abonnes.forEach((f) => f())
 }
 
+/** Aperçu de l'éditeur : impose un mode pour cette fenêtre seulement (rien n'est mémorisé sur l'ordinateur). */
+export function imposerModeProjectionLocal(mode: ModeProjection) {
+  choix = mode
+  abonnes.forEach((f) => f())
+}
+
 /**
  * Mode courant de l'écran projeté (se met à jour quand le formateur clique sur le bouton).
  * Sans choix mémorisé : scène encre pour REVOLia (refonte du 12/12/2026), mode clair pour une charte partenaire

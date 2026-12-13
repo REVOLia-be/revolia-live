@@ -98,11 +98,11 @@ export default function EditeurAtelier({
           Atelier {numero} <span className="text-base font-normal">· {LIBELLE_ATELIER} · {question.etapes.length} étape{question.etapes.length > 1 ? 's' : ''}</span>
         </h3>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={PETIT_BOUTON} onClick={onMonter} disabled={numero === 1} aria-label={`Monter l'atelier ${numero}`}>
-            ↑ Monter
+          <button type="button" className={BOUTON_FLECHE} onClick={onMonter} disabled={numero === 1} aria-label={`Monter l'atelier ${numero}`} title="Monter">
+            <span aria-hidden>↑</span>
           </button>
-          <button type="button" className={PETIT_BOUTON} onClick={onDescendre} disabled={numero === total} aria-label={`Descendre l'atelier ${numero}`}>
-            ↓ Descendre
+          <button type="button" className={BOUTON_FLECHE} onClick={onDescendre} disabled={numero === total} aria-label={`Descendre l'atelier ${numero}`} title="Descendre">
+            <span aria-hidden>↓</span>
           </button>
           <button type="button" className={PETIT_BOUTON} onClick={onDupliquer}>
             Dupliquer

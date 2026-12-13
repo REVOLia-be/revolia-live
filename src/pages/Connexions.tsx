@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
-import LogoMarque from '../composants/LogoMarque'
+import EspaceFormateur from '../composants/EspaceFormateur'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
@@ -46,7 +46,11 @@ export default function Connexions() {
       </MiseEnPageParticipant>
     )
   }
-  return <ListeApplications />
+  return (
+    <EspaceFormateur rubrique="connexions" estAdmin={formateur.est_admin}>
+      <ListeApplications />
+    </EspaceFormateur>
+  )
 }
 
 function ListeApplications() {
@@ -90,11 +94,7 @@ function ListeApplications() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-6 px-4 py-10">
-      <LogoMarque variante="vif" className="h-6 self-start" />
-      <Link to="/formateur" className="self-start text-base font-semibold text-vert underline">
-        ← Mes quiz
-      </Link>
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <h1 className="text-4xl">Applications connectées</h1>
       <p className="text-lg">
         Voici les applications (Claude, ChatGPT…) que tu as autorisées à agir dans ton espace formateur. Retirer l'accès les déconnecte tout de suite.

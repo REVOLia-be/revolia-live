@@ -1,6 +1,7 @@
 import Carte from '../Carte'
 import Photo from '../Photo'
 import BlocPhoto from './BlocPhoto'
+import ChampExtensible from './ChampExtensible'
 import { MESSAGE_DROITS, supprimerPhotoSiOrpheline } from '../../lib/photos'
 import {
   ajouterProposition,
@@ -104,11 +105,11 @@ export default function EditeurQuestion({
           Question {numero} <span className="text-base font-normal">· {libelleType}</span>
         </h3>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={PETIT_BOUTON} onClick={onMonter} disabled={numero === 1} aria-label={`Monter la question ${numero}`}>
-            ↑ Monter
+          <button type="button" className={BOUTON_FLECHE} onClick={onMonter} disabled={numero === 1} aria-label={`Monter la question ${numero}`} title="Monter">
+            <span aria-hidden>↑</span>
           </button>
-          <button type="button" className={PETIT_BOUTON} onClick={onDescendre} disabled={numero === total} aria-label={`Descendre la question ${numero}`}>
-            ↓ Descendre
+          <button type="button" className={BOUTON_FLECHE} onClick={onDescendre} disabled={numero === total} aria-label={`Descendre la question ${numero}`} title="Descendre">
+            <span aria-hidden>↓</span>
           </button>
           <button type="button" className={PETIT_BOUTON} onClick={onDupliquer}>
             Dupliquer
@@ -128,7 +129,7 @@ export default function EditeurQuestion({
         <label className="mb-1 block text-base font-semibold" htmlFor={`enonce-${question.id}`}>
           Ta question{question.image ? ' (facultatif avec une photo)' : ''}
         </label>
-        <textarea
+        <ChampExtensible
           id={`enonce-${question.id}`}
           rows={2}
           maxLength={LIMITES.enonce + 50}
@@ -176,14 +177,14 @@ export default function EditeurQuestion({
           <div className="flex flex-col gap-2">
             {question.choix.map((c, i) => (
               <div key={i}>
-              <div className="flex items-center gap-3">
+              <div className="flex items-start gap-2 sm:gap-3">
                 {sondage ? null : multiple ? (
                   <input
                     type="checkbox"
                     checked={question.bonnes.includes(i)}
                     onChange={() => basculerBonne(i)}
                     className="h-6 w-6 shrink-0 accent-vert"
-                    aria-label={`Proposition ${i + 1} : bonne réponse`}
+                    aria-label={`Proposition ${lettrePhoto(i)} : bonne réponse`}
                   />
                 ) : (
                   <input
@@ -192,22 +193,26 @@ export default function EditeurQuestion({
                     checked={question.bonne === i}
                     onChange={() => maj({ bonne: i })}
                     className="h-6 w-6 shrink-0 accent-vert"
-                    aria-label={`Proposition ${i + 1} : bonne réponse`}
+                    aria-label={`Proposition ${lettrePhoto(i)} : bonne réponse`}
                   />
                 )}
-                {enPhotos && (
-                  <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-pilule bg-vert text-base font-bold text-blanc">
-                    {lettrePhoto(i)}
-                  </span>
-                )}
-                <input
-                  value={c}
-                  maxLength={LIMITES.choix}
-                  onChange={(e) => changerChoix(i, e.target.value)}
-                  className={CHAMP}
-                  placeholder={enPhotos ? 'Légende (facultative)' : `Proposition ${i + 1}`}
-                  aria-label={enPhotos ? `Légende de la proposition ${lettrePhoto(i)}` : `Proposition ${i + 1}`}
-                />
+                <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-pilule bg-vert text-base font-bold text-surVert">
+                  {lettrePhoto(i)}
+                </span>
+                <div className="relative min-w-0 flex-1">
+                  <ChampExtensible
+                    uneLigne
+                    value={c}
+                    maxLength={LIMITES.choix}
+                    onChange={(e) => changerChoix(i, e.target.value)}
+                    className={`${CHAMP} block`}
+                    placeholder={enPhotos ? 'Légende (facultative)' : `Proposition ${lettrePhoto(i)}`}
+                    aria-label={enPhotos ? `Légende de la proposition ${lettrePhoto(i)}` : `Proposition ${lettrePhoto(i)}`}
+                  />
+                  {!sondage && (multiple ? question.bonnes.includes(i) : question.bonne === i) && (
+                    <span className="mt-1 inline-block rounded-pilule bg-reussite px-2.5 py-0.5 text-xs font-semibold text-surReussite">Bonne réponse</span>
+                  )}
+                </div>
                 <div className="flex shrink-0 gap-1">
                   <button
                     type="button"
@@ -230,12 +235,13 @@ export default function EditeurQuestion({
                 </div>
                 <button
                   type="button"
-                  className={PETIT_BOUTON}
+                  className={`${BOUTON_FLECHE} shrink-0`}
                   onClick={() => retirerChoix(i)}
                   disabled={question.choix.length <= LIMITES.choixMin}
-                  aria-label={`Retirer la proposition ${i + 1}`}
+                  aria-label={`Retirer la proposition ${lettrePhoto(i)}`}
+                  title="Retirer cette proposition"
                 >
-                  Retirer
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="block"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
                 </button>
               </div>
               {enPhotos && (
@@ -305,7 +311,13 @@ export default function EditeurQuestion({
             </div>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button type="button" className={PETIT_BOUTON} onClick={() => onChange(melangerPropositions(question))} disabled={question.choix.length < 2}>
+            <button
+              type="button"
+              className={PETIT_BOUTON}
+              onClick={() => onChange(melangerPropositions(question))}
+              disabled={question.choix.length < 2}
+              title="Change une fois l'ordre des propositions dans ce quiz (le même ordre pour tout le monde)"
+            >
               Mélanger les propositions
             </button>
             <button type="button" className={PETIT_BOUTON} onClick={ajouterChoix} disabled={question.choix.length >= LIMITES.choixMax}>
