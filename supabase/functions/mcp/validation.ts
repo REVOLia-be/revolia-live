@@ -23,11 +23,12 @@ export const LIMITES = {
   celebrationMessage: 140,
   celebrationsMax: 10,
   questionsParQuiz: 100,
+  maxReponses: { min: 1, max: 10, defaut: 1 }, // questions ouvertes : réponses par personne
 } as const
 
 const CHAMPS_QUESTION = [
   'type', 'enonce', 'choix', 'bonnes_reponses', 'annoncer_nombre',
-  'libelle_min', 'libelle_max', 'duree_secondes', 'explication',
+  'libelle_min', 'libelle_max', 'duree_secondes', 'explication', 'max_reponses',
 ]
 
 // Ligne prête à être écrite dans `questions` (hors quiz_id, ordre et id).
@@ -42,6 +43,8 @@ export interface LigneQuestion {
   libelle_max: string | null
   duree_secondes: number
   explication: string | null
+  // Toujours renseigné (la colonne est NOT NULL) : sans lui, une insertion mêlée à des lignes existantes échoue.
+  max_reponses: number
 }
 
 export interface Celebration {
@@ -201,6 +204,19 @@ export function validerQuestion(
 
   const explication = texteOptionnel(q.explication, 'explication', LIMITES.explication, etiquette, erreurs)
 
+  // Nombre de réponses par personne : questions ouvertes uniquement (1 ailleurs).
+  let maxReponses: number = LIMITES.maxReponses.defaut
+  if (!absent(q.max_reponses)) {
+    const { min, max } = LIMITES.maxReponses
+    if (!estEntier(q.max_reponses) || q.max_reponses < min || q.max_reponses > max) {
+      erreurs.push(`${etiquette} : « max_reponses » doit être un entier entre ${min} et ${max} (1 par défaut).`)
+    } else if (type !== 'ouverte' && q.max_reponses !== 1) {
+      erreurs.push(`${etiquette} : « max_reponses » ne sert qu'aux questions de type « ouverte » : retire-le.`)
+    } else {
+      maxReponses = q.max_reponses
+    }
+  }
+
   if (erreurs.length > 0) return { erreurs }
   return {
     erreurs,
@@ -215,6 +231,7 @@ export function validerQuestion(
       libelle_max: type === 'echelle' ? libMax : null,
       duree_secondes: duree,
       explication,
+      max_reponses: type === 'ouverte' ? maxReponses : 1,
     },
   }
 }

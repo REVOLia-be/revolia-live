@@ -13,5 +13,5 @@ Demande de JF du 08/12/2026 : deux nouveaux types de question.
 - Téléphone, après la question : « Merci ! +1 pour la salle » et le rappel de sa réponse.
 - Éditeur : « Permettre plusieurs choix » / « Un seul choix par personne », et « Transformer en QCM / en sondage » (les propositions sont gardées).
 - Le générateur à partir d'un PDF ne propose pas de sondages (pas de bonne réponse à tirer d'un document).
-- Connecteur MCP (1.5.0) : types `sondage` et `sondage_multiple` dans `ajouter_questions`, `creer_quiz`, `modifier_question` (sans `bonnes_reponses`).
+- Connecteur MCP (1.5.0, `max_reponses` des questions ouvertes depuis 1.6.0) : types `sondage` et `sondage_multiple` dans `ajouter_questions`, `creer_quiz`, `modifier_question` (sans `bonnes_reponses`).
 - Base : migrations 26 (valeurs d'enum) et 27 (contraintes, `repondre`, `resultats_question`, `calculer_points_question`, `export_session`, `rapport_par_jeton`). Tests : `supabase/tests/97_sondages.sql`.
