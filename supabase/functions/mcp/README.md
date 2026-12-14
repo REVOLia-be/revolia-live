@@ -47,7 +47,7 @@ Métadonnées du serveur d'autorisation : `https://igwnzxyraxxyaprdkkvu.supabase
 | `modifier_question` | Modifie des champs d'une question (par numéro ou id) |
 | `supprimer_question` | Supprime une question, renumérote (annotation « destructif ») |
 | `reordonner_questions` | Nouvel ordre, en une seule requête (contrainte d'unicité différée) |
-| `modifier_quiz` | Titre, description, célébrations |
+| `modifier_quiz` | Titre, description, célébrations, mode compétition, charte |
 | `ajouter_photo_question` | Photo de la question (remplace l'ancienne) |
 | `retirer_photo_question` | Retire la photo de la question |
 | `definir_photos_propositions` | Une photo par proposition (QCM / QCM multiple, toutes ou aucune), légendes facultatives |
@@ -57,7 +57,7 @@ Métadonnées du serveur d'autorisation : `https://igwnzxyraxxyaprdkkvu.supabase
 
 Il n'existe **aucun outil pour supprimer un quiz** ni pour lancer une session.
 
-Format d'une question : `{ type, enonce, choix?, bonnes_reponses?, annoncer_nombre?, libelle_min?, libelle_max?, duree_secondes?, explication? }`. `bonnes_reponses` = indices en base 0 (exactement 1 pour `qcm`, au moins 2 et pas toutes pour `qcm_multiple`, aucun pour `sondage` et `sondage_multiple`, qui n'ont pas de bonne réponse). Propositions limitées à 100 caractères (confort d'affichage ; la base n'impose pas cette limite).
+Format d'une question : `{ type, enonce, choix?, bonnes_reponses?, annoncer_nombre?, libelle_min?, libelle_max?, duree_secondes?, explication?, max_reponses? }`. `max_reponses` (1 à 10, défaut 1) = nombre de réponses par personne, pour le type `ouverte` uniquement ; toujours écrit (colonne NOT NULL), sinon un ajout mêlé aux questions existantes est refusé par la base. `bonnes_reponses` = indices en base 0 (exactement 1 pour `qcm`, au moins 2 et pas toutes pour `qcm_multiple`, aucun pour `sondage` et `sondage_multiple`, qui n'ont pas de bonne réponse). Propositions limitées à 100 caractères (confort d'affichage ; la base n'impose pas cette limite).
 
 ## Photos
 

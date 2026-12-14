@@ -247,6 +247,7 @@ function presenterQuestion(q: Ligne, numero: number) {
     ...(bonnes ? { bonnes_reponses: bonnes, bonnes_reponses_texte: bonnes.map((i) => q.choix?.[i]) } : {}),
     ...(q.type === 'qcm_multiple' ? { annoncer_nombre: q.annoncer_nombre } : {}),
     ...(q.type === 'echelle' ? { libelle_min: q.libelle_min, libelle_max: q.libelle_max } : {}),
+    ...(q.type === 'ouverte' ? { max_reponses: q.max_reponses ?? 1 } : {}),
     duree_secondes: q.duree_secondes,
     explication: q.explication ?? null,
     ...(q.image_question ? { photo_question: urlPhoto(q.image_question) } : {}),
@@ -266,6 +267,7 @@ function versEntree(q: Ligne): Record<string, unknown> {
     libelle_max: q.libelle_max ?? undefined,
     duree_secondes: q.duree_secondes,
     explication: q.explication ?? undefined,
+    max_reponses: q.type === 'ouverte' ? (q.max_reponses ?? 1) : undefined,
   }
 }
 
@@ -404,6 +406,11 @@ const questionSchema = z
       .string()
       .optional()
       .describe(`Le « Pourquoi ? » : 2 à 4 phrases bienveillantes affichées à toute la salle après la question, ${LIMITES.explication} caractères maximum. Recommandé pour chaque question.`),
+    max_reponses: z
+      .number()
+      .int()
+      .optional()
+      .describe(`ouverte uniquement : nombre de réponses que chaque participant peut envoyer, de ${LIMITES.maxReponses.min} à ${LIMITES.maxReponses.max} (défaut 1). Utile pour « cite tout ce qui te vient » ou un remue-méninges.`),
   })
   .passthrough() // on laisse passer les champs inconnus (ex. photos) pour les refuser avec un message explicatif
 
@@ -448,7 +455,7 @@ const INSTRUCTIONS =
   "Chartes graphiques : lister_chartes donne celles du formateur ; ne choisis une charte (paramètre « charte » de creer_quiz / modifier_quiz) que si le formateur le demande, sinon laisse la charte REVOLia par défaut. Tu ne peux pas créer de charte. " +
   "Tu ne peux pas supprimer un quiz ni lancer une session en direct ; le formateur le fait dans l'application.";
 
-const VERSION_SERVEUR = '1.5.0'
+const VERSION_SERVEUR = '1.6.0'
 const SECURITE_OUTILS = [{ type: 'oauth2', scopes: ['openid', 'email', 'profile'] }]
 
 // Liens publics d'un quiz : participation (code permanent) et page de lancement.
@@ -718,6 +725,7 @@ function construireServeur(ctx: Contexte): McpServer {
             libelle_max: z.string().nullable().optional(),
             duree_secondes: z.number().int().optional(),
             explication: z.string().nullable().optional(),
+            max_reponses: z.number().int().optional(),
           })
           .passthrough()
           .describe("Champs à changer, mêmes noms et mêmes règles que dans creer_quiz. Si tu changes les propositions, renvoie aussi bonnes_reponses."),
@@ -749,6 +757,8 @@ function construireServeur(ctx: Contexte): McpServer {
         if (champs.choix === undefined) delete fusion.choix
         if (champs.bonnes_reponses === undefined) delete fusion.bonnes_reponses
       }
+      // Une question qui n'est plus « ouverte » revient à une seule réponse par personne.
+      if (champs.type !== undefined && champs.type !== 'ouverte' && champs.max_reponses === undefined) delete fusion.max_reponses
       // Vers un sondage : les bonnes réponses de l'ancien QCM disparaissent (un sondage n'en a pas).
       if (champs.type !== undefined && estSondage(champs.type) && champs.bonnes_reponses === undefined) delete fusion.bonnes_reponses
       const r = validerQuestion(fusion, `question ${numero}`, { enonceVideAutorise: !!cible.image_question, propositionMax: cible.images_choix ? LIMITES_PHOTO.legende : undefined })
