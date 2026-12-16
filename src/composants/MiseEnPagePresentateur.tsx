@@ -10,15 +10,18 @@ import { useCharteCourante } from './HabillageCharte'
 // Toutes les couleurs viennent des variables --projete-* de theme.css (couleurs Tailwind « p… »).
 // `haut` : bandeau fixe en haut (jauge de la salle).
 // `plein` : écran en zones fixes (la page ne défile jamais, chaque zone se partage la hauteur).
-// Utilisé par tous les écrans de la séance. Aucune commande ici : tout se pilote depuis la régie (src/pages/Regie.tsx).
+// Utilisé par tous les écrans de la séance. `bas` : barre de commandes discrète de la projection (src/pages/Projection.tsx),
+// posée dans la scène pour recevoir les mêmes couleurs projetées.
 // La taille du texte suit la plus petite des deux dimensions (largeur ou hauteur) pour que tout tienne à 1366×768 comme à 1920×1080.
 export default function MiseEnPagePresentateur({
   children,
   haut,
+  bas,
   plein = false,
 }: {
   children: ReactNode
   haut?: ReactNode
+  bas?: ReactNode
   plein?: boolean
 }) {
   const { charte } = useCharteCourante()
@@ -37,6 +40,7 @@ export default function MiseEnPagePresentateur({
       >
         {children}
       </main>
+      {bas}
     </div>
   )
 }

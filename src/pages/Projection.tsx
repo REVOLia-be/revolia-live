@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
+import Bouton from '../composants/Bouton'
 import JaugeCollective from '../composants/JaugeCollective'
 import LogosEnTete from '../composants/LogosEnTete'
 import MiseEnPagePresentateur from '../composants/MiseEnPagePresentateur'
@@ -15,21 +16,21 @@ import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
 import { messageErreur } from '../lib/erreurs'
 import { useSecondesRestantes } from '../lib/horloge'
-import { estCommandeDepassee, etapeDe, piloter } from '../lib/pilotage'
+import { etapeDe } from '../lib/pilotage'
+import { usePilotageSession } from '../lib/pilotageSession'
 import { usePrechargement } from '../lib/photos'
 import { useEtatSession } from '../lib/session'
 
 // PROJECTION : ce que voit la salle (route historique /presenter/:sessionId).
 //
-// Depuis le 12/12/2026, cette vue n'a AUCUNE commande : ni bouton, ni modération, ni export, ni lien
-// d'administration. Un clic ou une touche n'y fait jamais avancer la session. Tout se pilote depuis la régie
-// (/formateur/regie/:sessionId), qui ouvre cette vue dans une autre fenêtre à placer sur le projecteur.
+// Depuis le 16/12/2026 (JF anime souvent avec un seul écran), la projection peut aussi PILOTER la session :
+//   - une barre de commandes discrète apparaît en bas quand la souris bouge, puis disparaît (avec le curseur) ;
+//   - la télécommande et les flèches du clavier y font la même chose que dans la régie.
+// Les commandes sont exactement celles de la régie (src/lib/pilotageSession.ts), gardées par l'étape vue à l'écran :
+// régie et projection peuvent être ouvertes en même temps sans jamais faire sauter une question.
+// La modération (pseudos, exclusion, coup de cœur, Masquer) reste dans la régie : elle ne doit pas s'afficher devant la salle.
 //
-// Seule exception, qui n'est pas une commande : à la fin du compte à rebours, la question est fermée
-// par le serveur à la demande de la régie OU de la projection (la première arrivée ; la deuxième est refusée
-// sans effet par piloter_session). Ainsi, la fin du temps ne dépend pas d'une fenêtre restée en arrière-plan.
-//
-// `?apercu` : vue miniature affichée dans la régie (pas de raccourcis, pas de barre d'outils, pas de fermeture).
+// `?apercu` : vue miniature affichée dans la régie (pas de raccourcis, pas de barre, pas de fermeture automatique).
 
 export default function Projection() {
   const { sessionId } = useParams()
@@ -60,9 +61,6 @@ export default function Projection() {
   return <ProjectionConnectee sessionId={sessionId ?? ''} />
 }
 
-// Touches d'une télécommande de présentation (ou du clavier) : sur la projection, elles ne pilotent rien.
-const TOUCHES_TELECOMMANDE = ['PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', ' ', 'Enter', 'n', 'N']
-
 function ProjectionConnectee({ sessionId }: { sessionId: string }) {
   const apercu = new URLSearchParams(useLocation().search).has('apercu')
   const { etat, participants, decalage, erreur, connexionPerdue, recharger } = useEtatSession(sessionId, {
@@ -72,11 +70,10 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
   const secondes = useSecondesRestantes(question?.fin_reponses_le, decalage)
   usePrechargement(etat?.question?.image, etat?.question?.images_choix)
 
-  // --- Réglages d'affichage reçus de la régie (même ordinateur) -------------------------------
+  // --- Réglages d'affichage, partagés avec la régie si elle est ouverte sur cet ordinateur -----------
   const [noir, setNoir] = useState(false)
-  const noirRef = useRef(noir)
-  noirRef.current = noir
   const [indiceBilan, setIndiceBilan] = useState<number | null>(null)
+  const [mur, setMur] = useState({ pages: 1, page: 0 })
   const [regieVue, setRegieVue] = useState(0) // dernier signe de vie de la régie (ms)
   const canal = useCanalProjection(sessionId, (m: MessageProjection) => {
     if (m.type === 'affichage') {
@@ -92,8 +89,12 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
 
   useEffect(() => {
     canal.envoyer({ type: 'demande' })
-    // Le mur de réponses annonce son nombre de pages : on le transmet à la régie (boutons « Réponses suivantes »).
-    const relais = (e: Event) => canal.envoyer({ type: 'mur', ...(e as CustomEvent<{ pages: number; page: number }>).detail })
+    // Le mur de réponses annonce son nombre de pages : on le garde (télécommande) et on le transmet à la régie.
+    const relais = (e: Event) => {
+      const detail = (e as CustomEvent<{ pages: number; page: number }>).detail
+      setMur(detail)
+      canal.envoyer({ type: 'mur', ...detail })
+    }
     window.addEventListener('mur-etat', relais)
     if (apercu) return () => window.removeEventListener('mur-etat', relais)
     const vie = window.setInterval(() => canal.envoyer({ type: 'projection-active' }), 4000)
@@ -107,46 +108,55 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
     }
   }, [canal, apercu])
 
-  // --- Fin du compte à rebours : fermeture à 0 + 1,5 s (le serveur accepte encore 2 s de retard) ----------
-  const tentee = useRef<string | null>(null)
+  // Nouvelle étape : le bilan repart du début (comme dans la régie).
+  const etape = etat ? etapeDe(etat) : ''
   useEffect(() => {
-    if (apercu || !etat || !question || question.type === 'atelier' || secondes !== 0) return
-    const etape = etapeDe(etat)
-    if (tentee.current === etape) return
-    const minuteur = window.setTimeout(() => {
-      tentee.current = etape
-      piloter(sessionId, 'fermer_question', etape)
-        .then(recharger)
-        .catch((e) => {
-          if (estCommandeDepassee(e)) recharger() // la régie l'a déjà fermée
-          else tentee.current = null // réseau : on réessaiera au prochain passage
-        })
-    }, 1500)
-    return () => window.clearTimeout(minuteur)
+    if (!etat || (etat.etat !== 'bilan' && etat.etat !== 'terminee')) setIndiceBilan(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question?.id, secondes, apercu])
+  }, [etape])
 
-  // --- Clavier : B ou « . » = écran noir (affichage seulement), F = plein écran. Rien d'autre. ---------------
+  const changerNoir = useCallback(
+    (actif: boolean) => {
+      setNoir(actif)
+      canal.envoyer({ type: 'noir', actif })
+    },
+    [canal],
+  )
+
+  // --- Commandes : les mêmes que dans la régie ---------------------------------------------------
+  const pilotage = usePilotageSession({
+    sessionId,
+    etat,
+    secondes,
+    recharger,
+    connexionPerdue,
+    indiceBilan,
+    choisirSectionBilan: (i) => {
+      setIndiceBilan(i)
+      canal.envoyer({ type: 'bilan', indice: i })
+    },
+    noir,
+    changerNoir,
+    mur,
+    pageMur: (sens) => window.dispatchEvent(new CustomEvent('mur-page', { detail: sens })),
+    fermetureAuto: !apercu,
+  })
+  const { toucheTelecommande } = pilotage
+
+  // --- Clavier et télécommande : → / Page suivante = action principale, ← = retour, B = écran noir, F = plein écran ---
   useEffect(() => {
     if (apercu) return
     function touche(e: KeyboardEvent) {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
-      if (e.key === 'b' || e.key === 'B' || e.key === '.') {
-        e.preventDefault()
-        const actif = !noirRef.current
-        setNoir(actif)
-        canal.envoyer({ type: 'noir', actif })
-      } else if (e.key === 'f' || e.key === 'F') {
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && (e.key === 'f' || e.key === 'F')) {
         e.preventDefault()
         basculerPleinEcran()
-      } else if (TOUCHES_TELECOMMANDE.includes(e.key)) {
-        e.preventDefault() // pas de défilement de la page ; la régie prévient le formateur
-        canal.envoyer({ type: 'touche-ignoree' })
+        return
       }
+      toucheTelecommande(e)
     }
     window.addEventListener('keydown', touche)
     return () => window.removeEventListener('keydown', touche)
-  }, [apercu, canal])
+  }, [apercu, toucheTelecommande])
 
   if (!etat) {
     return (
@@ -161,10 +171,20 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
   const haut = enBilan ? undefined : <JaugeCollective jauge={etat.jauge} variante="grande" />
   const classementProjete = etat.etat === 'resultats' && etat.competition?.affichage === 'classement'
   const totalReponses = etat.question?.nb_reponses_total ?? null
+  const barre = apercu ? undefined : (
+    <BarreCommandes
+      sessionId={sessionId}
+      regieVue={regieVue}
+      termine={etat.etat === 'terminee'}
+      noir={noir}
+      changerNoir={changerNoir}
+      pilotage={pilotage}
+    />
+  )
 
   return (
     <ConnexionPerdueContext.Provider value={connexionPerdue}>
-      <MiseEnPagePresentateur haut={haut} plein>
+      <MiseEnPagePresentateur haut={haut} bas={barre} plein>
         {etat.etat === 'attente' && <EcranAttente etat={etat} participants={participants} />}
         {etat.etat === 'question' && etat.question?.type === 'atelier' && <EcranAtelier etat={etat} />}
         {etat.etat === 'question' && etat.question && etat.question.type !== 'atelier' && (
@@ -177,11 +197,10 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
         {!classementProjete && etat.etat === 'resultats' && etat.question && etat.question.type !== 'atelier' && (
           <EcranResultats key={etat.question.id} etat={etat} />
         )}
-        {enBilan && <EcranBilan etat={etat} indice={indiceBilan} />}
+        {enBilan && <EcranBilan etat={etat} indice={pilotage.indiceEffectif} />}
       </MiseEnPagePresentateur>
-      {!apercu && <OutilsProjection sessionId={sessionId} regieVue={regieVue} />}
       {noir && (
-        <div aria-label="Écran noir" className="fixed inset-0 z-50 flex items-center justify-center bg-bleuViolet">
+        <div aria-label="Écran noir" onClick={() => changerNoir(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-bleuViolet">
           <LogosEnTete variante="clair" className="h-[10vh]" />
         </div>
       )}
@@ -194,11 +213,30 @@ function basculerPleinEcran() {
   else void document.documentElement.requestFullscreen?.().catch(() => {})
 }
 
-// Petite barre d'outils invisible pour la salle : elle n'apparaît que quand la souris bouge sur la projection
-// (et au tout début si aucune régie n'est ouverte sur cet ordinateur). Plein écran, et lien vers la régie.
-// Le curseur disparaît aussi quand la souris ne bouge plus.
-function OutilsProjection({ sessionId, regieVue }: { sessionId: string; regieVue: number }) {
+// Barre de commandes, invisible pour la salle la plupart du temps : elle apparaît en bas quand la souris bouge
+// (et au chargement), reste tant que la souris est dessus ou qu'un message est affiché, puis disparaît avec le curseur.
+const CLASSE_LIEN =
+  'flex min-h-[44px] items-center rounded-pilule border-2 border-transparent px-3 font-semibold underline underline-offset-4 hover:border-pSurCarte'
+const CLASSE_SECONDAIRE =
+  'flex min-h-[48px] items-center rounded-champ border-2 border-pSurCarte bg-transparent px-5 font-titre font-extrabold text-pSurCarte disabled:opacity-60'
+
+function BarreCommandes({
+  sessionId,
+  regieVue,
+  termine,
+  noir,
+  changerNoir,
+  pilotage,
+}: {
+  sessionId: string
+  regieVue: number
+  termine: boolean
+  noir: boolean
+  changerNoir: (actif: boolean) => void
+  pilotage: ReturnType<typeof usePilotageSession>
+}) {
   const [visible, setVisible] = useState(true)
+  const [survol, setSurvol] = useState(false)
   const [pleinEcran, setPleinEcran] = useState(Boolean(document.fullscreenElement))
   const [maintenant, setMaintenant] = useState(Date.now())
   const minuteur = useRef<number | undefined>(undefined)
@@ -222,31 +260,68 @@ function OutilsProjection({ sessionId, regieVue }: { sessionId: string; regieVue
     }
   }, [])
 
+  const { actions, enCours, conseil, erreurAction, info } = pilotage
+  const message = erreurAction ?? conseil ?? info
+  const affichee = visible || survol || Boolean(message) || enCours
   const regieOuverte = maintenant - regieVue < 10_000
-  useEffect(() => {
-    document.documentElement.classList.toggle('curseur-cache', !visible)
-    return () => document.documentElement.classList.remove('curseur-cache')
-  }, [visible])
 
-  if (!visible) return null
+  useEffect(() => {
+    document.documentElement.classList.toggle('curseur-cache', !affichee)
+    return () => document.documentElement.classList.remove('curseur-cache')
+  }, [affichee])
+
+  if (!affichee) return null
   return (
-    <div
-      data-outils-projection
-      className="fixed right-[1.5vw] top-[1.2vh] z-40 flex items-center gap-2 rounded-pilule bg-blanc px-2 py-1 text-bleuViolet shadow-lg"
-      style={{ fontSize: 'max(14px, 1.8vh)' }}
-    >
-      {!regieOuverte && (
-        <a
-          href={`/formateur/regie/${sessionId}`}
-          target={`revolia-regie-${sessionId}`}
-          className="flex min-h-[44px] items-center rounded-pilule px-3 font-semibold underline"
-        >
-          Ouvrir la régie
-        </a>
-      )}
-      <button type="button" onClick={basculerPleinEcran} className="flex min-h-[44px] items-center rounded-pilule px-3 font-semibold underline">
-        {pleinEcran ? 'Quitter le plein écran' : 'Plein écran'}
-      </button>
+    <div className="pointer-events-none fixed inset-x-0 bottom-[2vh] z-40 flex justify-end px-[2vw]">
+      <div
+        data-barre-commandes
+        onMouseEnter={() => setSurvol(true)}
+        onMouseLeave={() => setSurvol(false)}
+        className="pointer-events-auto flex max-w-full flex-col gap-2 rounded-carte border-2 border-pTrait bg-pCarte px-3 py-2 text-pSurCarte shadow-lg"
+        style={{ fontSize: 'max(15px, 1.9vh)' }}
+      >
+        {message && (
+          <p role={erreurAction ? 'alert' : 'status'} className="px-2 font-semibold">
+            {message}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {actions.secondaires.map((a) => (
+            <button key={a.libelle} type="button" onClick={a.faire} disabled={enCours} className={CLASSE_SECONDAIRE}>
+              {a.libelle}
+            </button>
+          ))}
+          {actions.principale && (
+            <Bouton
+              type="button"
+              onClick={actions.principale.faire}
+              disabled={enCours}
+              aria-keyshortcuts="PageDown ArrowRight"
+              className="!min-h-[48px] !w-auto px-6"
+              style={{ fontSize: '1.05em' }}
+            >
+              {enCours ? 'Envoi…' : actions.principale.libelle}
+            </Bouton>
+          )}
+          <span aria-hidden className="mx-1 h-8 w-px bg-pTrait" />
+          <button type="button" onClick={() => changerNoir(!noir)} className={CLASSE_LIEN}>
+            Écran noir
+          </button>
+          <button type="button" onClick={basculerPleinEcran} className={CLASSE_LIEN}>
+            {pleinEcran ? 'Quitter le plein écran' : 'Plein écran'}
+          </button>
+          {!regieOuverte && !termine && (
+            <a href={`/formateur/regie/${sessionId}`} target={`revolia-regie-${sessionId}`} className={CLASSE_LIEN}>
+              Ouvrir la régie
+            </a>
+          )}
+          {termine && (
+            <a href="/formateur" className={CLASSE_LIEN}>
+              Mes quiz
+            </a>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

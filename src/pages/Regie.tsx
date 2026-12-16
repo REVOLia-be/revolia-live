@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import LogoMarque from '../composants/LogoMarque'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
-import { indiceParDefaut, NOMS_SECTIONS, sectionsDuBilan } from '../composants/presentateur/EcranBilan'
+import { NOMS_SECTIONS } from '../composants/presentateur/EcranBilan'
 import { appelerRpc } from '../lib/api'
 import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
-import { estErreurReseau, messageErreur } from '../lib/erreurs'
+import { messageErreur } from '../lib/erreurs'
 import { exporterSession } from '../lib/exporter'
 import { dureeEffective, useSecondesRestantes } from '../lib/horloge'
 import HorlogeRonde from '../composants/HorlogeRonde'
-import { estCommandeDepassee, etapeDe, piloter, type CommandePilotage } from '../lib/pilotage'
+import { etapeDe } from '../lib/pilotage'
+import { usePilotageSession } from '../lib/pilotageSession'
 import { changerModeProjection, useModeProjection } from '../lib/projection'
 import { useEtatSession, type EtatSession, type ParticipantListe, type TypeQuestion } from '../lib/session'
 import { supabase } from '../lib/supabase'
@@ -77,14 +78,6 @@ interface LigneDeroule {
   fermee_le: string | null
 }
 
-interface Action {
-  libelle: string
-  faire: () => void
-  variante?: 'principal' | 'secondaire'
-  /** Touche « suivant » de la télécommande : demande une deuxième pression avant d'agir. */
-  confirmerTouche?: string
-}
-
 function libelleEtat(etat: EtatSession): string {
   const q = etat.question
   switch (etat.etat) {
@@ -112,19 +105,11 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
   const question = etat?.etat === 'question' ? etat.question : undefined
   const secondes = useSecondesRestantes(question?.fin_reponses_le, decalage)
 
-  const [enCours, setEnCours] = useState(false)
-  const [erreurAction, setErreurAction] = useState<string | null>(null)
-  const [erreurReseau, setErreurReseau] = useState(false)
-  const [info, setInfo] = useState<string | null>(null)
-  const [conseil, setConseil] = useState<string | null>(null)
-  const enCoursRef = useRef(false) // garde immédiate contre le double clic (avant même le prochain rendu)
-
   // --- Réglages d'affichage partagés avec la projection (même ordinateur) -------------------------
   const [noir, setNoir] = useState(false)
   const [indiceBilan, setIndiceBilan] = useState<number | null>(null)
   const [mur, setMur] = useState({ pages: 1, page: 0 })
   const [projectionVue, setProjectionVue] = useState(0)
-  const [toucheIgnoree, setToucheIgnoree] = useState(0)
   const affichage = useRef({ noir, indiceBilan })
   affichage.current = { noir, indiceBilan }
 
@@ -132,9 +117,9 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
     if (m.type === 'demande') canal.envoyer({ type: 'affichage', noir: affichage.current.noir, bilan: affichage.current.indiceBilan })
     else if (m.type === 'mur') setMur({ pages: m.pages, page: m.page })
     else if (m.type === 'noir') setNoir(m.actif)
+    else if (m.type === 'bilan') setIndiceBilan(m.indice)
     else if (m.type === 'projection-active') setProjectionVue(Date.now())
     else if (m.type === 'projection-fermee') setProjectionVue(0)
-    else if (m.type === 'touche-ignoree') setToucheIgnoree(Date.now())
   })
   useEffect(() => {
     canal.envoyer({ type: 'affichage', noir, bilan: indiceBilan })
@@ -153,72 +138,20 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [etape])
 
-  // --- Commandes ------------------------------------------------------------------------------
-  const commande = useCallback(
-    async (nom: CommandePilotage) => {
-      if (!etat || enCoursRef.current) return
-      enCoursRef.current = true
-      setEnCours(true)
-      setErreurAction(null)
-      setErreurReseau(false)
-      setInfo(null)
-      try {
-        await piloter(sessionId, nom, etapeDe(etat))
-      } catch (e) {
-        if (estCommandeDepassee(e)) setInfo("La session avait déjà avancé (double clic ou autre écran) : rien n'a été changé, l'affichage est à jour.")
-        else if (estErreurReseau(e)) {
-          setErreurReseau(true)
-          setErreurAction("La commande n'est pas partie (connexion perdue) : rien n'a changé. Réessaie quand la connexion revient.")
-        } else setErreurAction(messageErreur(e))
-      } finally {
-        enCoursRef.current = false
-        setEnCours(false)
-        recharger()
-      }
-    },
-    [etat, sessionId, recharger],
-  )
-
-  // Retour du réseau : le message d'une commande partie hors ligne n'a plus lieu d'être (l'état affiché vient d'être rechargé).
-  useEffect(() => {
-    if (!connexionPerdue && erreurReseau) {
-      setErreurReseau(false)
-      setErreurAction(null)
-    }
-  }, [connexionPerdue, erreurReseau])
-
-  // Fin du compte à rebours : la question se ferme seule, 1,5 s après zéro (le serveur accepte encore 2 s de retard
-  // pour les réponses parties juste avant la fin). La projection fait la même demande : la première passe, l'autre est refusée sans effet.
-  const fermetureTentee = useRef<string | null>(null)
-  useEffect(() => {
-    if (!etat || !question || question.type === 'atelier' || secondes !== 0) return
-    const e = etapeDe(etat)
-    if (fermetureTentee.current === e) return
-    const minuteur = window.setTimeout(() => {
-      fermetureTentee.current = e
-      piloter(sessionId, 'fermer_question', e)
-        .then(recharger)
-        .catch((err) => {
-          if (estCommandeDepassee(err)) recharger()
-          else {
-            fermetureTentee.current = null
-            setErreurAction(`${messageErreur(err)} La question n'a pas pu se fermer : clique sur « Voir les résultats maintenant ».`)
-          }
-        })
-    }, 1500)
-    return () => window.clearTimeout(minuteur)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question?.id, secondes])
-
-  async function revenir(confirmer: boolean) {
-    if (!etat?.a_question_precedente) return
-    const n = etat.etat === 'question' ? (etat.question?.nb_reponses ?? 0) : 0
-    if (confirmer && n > 0) {
-      const texte = `${n} personne${n > 1 ? 's ont' : ' a'} déjà répondu à cette question. Revenir en arrière efface ces réponses ; tu pourras la reposer ensuite. Continuer ?`
-      if (!window.confirm(texte)) return
-    }
-    await commande('revenir_question_precedente')
-  }
+  // --- Commandes (partagées avec la projection : src/lib/pilotageSession.ts) -----------------------
+  const { actions, enCours, erreurAction, setErreurAction, info, conseil, sections, indiceEffectif, toucheTelecommande } = usePilotageSession({
+    sessionId,
+    etat,
+    secondes,
+    recharger,
+    connexionPerdue,
+    indiceBilan,
+    choisirSectionBilan: setIndiceBilan,
+    noir,
+    changerNoir: setNoir,
+    mur,
+    pageMur: (sens) => canal.envoyer({ type: 'mur-page', sens }),
+  })
 
   async function actionFormateur(fonction: string, parametres: Record<string, unknown>) {
     setErreurAction(null)
@@ -235,154 +168,11 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
     await actionFormateur('exclure_participant', { p_participant: p.id })
   }
 
-  // --- Bilan : sections (affichage seulement) --------------------------------------------------
-  const sections = etat?.bilan ? sectionsDuBilan(etat.bilan) : []
-  const derniereSection = Math.max(0, sections.length - 1)
-  const indiceEffectif = etat && (etat.etat === 'bilan' || etat.etat === 'terminee') ? Math.min(indiceBilan ?? indiceParDefaut(etat), derniereSection) : 0
-  const allerSection = (i: number) => setIndiceBilan(Math.max(0, Math.min(i, derniereSection)))
-
-  // --- Action principale et actions secondaires de l'étape courante -------------------------------
-  const actions = etat ? actionsDuMoment() : { principale: null, secondaires: [] as Action[] }
-  function actionsDuMoment(): { principale: Action | null; secondaires: Action[] } {
-    const e = etat!
-    const q = e.question
-    const dernier = !q || q.ordre >= e.nb_questions
-    const suite: Action = dernier
-      ? { libelle: 'Voir le bilan', faire: () => void commande('passer_au_bilan') }
-      : { libelle: 'Question suivante', faire: () => void commande('ouvrir_question') }
-    const retour: Action[] =
-      e.a_question_precedente && (e.etat === 'question' || e.etat === 'resultats')
-        ? [{ libelle: '← Question précédente', faire: () => void revenir(true), variante: 'secondaire' }]
-        : []
-    switch (e.etat) {
-      case 'attente':
-        return { principale: { libelle: 'Lancer la première question', faire: () => void commande('ouvrir_question') }, secondaires: [] }
-      case 'question':
-        if (q?.type === 'atelier') {
-          return {
-            principale: { libelle: "Terminer l'atelier", faire: () => void commande('fermer_question'), confirmerTouche: "Appuie encore pour terminer l'atelier" },
-            secondaires: retour,
-          }
-        }
-        return {
-          principale: {
-            libelle: 'Voir les résultats maintenant',
-            faire: () => void commande('fermer_question'),
-            confirmerTouche: secondes !== null && secondes > 0 ? 'Appuie encore pour arrêter la question' : undefined,
-          },
-          secondaires: retour,
-        }
-      case 'resultats':
-        if (e.competition?.affichage === 'classement') {
-          return {
-            principale: suite,
-            secondaires: [{ libelle: 'Revenir aux résultats', faire: () => void commande('masquer_classement'), variante: 'secondaire' }, ...retour],
-          }
-        }
-        if (e.competition) {
-          return {
-            principale: { libelle: 'Projeter le classement', faire: () => void commande('afficher_classement') },
-            secondaires: [{ ...suite, variante: 'secondaire' }, ...retour],
-          }
-        }
-        return { principale: suite, secondaires: retour }
-      case 'bilan':
-      case 'terminee': {
-        const precedent: Action[] =
-          indiceEffectif > 0 ? [{ libelle: '← Section précédente', faire: () => allerSection(indiceEffectif - 1), variante: 'secondaire' }] : []
-        if (indiceEffectif < derniereSection) {
-          const nom = NOMS_SECTIONS[sections[indiceEffectif + 1]]
-          return { principale: { libelle: `Suite : ${nom}`, faire: () => allerSection(indiceEffectif + 1) }, secondaires: precedent }
-        }
-        if (e.etat === 'bilan') {
-          return {
-            principale: { libelle: 'Terminer le quiz', faire: () => void commande('terminer_session'), confirmerTouche: 'Appuie encore pour terminer le quiz' },
-            secondaires: precedent,
-          }
-        }
-        return { principale: null, secondaires: precedent }
-      }
-    }
-  }
-
-  // --- Télécommande de présentation (elle envoie des touches) : active quand la RÉGIE a le focus ---------
-  const courant = useRef({ etat, enCours, noir, actions, mur, revenir })
-  courant.current = { etat, enCours, noir, actions, mur, revenir }
-  const armee = useRef<{ message: string; jusqua: number } | null>(null)
-  const dernierGeste = useRef(0)
+  // --- Télécommande de présentation : active quand la RÉGIE a le focus ------------------------------
   useEffect(() => {
-    const SUIVANT = ['PageDown', 'ArrowRight', 'ArrowDown', ' ', 'Enter']
-    const PRECEDENT = ['PageUp', 'ArrowLeft', 'ArrowUp']
-    const ECRAN_NOIR = ['b', 'B', '.']
-    function demander(message: string): boolean {
-      const maintenant = Date.now()
-      if (armee.current?.message === message && maintenant < armee.current.jusqua) {
-        armee.current = null
-        setConseil(null)
-        return true
-      }
-      armee.current = { message, jusqua: maintenant + 3000 }
-      setConseil(message)
-      window.setTimeout(() => {
-        if (armee.current && Date.now() >= armee.current.jusqua) {
-          armee.current = null
-          setConseil(null)
-        }
-      }, 3050)
-      return false
-    }
-    function touche(e: KeyboardEvent) {
-      const suivant = SUIVANT.includes(e.key)
-      const precedent = PRECEDENT.includes(e.key)
-      const ecranNoir = ECRAN_NOIR.includes(e.key)
-      const murSuivant = e.key === 'n' || e.key === 'N'
-      if (!suivant && !precedent && !ecranNoir && !murSuivant) return
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
-      const cible = e.target instanceof HTMLElement ? e.target : null
-      if (cible?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return
-      // Espace / Entrée sur un bouton qui a le focus : le navigateur clique déjà (pas de double déclenchement).
-      if ((e.key === ' ' || e.key === 'Enter') && cible?.closest('button, a')) return
-      const c = courant.current
-      if (!c.etat) return
-      e.preventDefault()
-      if (ecranNoir) {
-        setNoir((n) => !n)
-        return
-      }
-      if (c.noir) {
-        setNoir(false) // retire le voile, sans autre action
-        dernierGeste.current = Date.now()
-        return
-      }
-      const murPagine = c.mur.pages > 1 && c.etat.etat === 'resultats'
-      if (murPagine && (precedent || murSuivant)) {
-        canal.envoyer({ type: 'mur-page', sens: precedent ? -1 : 1 })
-        return
-      }
-      if (murSuivant) return
-      const maintenant = Date.now()
-      if (maintenant - dernierGeste.current < 700 || c.enCours) return
-      dernierGeste.current = maintenant
-
-      if (precedent) {
-        if (c.etat.etat === 'bilan' || c.etat.etat === 'terminee') {
-          c.actions.secondaires.find((a) => a.libelle.startsWith('← Section'))?.faire()
-          return
-        }
-        if (c.etat.a_question_precedente && (c.etat.etat === 'question' || c.etat.etat === 'resultats')) {
-          if (c.etat.etat === 'question' && !demander('Appuie encore pour revenir à la question précédente (les réponses à celle-ci seront effacées)')) return
-          void c.revenir(false)
-        }
-        return
-      }
-      const a = c.actions.principale
-      if (!a) return
-      if (a.confirmerTouche && !demander(a.confirmerTouche)) return
-      a.faire()
-    }
-    window.addEventListener('keydown', touche)
-    return () => window.removeEventListener('keydown', touche)
-  }, [canal])
+    window.addEventListener('keydown', toucheTelecommande)
+    return () => window.removeEventListener('keydown', toucheTelecommande)
+  }, [toucheTelecommande])
 
   // --- Rendu ------------------------------------------------------------------------------------
   if (!etat) {
@@ -402,7 +192,6 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
   }
 
   const termine = etat.etat === 'terminee'
-  const toucheRecente = Date.now() - toucheIgnoree < 8000
 
   return (
     <div className="min-h-dvh bg-fond">
@@ -411,11 +200,6 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
       {connexionPerdue && (
         <p role="status" className="border-b border-trait bg-blanc px-6 py-3 text-lg font-semibold">
           Connexion perdue : on réessaie. Les commandes repartiront dès le retour du réseau ; l'état affiché sera alors remis à jour.
-        </p>
-      )}
-      {toucheRecente && (
-        <p role="status" className="border-b border-trait bg-blanc px-6 py-3 text-lg font-semibold">
-          Une touche a été pressée sur la projection : elle ne pilote rien. Clique une fois dans cette fenêtre (la régie) pour utiliser ta télécommande.
         </p>
       )}
 
@@ -484,7 +268,7 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
               </p>
             )}
             <p className="mt-4 text-sm text-gris">
-              Télécommande ou clavier (régie au premier plan) : → ou Page suivante = action principale ; ← = retour ; B = écran noir.
+              Télécommande ou clavier (dans la régie ou sur la projection, celle qui est au premier plan) : → ou Page suivante = action principale ; ← = retour ; B = écran noir.
             </p>
           </section>
 
