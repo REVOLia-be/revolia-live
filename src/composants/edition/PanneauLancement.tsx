@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Bouton from '../Bouton'
 import { appelerRpc } from '../../lib/api'
 import { messageErreur } from '../../lib/erreurs'
+import { lireModeAnimation, memoriserModeAnimation, type ModeAnimation } from '../../lib/modeAnimation'
 import { supabase } from '../../lib/supabase'
 
 const formatLancee = new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -21,6 +22,7 @@ export default function PanneauLancement({
 }) {
   const navigate = useNavigate()
   const [parTable, setParTable] = useState(false)
+  const [mode, setMode] = useState<ModeAnimation>(lireModeAnimation)
   const [noms, setNoms] = useState('')
   const [lancement, setLancement] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -65,7 +67,9 @@ export default function PanneauLancement({
         p_mode_tables: parTable,
         p_noms_tables: parTable ? tables : null,
       })
-      navigate(`/formateur/regie/${resultat.session_id}`) // la régie ; la projection s'ouvre depuis elle
+      memoriserModeAnimation(mode)
+      // Un écran : directement la projection (avec sa barre de commandes). Deux écrans : la régie, qui ouvre la projection.
+      navigate(mode === 'un_ecran' ? `/presenter/${resultat.session_id}` : `/formateur/regie/${resultat.session_id}`)
     } catch (e) {
       setErreur(messageErreur(e))
       setLancement(false)
@@ -74,6 +78,30 @@ export default function PanneauLancement({
 
   return (
     <div className="flex flex-col gap-4">
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 text-lg font-semibold">J'anime avec</legend>
+        {(
+          [
+            ['un_ecran', 'Un seul écran', "La projection s'ouvre directement. Bouge la souris pour faire apparaître les commandes, ou utilise ta télécommande."],
+            ['deux_ecrans', 'Deux écrans', 'La régie reste sur ton ordinateur, la projection va sur le projecteur.'],
+          ] as const
+        ).map(([valeur, titre, aide]) => (
+          <label key={valeur} className="flex min-h-[44px] items-start gap-3 py-1 text-lg">
+            <input
+              type="radio"
+              name="mode-animation"
+              value={valeur}
+              checked={mode === valeur}
+              onChange={() => setMode(valeur)}
+              className="mt-1 h-6 w-6 shrink-0 accent-vert"
+            />
+            <span>
+              <span className="font-semibold">{titre}</span>
+              <span className="block text-base">{aide}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
       <label className="flex min-h-[44px] items-center gap-3 text-lg">
         <input
           type="checkbox"
@@ -119,8 +147,9 @@ export default function PanneauLancement({
         </Bouton>
       )}
       <p className="text-base">
-        Ouvre la régie pour piloter la session. Utilise ensuite « Ouvrir la projection » pour afficher le quiz aux participants. Sur l'écran projeté,
-        la touche F (ou le bouton « Plein écran ») passe en plein écran.
+        {mode === 'un_ecran'
+          ? "Sur l'écran projeté, la touche F (ou le bouton « Plein écran ») passe en plein écran. La modération des réponses reste dans la régie (« Ouvrir la régie » dans la barre)."
+          : "Ouvre la régie pour piloter la session. Utilise ensuite « Ouvrir la projection » pour afficher le quiz aux participants. Sur l'écran projeté, la touche F (ou le bouton « Plein écran ») passe en plein écran."}
       </p>
     </div>
   )

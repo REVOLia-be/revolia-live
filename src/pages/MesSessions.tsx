@@ -10,6 +10,7 @@ import { appelerRpc } from '../lib/api'
 import { useFormateur } from '../lib/auth'
 import { exporterSession } from '../lib/exporter'
 import { messageErreur } from '../lib/erreurs'
+import { lienReprise, lireModeAnimation } from '../lib/modeAnimation'
 import { supabase } from '../lib/supabase'
 
 // SESSIONS : retrouver une occurrence (date, heure, participants), reprendre la régie d'une session en cours,
@@ -232,8 +233,8 @@ function ListeSessions() {
 
   const actionPrincipale = (s: LigneSession) =>
     enCours(s) ? (
-      <Link to={`/formateur/regie/${s.id}`} className={classeLien} onClick={(e) => e.stopPropagation()}>
-        Reprendre la régie
+      <Link to={lienReprise(s.id).adresse} className={classeLien} onClick={(e) => e.stopPropagation()}>
+        {lienReprise(s.id).libelle}
       </Link>
     ) : (
       <button
@@ -289,8 +290,8 @@ function ListeSessions() {
                     {' · '}Code <span className="font-bold tracking-widest text-vertFonce">{s.code}</span>
                   </p>
                 </div>
-                <Link to={`/formateur/regie/${s.id}`} className={classeLien}>
-                  Reprendre la régie
+                <Link to={lienReprise(s.id).adresse} className={classeLien}>
+                  {lienReprise(s.id).libelle}
                 </Link>
               </li>
             ))}
@@ -572,19 +573,24 @@ function PanneauDetails({
 
         <div className="mt-4 flex flex-col gap-2">
           {enCours(s) ? (
-            <Link to={`/formateur/regie/${s.id}`} className={classeLien}>
-              Reprendre la régie
+            <Link to={lienReprise(s.id).adresse} className={classeLien}>
+              {lienReprise(s.id).libelle}
             </Link>
           ) : (
             <a href={`/presenter/${s.id}`} target={`revolia-projection-${s.id}`} className={classeLien}>
               Voir la projection
             </a>
           )}
-          {enCours(s) && (
-            <a href={`/presenter/${s.id}`} target={`revolia-projection-${s.id}`} className={classeLienSecondaire}>
-              Voir la projection
-            </a>
-          )}
+          {enCours(s) &&
+            (lireModeAnimation() === 'un_ecran' ? (
+              <Link to={`/formateur/regie/${s.id}`} className={classeLienSecondaire}>
+                Ouvrir la régie
+              </Link>
+            ) : (
+              <a href={`/presenter/${s.id}`} target={`revolia-projection-${s.id}`} className={classeLienSecondaire}>
+                Voir la projection
+              </a>
+            ))}
           <button type="button" onClick={onExporter} disabled={exportEnCours} className={`${classeLienSecondaire} disabled:border-filet disabled:text-gris`}>
             {exportEnCours ? 'Export en cours…' : 'Exporter (CSV)'}
           </button>

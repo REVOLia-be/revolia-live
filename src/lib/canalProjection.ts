@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 
 // Petit canal entre la régie et la projection ouvertes sur LE MÊME ordinateur (même navigateur).
 //
+// Depuis le 16/12/2026, la projection pilote aussi (mode « un seul écran ») : ces réglages vont donc dans les deux sens.
 // Il ne transporte QUE des réglages d'affichage qui vivaient déjà dans la page de l'écran projeté
 // (écran noir, page du mur de réponses, section du bilan) et des signes de vie. Il ne transporte
 // jamais l'état de la session : celui-ci vient toujours du serveur (etat_session + temps réel),
@@ -21,8 +22,8 @@ export type MessageProjection =
   | { type: 'mur'; pages: number; page: number }
   /** Projection → régie : écran noir basculé depuis la projection (touche B). */
   | { type: 'noir'; actif: boolean }
-  /** Projection → régie : une touche de télécommande a été pressée sur la projection (elle n'y pilote rien). */
-  | { type: 'touche-ignoree' }
+  /** Projection → régie : section du bilan choisie depuis la projection (barre de commandes ou télécommande). */
+  | { type: 'bilan'; indice: number | null }
   /** Signes de vie (toutes les 4 s). */
   | { type: 'projection-active' }
   | { type: 'projection-fermee' }
