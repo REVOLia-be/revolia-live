@@ -22,4 +22,5 @@ psql -v ON_ERROR_STOP=1 -d "$BASE" -f 90_chartes.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 95_logo_organisateur.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 97_sondages.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 98_regie.sql
+psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99_suivi_client.sql
 echo "✅ Tous les tests SQL sont passés."

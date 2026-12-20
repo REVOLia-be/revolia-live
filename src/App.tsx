@@ -17,9 +17,20 @@ import SuiviAtelier from './pages/SuiviAtelier'
 import Rapport from './pages/Rapport'
 import Newsletter from './pages/Newsletter'
 import PageIntrouvable from './pages/PageIntrouvable'
+import SuiviClient from './pages/SuiviClient'
+import { estSiteSuivi } from './lib/suivi'
 import { HabillageParCode, HabillageParSession } from './composants/HabillageSession'
 
 export default function App() {
+  // suivi.revolia.be : seules les pages de suivi des organismes (même site, autre adresse).
+  if (estSiteSuivi()) {
+    return (
+      <Routes>
+        <Route path="/:jeton" element={<SuiviClient />} />
+        <Route path="*" element={<SuiviClient />} />
+      </Routes>
+    )
+  }
   return (
     <Routes>
       <Route path="/" element={<Accueil />} />
@@ -41,6 +52,7 @@ export default function App() {
       <Route path="/presenter/:sessionId/suivi" element={<SuiviAtelier />} />
       <Route path="/rapport/:jeton" element={<Rapport />} />
       <Route path="/newsletter/:jeton" element={<Newsletter />} />
+      <Route path="/suivi/:jeton" element={<SuiviClient />} />
       <Route path="*" element={<PageIntrouvable />} />
     </Routes>
   )

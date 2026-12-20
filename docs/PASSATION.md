@@ -18,12 +18,13 @@ Quiz en direct pour les formations présentielles de REVOLia (quiz.revolia.be). 
 - Console d'administration : formateurs, tous les quiz, rapport & suivi, chartes.
 - Régie formateur séparée de la projection (12/12/2026, migration 28 `piloter_session`) : `SPEC-REGIE.md`.
 - Horloge ronde du décompte (13/12/2026) : composant `src/composants/HorlogeRonde.tsx` (téléphone, projection, régie), calculs dans `src/lib/horloge.ts` (durée réelle = fin − ouverture fixées par le serveur), tests `node --experimental-strip-types scripts/test-horloge.mjs`. Aucune horloge propre : même source de temps que la fermeture automatique.
+- Suivi client des organismes (20/12/2026, migration 29, copie de Notion « Commandes », page suivi.revolia.be, onglet admin « Suivi clients ») : `SPEC-SUIVI-CLIENT.md`.
 - Connecteur MCP (Claude + ChatGPT) : `https://quiz.revolia.be/mcp`, 16 outils (6 lecture, 10 écriture), OAuth Supabase, aucun outil ne supprime un quiz ni ne lance une session.
 
 ## Pièges connus (à ne pas redécouvrir)
 - ChatGPT Business : laisser « Outils dynamiques » DÉSACTIVÉ dans la console ChatGPT (bug OpenAI : sinon aucun outil en conversation). Le « 1.0.0 » de la fiche ChatGPT est la version du plugin, pas du serveur.
 - Connecteur : SDK v2 `@modelcontextprotocol/server` 2.4.0 + zod 4.6.7, `createMcpHandler` (protocole 2026-07-28 + repli 2025). Liste d'outils en cache public 5 min (`cacheHints`). Journal de diagnostic dans les logs de la fonction (lignes `mcp {...}`).
-- Tests SQL locaux : `sudo pg_ctlcluster 16 main start` puis `sudo -u postgres bash supabase/tests/lancer_tests.sh` (tous les fichiers 00 à 95 doivent passer).
+- Tests SQL locaux : `sudo pg_ctlcluster 16 main start` puis `sudo -u postgres bash supabase/tests/lancer_tests.sh` (tous les fichiers 00 à 99 doivent passer).
 - Vérifier une migration en prod : comparer l'empreinte `select md5(string_agg(proname||':'||md5(prosrc), ',' order by proname, md5(prosrc))) from pg_proc p where pronamespace='public'::regnamespace and not exists (select 1 from pg_depend d where d.objid=p.oid and d.deptype='e')` entre la prod et la base de test locale.
 - Ordre de déploiement : migration d'abord (rétrocompatible), puis push sur `main`. Après un déploiement de fonction Edge, comparer les md5 des fichiers déployés avec le dépôt.
 - Fichiers de stockage (chartes, organisateurs) jamais supprimés : les sessions figées y pointent.

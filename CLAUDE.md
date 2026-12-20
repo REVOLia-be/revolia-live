@@ -79,3 +79,7 @@ La documentation de référence vit dans Notion, base « REVOLia — Documentati
 - Adresse publique : `https://quiz.revolia.be/mcp` (relais Cloudflare Pages `functions/_middleware.js`, routes limitées par `public/_routes.json`) → fonction Edge `supabase/functions/mcp` (déployée avec `verify_jwt = false`, l'authentification OAuth est faite dans le code).
 - Connexion : serveur OAuth 2.1 de Supabase Auth (Authorization Path `/oauth/consent`, page `src/pages/ConsentementOAuth.tsx`) ; retrait des accès : `src/pages/Connexions.tsx`.
 - Règles : toujours le jeton de l'utilisateur (RLS), jamais de clé service_role ; formateur actif exigé ; aucun pseudo ne sort ; aucun outil ne supprime un quiz ni ne lance une session.
+
+## Suivi client (organismes de formation)
+
+Deuxième porte d'entrée, à côté du quiz (unification prévue) : voir `docs/SPEC-SUIVI-CLIENT.md`. Notion « Commandes » reste la source ; la fonction Edge `synchro-notion` en lit une copie (lecture seule) ; page client `suivi.revolia.be/<lien>` (vouvoiement, REVOLia, séances confirmées seulement, jamais de montant, de lien Zoom ni de nom de formateur) ; onglet admin « Suivi clients ». Données conservées 5 ans. Le dépôt est public : aucune donnée client dans le code, les tests ou les PR.
