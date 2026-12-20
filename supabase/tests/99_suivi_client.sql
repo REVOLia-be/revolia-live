@@ -1,4 +1,4 @@
--- Suivi client (jalon 1) : import depuis Notion, journal, page client, administration, purge.
+-- Suivi client : import depuis Notion, journal, accès par email, administration, purge.
 -- Noms fictifs uniquement (le dépôt est public).
 \set ON_ERROR_STOP 1
 \set QUIET 1
@@ -94,7 +94,9 @@ select test.verifier((select count(*) from public.suivi_synchros where reussie) 
 -- ===== 3. Sécurité : personne ne lit les tables directement =====
 set role anon;
 select test.doit_echouer('select * from public.suivi_seances', 'permission');
+select test.doit_echouer('select * from public.suivi_connexions', 'permission');
 select test.doit_echouer('select public.suivi_importer(''{}''::jsonb)', 'permission');
+select test.doit_echouer('select public.suivi_demander_lien(''alex@exemple.be'')', 'permission');
 select test.doit_echouer('select public.suivi_admin_tableau()', 'permission');
 reset role;
 
@@ -103,55 +105,98 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f3
 set role authenticated;
 select test.doit_echouer('select * from public.suivi_organismes', 'permission');
 select test.doit_echouer('select public.suivi_importer(''{}''::jsonb)', 'permission');
+select test.doit_echouer('select public.suivi_demander_lien(''alex@exemple.be'')', 'permission');
 select test.doit_echouer('select public.suivi_admin_tableau()', 'administration');
-select test.doit_echouer('select public.suivi_admin_nouveau_lien((select id from public.suivi_organismes limit 1))', 'permission');
+select test.doit_echouer('select public.suivi_admin_regler_contact(gen_random_uuid(), false)', 'administration');
 reset role;
+
+-- Les anciens liens permanents n'existent plus
+select test.verifier(to_regprocedure('public.suivi_par_jeton(uuid)') is null, 'plus de lien permanent');
 
 -- ===== 4. Administration =====
 select set_config('test.org_a', (select id::text from public.suivi_organismes where notion_id = 'org-a'), false);
+select set_config('test.ct', (select id::text from public.suivi_contacts where notion_id = 'ct-1'), false);
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
 set role authenticated;
 select test.verifier(jsonb_array_length(public.suivi_admin_tableau()->'organismes') = 1, 'tableau : un organisme avec séances');
 select test.verifier(jsonb_array_length(public.suivi_admin_tableau()->'organismes'->0->'seances') = 3, 'tableau : 3 séances à venir (pré-réservations comprises)');
-select test.verifier(public.suivi_admin_tableau()->'organismes'->0->>'jeton' is null, 'pas de lien au départ');
-select set_config('test.jeton', public.suivi_admin_nouveau_lien(current_setting('test.org_a')::uuid)::text, false);
-select test.verifier(public.suivi_admin_tableau()->'organismes'->0->>'jeton' = current_setting('test.jeton'), 'lien créé');
+select test.verifier(public.suivi_admin_tableau()->'organismes'->0->'contacts'->0->>'email' = 'alex@exemple.be', 'tableau : la personne ayant accès');
 select test.doit_echouer('select public.suivi_admin_regler_organisme(current_setting(''test.org_a'')::uuid, true, ''souvent'')', 'inconnu');
 reset role;
 
--- ===== 5. Page client =====
+-- ===== 5. Accès par email =====
+-- Adresse inconnue ou mal écrite : rien (la fonction Edge répond la même chose au navigateur)
+select test.verifier(public.suivi_demander_lien('inconnu@exemple.be') is null, 'adresse inconnue : pas de lien');
+select test.verifier(public.suivi_demander_lien('pas une adresse') is null, 'adresse invalide : pas de lien');
+-- Adresse validée (majuscules et espaces tolérés)
+select set_config('test.lien', public.suivi_demander_lien('  ALEX@exemple.be ')->>'jeton', false);
+select test.verifier(length(current_setting('test.lien')) = 64, 'adresse validée : un lien');
+select test.verifier(not exists (select 1 from public.suivi_demandes_lien where jeton_hash = current_setting('test.lien')), 'jeton jamais stocké en clair');
+
 set role anon;
-select set_config('test.page', public.suivi_par_jeton(current_setting('test.jeton')::uuid)::text, false);
+select test.doit_echouer('select public.suivi_ouvrir_lien(''faux'')', 'plus valable');
+select set_config('test.cnx', public.suivi_ouvrir_lien(current_setting('test.lien')), false);
+-- Usage unique
+select test.doit_echouer('select public.suivi_ouvrir_lien(current_setting(''test.lien''))', 'plus valable');
+select set_config('test.page', public.suivi_mon_suivi(current_setting('test.cnx'))::text, false);
+select test.doit_echouer('select public.suivi_mon_suivi(''faux'')', 'expiré');
 reset role;
-select test.verifier(current_setting('test.page')::jsonb->>'organisme' = 'Organisme A', 'page : nom de l''organisme');
-select test.verifier(jsonb_array_length(current_setting('test.page')::jsonb->'seances') = 3, 'page : c-1, c-2 confirmées + c-3 annulée');
+select test.verifier(current_setting('test.page')::jsonb->'organismes'->0->>'nom' = 'Organisme A', 'page : nom de l''organisme');
+select test.verifier(jsonb_array_length(current_setting('test.page')::jsonb->'organismes'->0->'seances') = 3, 'page : c-1, c-2 confirmées + c-3 annulée');
 select test.verifier(current_setting('test.page') not like '%zoom%', 'page : jamais le lien de connexion');
 select test.verifier(current_setting('test.page') not ilike '%factur%', 'page : jamais le mot facturé');
-select test.verifier(current_setting('test.page') not like '%alex%', 'page : jamais l''email du contact');
-select test.verifier((select bool_and(x ? 'statut') from jsonb_array_elements(current_setting('test.page')::jsonb->'seances') x), 'page : statut client présent');
-select test.verifier((select derniere_visite_le is not null from public.suivi_liens where jeton = current_setting('test.jeton')::uuid), 'visite notée');
+select test.verifier((select bool_and(x ? 'statut') from jsonb_array_elements(current_setting('test.page')::jsonb->'organismes'->0->'seances') x), 'page : statut client présent');
+select test.verifier((select derniere_visite_le is not null from public.suivi_connexions where jeton_hash = public.suivi_empreinte(current_setting('test.cnx'))), 'visite notée');
 
--- Nouveau lien : l'ancien ne marche plus
+-- Lien expiré
+select set_config('test.lien2', public.suivi_demander_lien('alex@exemple.be')->>'jeton', false);
+update public.suivi_demandes_lien set expire_le = now() - interval '1 minute' where jeton_hash = public.suivi_empreinte(current_setting('test.lien2'));
+set role anon;
+select test.doit_echouer('select public.suivi_ouvrir_lien(current_setting(''test.lien2''))', 'plus valable');
+reset role;
+-- Trois demandes par heure au plus pour une adresse
+select test.verifier(public.suivi_demander_lien('alex@exemple.be') is not null, '3e demande acceptée');
+select test.verifier(public.suivi_demander_lien('alex@exemple.be') is null, '4e demande refusée');
+
+-- Déconnexion de l'appareil
+set role anon;
+select public.suivi_se_deconnecter(current_setting('test.cnx'));
+select test.doit_echouer('select public.suivi_mon_suivi(current_setting(''test.cnx''))', 'expiré');
+reset role;
+
+-- Accès coupé par l'administration : connexions fermées, plus de lien
+delete from public.suivi_demandes_lien;
+select set_config('test.lien3', public.suivi_demander_lien('alex@exemple.be')->>'jeton', false);
+set role anon;
+select set_config('test.cnx3', public.suivi_ouvrir_lien(current_setting('test.lien3')), false);
+reset role;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
 set role authenticated;
-select set_config('test.jeton2', public.suivi_admin_nouveau_lien(current_setting('test.org_a')::uuid)::text, false);
+select test.verifier((public.suivi_admin_tableau()->'organismes'->0->'contacts'->0->>'connexions_actives')::int = 1, 'console : une connexion active');
+select public.suivi_admin_regler_contact(current_setting('test.ct')::uuid, false);
 reset role;
 set role anon;
-select test.doit_echouer('select public.suivi_par_jeton(current_setting(''test.jeton'')::uuid)', 'plus valide');
-select test.verifier(public.suivi_par_jeton(current_setting('test.jeton2')::uuid) is not null, 'nouveau lien valide');
-select test.doit_echouer('select public.suivi_par_jeton(gen_random_uuid())', 'plus valide');
+select test.doit_echouer('select public.suivi_mon_suivi(current_setting(''test.cnx3''))', 'expiré');
 reset role;
+select test.verifier(public.suivi_demander_lien('alex@exemple.be') is null, 'accès coupé : pas de lien');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
+set role authenticated;
+select public.suivi_admin_regler_contact(current_setting('test.ct')::uuid, true);
+reset role;
+select test.verifier(public.suivi_demander_lien('alex@exemple.be') is not null, 'accès rendu : lien possible');
 
--- Suivi client désactivé : page refusée, emails forcés à « jamais », pas de nouveau lien
+-- Suivi client désactivé pour l'organisme : plus d'accès, emails forcés à « jamais »
+select set_config('test.lien4', public.suivi_demander_lien('alex@exemple.be')->>'jeton', false);
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
 set role authenticated;
 select public.suivi_admin_regler_organisme(current_setting('test.org_a')::uuid, false, 'automatique');
-select test.doit_echouer('select public.suivi_admin_nouveau_lien(current_setting(''test.org_a'')::uuid)', 'désactivé');
 reset role;
 select test.verifier((select mode_email = 'jamais' from public.suivi_organismes where notion_id = 'org-a'), 'pas de suivi : jamais d''email');
 set role anon;
-select test.doit_echouer('select public.suivi_par_jeton(current_setting(''test.jeton2'')::uuid)', 'plus valide');
+select test.doit_echouer('select public.suivi_ouvrir_lien(current_setting(''test.lien4''))', 'plus valable');
 reset role;
+delete from public.suivi_demandes_lien;
+select test.verifier(public.suivi_demander_lien('alex@exemple.be') is null, 'organisme sans suivi : pas de lien');
 
 -- ===== 6. Pont avec les sessions de quiz =====
 select test.verifier(exists (select 1 from information_schema.columns where table_name = 'sessions' and column_name = 'seance_id'), 'sessions.seance_id existe');
@@ -162,3 +207,4 @@ select public.suivi_purger();
 select test.verifier((test.seance('c-1')).id is null, 'purge : séance de plus de 5 ans supprimée');
 select test.verifier(not exists (select 1 from public.suivi_contacts where notion_id = 'ct-1'), 'purge : contact orphelin supprimé');
 select test.verifier((test.seance('c-2')).id is not null, 'purge : séance récente gardée');
+select test.verifier(not exists (select 1 from public.suivi_connexions c join public.suivi_contacts ct on ct.id = c.contact_id where ct.notion_id = 'ct-1'), 'purge : connexions du contact supprimé');

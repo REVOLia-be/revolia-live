@@ -5,13 +5,14 @@ import {
   jourCourt,
   LIBELLES_ALERTES,
   LIBELLES_STATUT,
-  lienSuivi,
+  ADRESSE_SUIVI,
+  deconnecterContact,
   lireTableau,
-  nouveauLien,
   participantsPrevus,
+  reglerContact,
   reglerOrganisme,
-  revoquerLien,
   synchroniserMaintenant,
+  type ContactAdmin,
   type ModeEmail,
   type OrganismeAdmin,
   type SeanceAdmin,
@@ -22,7 +23,8 @@ import Carte from '../Carte'
 import Interrupteur from './Interrupteur'
 
 // Onglet « Suivi » de la console : copie de Notion « Commandes », un bloc par organisme,
-// avec le lien de la page de suivi et ce qu'il manque avant de prévenir le client.
+// avec les personnes qui peuvent se connecter (par email, lien de 15 minutes) et ce qu'il
+// manque avant de prévenir le client.
 // Voir docs/SPEC-SUIVI-CLIENT.md.
 
 const BOUTON_TEXTE = 'min-h-[44px] px-2 text-base font-semibold text-vert underline disabled:opacity-60'
@@ -149,8 +151,6 @@ export default function OngletSuivi() {
 function BlocOrganisme({ organisme: o, recharger }: { organisme: OrganismeAdmin; recharger: () => Promise<void> }) {
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
-  const [copie, setCopie] = useState(false)
-  const [confirmerNouveau, setConfirmerNouveau] = useState(false)
 
   async function agir(action: () => Promise<unknown>) {
     setOccupe(true)
@@ -165,18 +165,7 @@ function BlocOrganisme({ organisme: o, recharger }: { organisme: OrganismeAdmin;
     }
   }
 
-  async function copier(url: string) {
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopie(true)
-      setTimeout(() => setCopie(false), 2000)
-    } catch {
-      setErreur('Copie impossible : sélectionne le lien et copie-le à la main.')
-    }
-  }
-
   const visibles = o.seances.filter((s) => s.statut_client).length
-  const url = o.jeton ? lienSuivi(o.jeton) : null
 
   return (
     <Carte className="flex flex-col gap-4">
@@ -194,7 +183,7 @@ function BlocOrganisme({ organisme: o, recharger }: { organisme: OrganismeAdmin;
         libelle="Page de suivi pour l'interlocuteur"
         aide={
           o.suivi_client
-            ? 'Le client peut voir ses séances confirmées avec le lien ci-dessous.'
+            ? 'Les personnes ci-dessous peuvent voir ses séances confirmées.'
             : 'Pas de page ni d’email pour cet organisme : ses séances restent visibles ici seulement.'
         }
         onChange={(v) => void agir(() => reglerOrganisme(o.id, v, o.mode_email === 'jamais' && v ? 'a_valider' : o.mode_email))}
@@ -203,52 +192,21 @@ function BlocOrganisme({ organisme: o, recharger }: { organisme: OrganismeAdmin;
       {o.suivi_client && (
         <>
           <div className="flex flex-col gap-2">
-            <p className="text-base font-semibold">Lien de suivi</p>
-            {url ? (
-              <>
-                <p className="break-all rounded-champ bg-brume px-4 py-3 font-mono text-sm">{url}</p>
-                <div className="flex flex-wrap gap-x-4">
-                  <button type="button" className={BOUTON_TEXTE} onClick={() => void copier(url)}>
-                    {copie ? 'Lien copié' : 'Copier le lien'}
-                  </button>
-                  <a className={`${BOUTON_TEXTE} inline-flex items-center`} href={url} target="_blank" rel="noreferrer">
-                    Voir la page client
-                  </a>
-                  {confirmerNouveau ? (
-                    <span className="inline-flex flex-wrap items-center gap-x-3">
-                      <span className="text-base">L'ancien lien ne marchera plus.</span>
-                      <button
-                        type="button"
-                        className={BOUTON_TEXTE}
-                        disabled={occupe}
-                        onClick={() => {
-                          setConfirmerNouveau(false)
-                          void agir(() => nouveauLien(o.id))
-                        }}
-                      >
-                        Oui, créer un nouveau lien
-                      </button>
-                      <button type="button" className={BOUTON_TEXTE} onClick={() => setConfirmerNouveau(false)}>
-                        Annuler
-                      </button>
-                    </span>
-                  ) : (
-                    <button type="button" className={BOUTON_TEXTE} disabled={occupe} onClick={() => setConfirmerNouveau(true)}>
-                      Nouveau lien
-                    </button>
-                  )}
-                  <button type="button" className={BOUTON_TEXTE} disabled={occupe} onClick={() => void agir(() => revoquerLien(o.id))}>
-                    Désactiver le lien
-                  </button>
-                </div>
-                {o.derniere_visite_le && <p className="text-sm text-gris">Dernière visite du client : {dateHeure(o.derniere_visite_le)}</p>}
-              </>
+            <p className="text-base font-semibold">Personnes qui peuvent se connecter</p>
+            <p className="text-sm text-gris">
+              Ce sont les « Contact suivi » de ses commandes dans Notion. Chacune tape son email sur{' '}
+              {ADRESSE_SUIVI.replace(/^https:\/\//, '')} et reçoit un lien valable 15 minutes.
+            </p>
+            {o.contacts.length === 0 ? (
+              <p className="rounded-champ bg-neutre px-4 py-3 text-base">
+                Personne pour l'instant : choisis un « Contact suivi » (avec un email) sur une commande dans Notion.
+              </p>
             ) : (
-              <div>
-                <Bouton type="button" variante="secondaire" className="sm:w-auto" disabled={occupe} onClick={() => void agir(() => nouveauLien(o.id))}>
-                  Créer le lien de suivi
-                </Bouton>
-              </div>
+              <ul className="flex flex-col divide-y divide-trait rounded-champ border border-trait">
+                {o.contacts.map((c) => (
+                  <LigneContact key={c.id} contact={c} occupe={occupe} agir={agir} />
+                ))}
+              </ul>
             )}
           </div>
 
@@ -278,6 +236,43 @@ function BlocOrganisme({ organisme: o, recharger }: { organisme: OrganismeAdmin;
 
       <ListeSeances seances={o.seances} />
     </Carte>
+  )
+}
+
+function LigneContact({
+  contact: c,
+  occupe,
+  agir,
+}: {
+  contact: ContactAdmin
+  occupe: boolean
+  agir: (action: () => Promise<unknown>) => Promise<void>
+}) {
+  const sansEmail = !c.email
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
+      <div className="flex flex-col">
+        <span className="font-semibold [overflow-wrap:anywhere]">{c.nom || 'Sans nom'}</span>
+        <span className="text-sm text-gris [overflow-wrap:anywhere]">
+          {c.email ?? 'Pas d’email dans Notion : ne peut pas se connecter'}
+          {c.acces_coupe && ' · accès coupé'}
+          {!c.acces_coupe && c.derniere_visite_le && ` · dernière visite ${dateHeure(c.derniere_visite_le)}`}
+          {!c.acces_coupe && c.connexions_actives > 0 && ` · connecté sur ${c.connexions_actives} appareil${c.connexions_actives > 1 ? 's' : ''}`}
+        </span>
+      </div>
+      {!sansEmail && (
+        <div className="flex flex-wrap gap-x-3">
+          {!c.acces_coupe && c.connexions_actives > 0 && (
+            <button type="button" className={BOUTON_TEXTE} disabled={occupe} onClick={() => void agir(() => deconnecterContact(c.id))}>
+              Déconnecter
+            </button>
+          )}
+          <button type="button" className={BOUTON_TEXTE} disabled={occupe} onClick={() => void agir(() => reglerContact(c.id, c.acces_coupe))}>
+            {c.acces_coupe ? 'Rendre l’accès' : 'Couper l’accès'}
+          </button>
+        </div>
+      )}
+    </li>
   )
 }
 

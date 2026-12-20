@@ -2,12 +2,8 @@
 import { appelerRpc } from './api'
 import { supabase } from './supabase'
 
-// Adresse publique des pages de suivi. Les mêmes pages répondent aussi sur quiz.revolia.be/suivi/<lien>.
+// Adresse publique des pages de suivi. Les mêmes pages répondent aussi sur quiz.revolia.be/suivi.
 export const ADRESSE_SUIVI = (import.meta.env.VITE_SUIVI_URL as string | undefined) ?? 'https://suivi.revolia.be'
-
-export function lienSuivi(jeton: string): string {
-  return `${ADRESSE_SUIVI.replace(/\/$/, '')}/${jeton}`
-}
 
 // Le site est-il ouvert sur l'adresse du suivi (suivi.revolia.be) ?
 export function estSiteSuivi(hote = typeof window === 'undefined' ? '' : window.location.hostname): boolean {
@@ -32,16 +28,69 @@ export interface SeanceClient {
   numero_po: string | null
 }
 
-export interface PageSuivi {
-  organisme: string
-  maintenant: string
-  mis_a_jour_le: string | null
+export interface OrganismeClient {
+  nom: string
   seances: SeanceClient[]
 }
 
-export function lireSuivi(jeton: string): Promise<PageSuivi> {
-  return appelerRpc<PageSuivi>('suivi_par_jeton', { p_jeton: jeton })
+export interface PageSuivi {
+  personne: string
+  email: string
+  maintenant: string
+  mis_a_jour_le: string | null
+  organismes: OrganismeClient[]
 }
+
+// --- Connexion du client : lien reçu par email (15 min, une fois) → connexion de 30 jours ---
+// Seule la connexion est gardée sur l'appareil ; le serveur n'en connaît que l'empreinte.
+const CLE_CONNEXION = 'revolia-suivi-connexion'
+
+export function connexionEnregistree(): string | null {
+  try {
+    return localStorage.getItem(CLE_CONNEXION)
+  } catch {
+    return null
+  }
+}
+function enregistrerConnexion(jeton: string | null) {
+  try {
+    if (jeton) localStorage.setItem(CLE_CONNEXION, jeton)
+    else localStorage.removeItem(CLE_CONNEXION)
+  } catch {
+    /* stockage indisponible (navigation privée stricte) : connexion le temps de la page */
+  }
+}
+
+// Préfixe des pages : « / » sur suivi.revolia.be, « /suivi/ » ailleurs.
+export const racineSuivi = () => (estSiteSuivi() ? '/' : '/suivi/')
+
+export async function demanderLien(email: string): Promise<string> {
+  const { data, error } = await supabase.functions.invoke('suivi-acces', { body: { email } })
+  if (error) {
+    let message = "La demande n'a pas pu partir. Vérifiez votre connexion et réessayez."
+    try {
+      const corps = await (error as { context?: Response }).context?.json()
+      if (corps?.erreur) message = corps.erreur
+    } catch {
+      /* corps illisible : message par défaut */
+    }
+    throw new Error(message)
+  }
+  return (data as { message?: string })?.message ?? 'Si votre adresse est connue, vous allez recevoir un email avec votre lien.'
+}
+
+export async function ouvrirLien(jetonLien: string): Promise<void> {
+  const connexion = await appelerRpc<string>('suivi_ouvrir_lien', { p_jeton: jetonLien })
+  enregistrerConnexion(connexion)
+}
+
+export const lireSuivi = (connexion: string) => appelerRpc<PageSuivi>('suivi_mon_suivi', { p_connexion: connexion })
+
+export async function seDeconnecter(connexion: string | null): Promise<void> {
+  enregistrerConnexion(null)
+  if (connexion) await appelerRpc<void>('suivi_se_deconnecter', { p_connexion: connexion }).catch(() => undefined)
+}
+export const oublierConnexion = () => enregistrerConnexion(null)
 
 export type Alerte = 'organisme_manquant' | 'organisme_a_verifier' | 'contact_manquant' | 'date_manquante' | 'horaire_manquant' | 'lieu_a_confirmer'
 
@@ -69,9 +118,17 @@ export interface OrganismeAdmin {
   nom: string
   suivi_client: boolean
   mode_email: ModeEmail
-  jeton: string | null
-  derniere_visite_le: string | null
+  contacts: ContactAdmin[]
   seances: SeanceAdmin[]
+}
+
+export interface ContactAdmin {
+  id: string
+  nom: string
+  email: string | null
+  acces_coupe: boolean
+  derniere_visite_le: string | null
+  connexions_actives: number
 }
 
 export interface TableauSuivi {
@@ -84,8 +141,9 @@ export interface TableauSuivi {
 export const lireTableau = () => appelerRpc<TableauSuivi>('suivi_admin_tableau')
 export const reglerOrganisme = (id: string, suiviClient: boolean, modeEmail: ModeEmail) =>
   appelerRpc<void>('suivi_admin_regler_organisme', { p_organisme: id, p_suivi_client: suiviClient, p_mode_email: modeEmail })
-export const nouveauLien = (id: string) => appelerRpc<string>('suivi_admin_nouveau_lien', { p_organisme: id })
-export const revoquerLien = (id: string) => appelerRpc<void>('suivi_admin_revoquer_lien', { p_organisme: id })
+export const reglerContact = (id: string, acces: boolean) =>
+  appelerRpc<void>('suivi_admin_regler_contact', { p_contact: id, p_acces: acces })
+export const deconnecterContact = (id: string) => appelerRpc<void>('suivi_admin_deconnecter', { p_contact: id })
 
 export async function synchroniserMaintenant(): Promise<{ seances: number; nouvelles: number }> {
   const { data, error } = await supabase.functions.invoke('synchro-notion', { body: {} })
