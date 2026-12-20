@@ -1,0 +1,83 @@
+// Tests de la conversion Notion → suivi client (supabase/functions/synchro-notion/notion.ts).
+// Lancer : node --experimental-strip-types scripts/test-synchro-notion.mjs
+import assert from 'node:assert/strict'
+import { convertirCommande, debutFenetre, emailPage, heure, inscriptions, modalite, titrePage } from '../supabase/functions/synchro-notion/notion.ts'
+
+const riche = (t) => [{ plain_text: t }]
+
+// Ligne type : date seule + heures en texte, séquence, contact, inscriptions.
+const page = {
+  id: 'p1',
+  last_edited_time: '2027-01-02T10:00:00.000Z',
+  properties: {
+    Nom: { type: 'title', title: riche('PO-1 - 01/02/2027 - Intro') },
+    'Titre de la formation': { type: 'rich_text', rich_text: riche('Introduction à l’IA') },
+    Statut: { type: 'select', select: { name: 'Confirmé' } },
+    'Date de la formation': { type: 'date', date: { start: '2027-02-01', end: null } },
+    'Heure début': { type: 'rich_text', rich_text: riche('9h30') },
+    'Heure fin': { type: 'rich_text', rich_text: riche('17:00') },
+    Lieu: { type: 'rich_text', rich_text: riche('Rue de l’Exemple 1') },
+    Modalité: { type: 'select', select: { name: 'en présentiel' } },
+    'Nombre de participants': { type: 'number', number: 12 },
+    'Numéro PO': { type: 'rich_text', rich_text: riche('PO-1') },
+    'Organismes de formation': { type: 'relation', relation: [{ id: 'org-a' }] },
+    'Contact suivi': { type: 'relation', relation: [{ id: 'ct-1' }] },
+    Séquence: { type: 'relation', relation: [{ id: 'sq-1' }] },
+    'Inscriptions gérées par': { type: 'select', select: { name: 'Client' } },
+    'Participants remplis?': { type: 'checkbox', checkbox: true },
+    // Jamais copiés :
+    Montant: { type: 'number', number: 1200 },
+    'url Zoom': { type: 'url', url: 'https://zoom.exemple/secret' },
+  },
+}
+const l = convertirCommande(page)
+assert.equal(l.titre, 'Introduction à l’IA')
+assert.equal(l.statut, 'Confirmé')
+assert.equal(l.jour, '2027-02-01')
+assert.equal(l.debut, null)
+assert.equal(l.heure_debut, '09:30')
+assert.equal(l.heure_fin, '17:00')
+assert.equal(l.modalite, 'presentiel')
+assert.equal(l.participants_prevus, 12)
+assert.equal(l.inscriptions_par, 'client')
+assert.equal(l.participants_remplis, true)
+assert.deepEqual(l.organismes, ['org-a'])
+assert.equal(l.contact, 'ct-1')
+assert.equal(l.sequence, 'sq-1')
+assert.ok(!JSON.stringify(l).includes('1200'), 'montant jamais copié')
+assert.ok(!JSON.stringify(l).includes('zoom'), 'lien Zoom jamais copié')
+
+// Ligne avec horodatage complet, sans les nouveaux champs (pas encore créés dans Notion).
+const l2 = convertirCommande({
+  id: 'p2',
+  properties: {
+    Nom: { type: 'title', title: riche('Atelier') },
+    Statut: { type: 'select', select: { name: 'Pre-booking' } },
+    'Date de la formation': { type: 'date', date: { start: '2027-02-08T09:00:00.000+01:00', end: '2027-02-08T12:00:00.000+01:00' } },
+    Modalité: { type: 'select', select: { name: 'En ligne' } },
+    'Nombre de participants': { type: 'number', number: null },
+  },
+})
+assert.equal(l2.titre, 'Atelier', 'repli sur le titre de la page')
+assert.equal(l2.debut, '2027-02-08T09:00:00.000+01:00')
+assert.equal(l2.fin, '2027-02-08T12:00:00.000+01:00')
+assert.equal(l2.jour, null)
+assert.equal(l2.modalite, 'en_ligne')
+assert.equal(l2.participants_prevus, null)
+assert.equal(l2.contact, null)
+assert.equal(l2.sequence, null)
+assert.equal(l2.inscriptions_par, null)
+
+// Petites conversions
+assert.equal(heure('9:00'), '09:00')
+assert.equal(heure('13h30'), '13:30')
+assert.equal(heure('25:00'), null)
+assert.equal(heure('matin'), null)
+assert.equal(modalite('Non communiqué'), null)
+assert.equal(inscriptions('REVOLia'), 'revolia')
+assert.equal(titrePage({ id: 'x', properties: { 'Nom - prénom': { type: 'title', title: riche('Alex Martin') } } }), 'Alex Martin')
+assert.equal(emailPage({ id: 'x', properties: { 'E-mail': { type: 'email', email: 'alex@exemple.be' } } }), 'alex@exemple.be')
+assert.equal(emailPage({ id: 'x', properties: {} }), null)
+assert.equal(debutFenetre(new Date('2027-03-31T12:00:00Z')), '2027-03-01')
+
+console.log('✅ Conversion Notion : tous les tests passent.')

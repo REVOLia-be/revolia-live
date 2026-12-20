@@ -1,0 +1,161 @@
+// Conversion des pages Notion « Commandes » en lignes simples pour suivi_importer.
+// Sans accès réseau : testé par scripts/test-synchro-notion.mjs.
+// Seuls les champs utiles au suivi sortent de Notion (jamais les montants, coûts, factures).
+
+// Noms des propriétés dans la base Notion « Commandes ».
+export const PROPRIETES = {
+  titre: 'Titre de la formation',
+  statut: 'Statut',
+  date: 'Date de la formation',
+  heureDebut: 'Heure début',
+  heureFin: 'Heure fin',
+  lieu: 'Lieu',
+  modalite: 'Modalité',
+  participants: 'Nombre de participants',
+  numeroPo: 'Numéro PO',
+  organismes: 'Organismes de formation',
+  contact: 'Contact suivi',
+  sequence: 'Séquence',
+  inscriptions: 'Inscriptions gérées par',
+  participantsRemplis: 'Participants remplis?',
+} as const
+
+// deno-lint-ignore no-explicit-any
+type Propriete = any
+export interface PageNotion {
+  id: string
+  last_edited_time?: string
+  in_trash?: boolean
+  archived?: boolean
+  properties: Record<string, Propriete>
+}
+
+export interface LigneSeance {
+  notion_id: string
+  titre: string
+  statut: string
+  jour: string | null
+  debut: string | null
+  fin: string | null
+  heure_debut: string | null
+  heure_fin: string | null
+  lieu: string | null
+  modalite: 'presentiel' | 'en_ligne' | null
+  participants_prevus: number | null
+  numero_po: string | null
+  inscriptions_par: 'client' | 'revolia' | null
+  participants_remplis: boolean
+  organismes: string[]
+  contact: string | null
+  sequence: string | null
+  modifie_le: string | null
+}
+
+const texteRiche = (morceaux: { plain_text?: string }[] | undefined) =>
+  (morceaux ?? []).map((m) => m.plain_text ?? '').join('').trim()
+
+// Texte d'une propriété, quel que soit son type (titre, texte, choix, statut, nombre, email…).
+export function texte(p: Propriete): string {
+  if (!p) return ''
+  switch (p.type) {
+    case 'title':
+      return texteRiche(p.title)
+    case 'rich_text':
+      return texteRiche(p.rich_text)
+    case 'select':
+      return p.select?.name?.trim() ?? ''
+    case 'status':
+      return p.status?.name?.trim() ?? ''
+    case 'number':
+      return p.number == null ? '' : String(p.number)
+    case 'email':
+      return p.email?.trim() ?? ''
+    case 'url':
+      return p.url?.trim() ?? ''
+    case 'formula':
+      return p.formula?.string ?? (p.formula?.number != null ? String(p.formula.number) : '')
+    default:
+      return ''
+  }
+}
+
+export function relations(p: Propriete): string[] {
+  if (!p || p.type !== 'relation') return []
+  return (p.relation ?? []).map((r: { id: string }) => r.id).filter(Boolean)
+}
+
+// Titre d'une page quelconque (la propriété de type « title », quel que soit son nom).
+export function titrePage(page: PageNotion): string {
+  const p = Object.values(page.properties ?? {}).find((x: Propriete) => x?.type === 'title')
+  return texte(p)
+}
+
+// Premier email trouvé sur une page « Contacts ».
+export function emailPage(page: PageNotion): string | null {
+  const p = Object.values(page.properties ?? {}).find((x: Propriete) => x?.type === 'email')
+  const e = texte(p)
+  return e || null
+}
+
+const HEURE = /^(\d{1,2})[:h.](\d{2})$/
+export function heure(t: string): string | null {
+  const m = HEURE.exec(t.trim())
+  if (!m) return null
+  const h = Number(m[1])
+  const min = Number(m[2])
+  if (h > 23 || min > 59) return null
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
+}
+
+export function modalite(t: string): 'presentiel' | 'en_ligne' | null {
+  const s = t.toLowerCase()
+  if (s.includes('en ligne') || s.includes('online')) return 'en_ligne'
+  if (s.includes('présentiel') || s.includes('presentiel')) return 'presentiel'
+  return null
+}
+
+export function inscriptions(t: string): 'client' | 'revolia' | null {
+  const s = t.toLowerCase()
+  if (s.includes('client')) return 'client'
+  if (s.includes('revolia')) return 'revolia'
+  return null
+}
+
+export function convertirCommande(page: PageNotion): LigneSeance {
+  const pr = page.properties ?? {}
+  const P = PROPRIETES
+  const titre = texte(pr[P.titre]) || titrePage(page)
+  const date = pr[P.date]?.type === 'date' ? pr[P.date].date : null
+  const debutBrut: string | null = date?.start ?? null
+  const avecHeure = Boolean(debutBrut && debutBrut.includes('T'))
+  const nombre = pr[P.participants]?.type === 'number' ? pr[P.participants].number : null
+  const contact = relations(pr[P.contact])
+  const sequence = relations(pr[P.sequence])
+  return {
+    notion_id: page.id,
+    titre,
+    statut: texte(pr[P.statut]),
+    jour: debutBrut && !avecHeure ? debutBrut.slice(0, 10) : null,
+    debut: avecHeure ? debutBrut : null,
+    fin: avecHeure ? (date?.end ?? null) : null,
+    heure_debut: heure(texte(pr[P.heureDebut])),
+    heure_fin: heure(texte(pr[P.heureFin])),
+    lieu: texte(pr[P.lieu]) || null,
+    modalite: modalite(texte(pr[P.modalite])),
+    participants_prevus: typeof nombre === 'number' && Number.isFinite(nombre) && nombre >= 0 ? Math.round(nombre) : null,
+    numero_po: texte(pr[P.numeroPo]) || null,
+    inscriptions_par: inscriptions(texte(pr[P.inscriptions])),
+    participants_remplis: pr[P.participantsRemplis]?.type === 'checkbox' ? Boolean(pr[P.participantsRemplis].checkbox) : false,
+    organismes: relations(pr[P.organismes]),
+    contact: contact[0] ?? null,
+    sequence: sequence[0] ?? null,
+    modifie_le: page.last_edited_time ?? null,
+  }
+}
+
+// Date (AAAA-MM-JJ) à partir de laquelle on relit Notion : 30 jours en arrière,
+// pour suivre les séances récentes (réalisée, annulée au dernier moment).
+export function debutFenetre(maintenant: Date, jours = 30): string {
+  const d = new Date(maintenant.getTime() - jours * 86_400_000)
+  return d.toISOString().slice(0, 10)
+}

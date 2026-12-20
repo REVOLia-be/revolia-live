@@ -1,0 +1,161 @@
+// Suivi client (organismes de formation) : contrat avec la base, voir docs/SPEC-SUIVI-CLIENT.md.
+import { appelerRpc } from './api'
+import { supabase } from './supabase'
+
+// Adresse publique des pages de suivi. Les mêmes pages répondent aussi sur quiz.revolia.be/suivi/<lien>.
+export const ADRESSE_SUIVI = (import.meta.env.VITE_SUIVI_URL as string | undefined) ?? 'https://suivi.revolia.be'
+
+export function lienSuivi(jeton: string): string {
+  return `${ADRESSE_SUIVI.replace(/\/$/, '')}/${jeton}`
+}
+
+// Le site est-il ouvert sur l'adresse du suivi (suivi.revolia.be) ?
+export function estSiteSuivi(hote = typeof window === 'undefined' ? '' : window.location.hostname): boolean {
+  return hote.startsWith('suivi.')
+}
+
+export type StatutClient = 'confirmee' | 'realisee' | 'annulee'
+
+export interface SeanceClient {
+  id: string
+  titre: string
+  sequence: string | null
+  sequence_id: string | null
+  statut: StatutClient
+  debut: string | null
+  fin: string | null
+  horaire_a_confirmer: boolean
+  lieu: string | null
+  en_ligne: boolean
+  participants_prevus: number | null
+  inscriptions_par: 'client' | 'revolia' | null
+  numero_po: string | null
+}
+
+export interface PageSuivi {
+  organisme: string
+  maintenant: string
+  mis_a_jour_le: string | null
+  seances: SeanceClient[]
+}
+
+export function lireSuivi(jeton: string): Promise<PageSuivi> {
+  return appelerRpc<PageSuivi>('suivi_par_jeton', { p_jeton: jeton })
+}
+
+export type Alerte = 'organisme_manquant' | 'organisme_a_verifier' | 'contact_manquant' | 'date_manquante' | 'horaire_manquant' | 'lieu_a_confirmer'
+
+export const LIBELLES_ALERTES: Record<Alerte, string> = {
+  organisme_manquant: 'Organisme manquant',
+  organisme_a_verifier: 'Plusieurs organismes : à vérifier',
+  contact_manquant: 'Pas de contact (ou pas d’email)',
+  date_manquante: 'Date manquante',
+  horaire_manquant: 'Horaire manquant',
+  lieu_a_confirmer: 'Lieu à confirmer',
+}
+
+export interface SeanceAdmin extends Omit<SeanceClient, 'statut'> {
+  notion_id: string
+  statut_notion: string
+  statut_client: StatutClient | null
+  contact: { nom: string; email: string | null } | null
+  alertes: Alerte[]
+}
+
+export type ModeEmail = 'automatique' | 'a_valider' | 'jamais'
+
+export interface OrganismeAdmin {
+  id: string
+  nom: string
+  suivi_client: boolean
+  mode_email: ModeEmail
+  jeton: string | null
+  derniere_visite_le: string | null
+  seances: SeanceAdmin[]
+}
+
+export interface TableauSuivi {
+  derniere_synchro: { commence_le: string; termine_le: string | null; reussie: boolean | null; nb_lignes: number | null; message: string | null } | null
+  derniere_reussie: string | null
+  organismes: OrganismeAdmin[]
+  sans_organisme: SeanceAdmin[]
+}
+
+export const lireTableau = () => appelerRpc<TableauSuivi>('suivi_admin_tableau')
+export const reglerOrganisme = (id: string, suiviClient: boolean, modeEmail: ModeEmail) =>
+  appelerRpc<void>('suivi_admin_regler_organisme', { p_organisme: id, p_suivi_client: suiviClient, p_mode_email: modeEmail })
+export const nouveauLien = (id: string) => appelerRpc<string>('suivi_admin_nouveau_lien', { p_organisme: id })
+export const revoquerLien = (id: string) => appelerRpc<void>('suivi_admin_revoquer_lien', { p_organisme: id })
+
+export async function synchroniserMaintenant(): Promise<{ seances: number; nouvelles: number }> {
+  const { data, error } = await supabase.functions.invoke('synchro-notion', { body: {} })
+  if (error) {
+    // Message en français renvoyé par la fonction, s'il existe.
+    let message = 'La synchronisation avec Notion a échoué. Réessaie dans un instant.'
+    try {
+      const corps = await (error as { context?: Response }).context?.json()
+      if (corps?.erreur) message = corps.erreur
+    } catch {
+      /* corps illisible : message par défaut */
+    }
+    throw new Error(message)
+  }
+  return data as { seances: number; nouvelles: number }
+}
+
+// --- Affichage des dates (heure belge, quel que soit le fuseau de l'appareil) ---
+const FUSEAU = 'Europe/Brussels'
+
+export function jourLong(iso: string | null): string {
+  if (!iso) return 'Date à confirmer'
+  const d = new Date(iso)
+  const t = d.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: FUSEAU })
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
+export function jourCourt(iso: string | null): string {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: FUSEAU })
+}
+
+const heureTexte = (iso: string) =>
+  new Date(iso).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit', timeZone: FUSEAU }).replace(':', 'h')
+
+export function horaire(s: { debut: string | null; fin: string | null; horaire_a_confirmer: boolean }): string {
+  if (!s.debut || s.horaire_a_confirmer) return 'Horaire à confirmer'
+  return s.fin ? `${heureTexte(s.debut)} – ${heureTexte(s.fin)}` : `À partir de ${heureTexte(s.debut)}`
+}
+
+// « jusqu'à 15 » quand le nombre n'est pas encore connu (décision de JF du 20/12/2026).
+export function participantsPrevus(n: number | null): string {
+  if (n === null || n === undefined) return 'Jusqu’à 15 participants'
+  return n === 1 ? '1 participant prévu' : `${n} participants prévus`
+}
+
+export const LIBELLES_STATUT: Record<StatutClient, string> = {
+  confirmee: 'Confirmée',
+  realisee: 'Réalisée',
+  annulee: 'Annulée',
+}
+
+// Regroupe les séances par séquence (dans l'ordre de la première séance de chaque groupe).
+export interface Groupe<T> {
+  cle: string
+  titre: string | null
+  seances: T[]
+}
+export function regrouper<T extends { id: string; sequence_id: string | null; sequence: string | null }>(seances: T[]): Groupe<T>[] {
+  const groupes: Groupe<T>[] = []
+  const index = new Map<string, Groupe<T>>()
+  for (const s of seances) {
+    const cle = s.sequence_id ?? `seule-${s.id}`
+    let g = index.get(cle)
+    if (!g) {
+      g = { cle, titre: s.sequence_id ? s.sequence : null, seances: [] }
+      index.set(cle, g)
+      groupes.push(g)
+    }
+    g.seances.push(s)
+  }
+  return groupes
+}

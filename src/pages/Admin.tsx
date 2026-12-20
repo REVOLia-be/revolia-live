@@ -6,6 +6,7 @@ import CarteQuiz, { GrilleQuiz, resumerQuestions, type DonneesCarteQuiz } from '
 import Interrupteur from '../composants/admin/Interrupteur'
 import OngletChartes from '../composants/admin/chartes/OngletChartes'
 import OngletRapport from '../composants/admin/OngletRapport'
+import OngletSuivi from '../composants/admin/OngletSuivi'
 import PanneauRapportQuiz from '../composants/admin/PanneauRapportQuiz'
 import LogoMarque from '../composants/LogoMarque'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
@@ -37,7 +38,7 @@ interface LigneQuizAdmin extends DonneesCarteQuiz {
   cree_le: string
 }
 
-type Onglet = 'quiz' | 'formateurs' | 'rapport' | 'utilisation' | 'chartes'
+type Onglet = 'quiz' | 'formateurs' | 'rapport' | 'utilisation' | 'chartes' | 'suivi'
 
 const ONGLETS: { cle: Onglet; libelle: string }[] = [
   { cle: 'quiz', libelle: 'Tous les quiz' },
@@ -45,6 +46,7 @@ const ONGLETS: { cle: Onglet; libelle: string }[] = [
   { cle: 'rapport', libelle: 'Rapport & suivi' },
   { cle: 'utilisation', libelle: 'Utilisation globale' },
   { cle: 'chartes', libelle: 'Chartes' },
+  { cle: 'suivi', libelle: 'Suivi clients' },
 ]
 
 function dateCourte(iso: string | null): string {
@@ -162,6 +164,7 @@ function Administration({ moi }: { moi: string }) {
       {onglet === 'rapport' && <OngletRapport />}
       {onglet === 'utilisation' && <OngletUtilisation auteurs={auteurs} />}
       {onglet === 'chartes' && <OngletChartes />}
+      {onglet === 'suivi' && <OngletSuivi />}
     </main>
   )
 }
