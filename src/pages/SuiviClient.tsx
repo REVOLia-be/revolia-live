@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import LogoMarque from '../composants/LogoMarque'
 import { messageErreur } from '../lib/erreurs'
@@ -10,6 +10,7 @@ import {
   jourLong,
   LIBELLES_STATUT,
   lireSuivi,
+  lirePageContactAdmin,
   oublierConnexion,
   ouvrirLien,
   participantsPrevus,
@@ -238,7 +239,42 @@ function Cadre({ children }: { children: React.ReactNode }) {
   )
 }
 
-function Document({ page, onDeconnexion }: { page: PageSuivi; onDeconnexion: () => void }) {
+// Aperçu administrateur (console, « Voir sa page ») : la page exacte d'une personne, en lecture
+// seule, sans connexion ni visite comptée. Réservé à l'administration (vérifié par la base).
+export function ApercuSuiviAdmin() {
+  const { contactId } = useParams()
+  const [page, setPage] = useState<(PageSuivi & { peut_se_connecter: boolean }) | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
+  useNePasIndexer()
+
+  useEffect(() => {
+    if (!contactId) return
+    lirePageContactAdmin(contactId)
+      .then(setPage)
+      .catch((e) => setErreur(messageErreur(e)))
+  }, [contactId])
+
+  if (!page) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-fond px-5 text-encre">
+        <p role={erreur ? 'alert' : undefined} className="text-lg">
+          {erreur ?? 'Un instant…'}
+        </p>
+      </div>
+    )
+  }
+  return <Document page={page} apercu={{ peutSeConnecter: page.peut_se_connecter }} />
+}
+
+function Document({
+  page,
+  onDeconnexion,
+  apercu,
+}: {
+  page: PageSuivi
+  onDeconnexion?: () => void
+  apercu?: { peutSeConnecter: boolean }
+}) {
   const maintenant = Date.parse(page.maintenant)
   const seul = page.organismes.length === 1
   const toutes = page.organismes.flatMap((o) => o.seances)
@@ -250,13 +286,21 @@ function Document({ page, onDeconnexion }: { page: PageSuivi; onDeconnexion: () 
 
   return (
     <div className="min-h-dvh bg-fond text-encre">
+      {apercu && (
+        <p role="note" className="bg-soleil px-5 py-3 text-center text-base font-semibold text-encre">
+          Aperçu administrateur : voici ce que voit {page.personne || page.email}.
+          {!apercu.peutSeConnecter && ' Cette personne ne peut pas se connecter pour l’instant (pas de séance avec page client).'}
+        </p>
+      )}
       <header className="bg-encre text-blanc">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-5 pb-10 pt-6 md:pb-14">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <LogoMarque variante="clair" className="h-8" />
-            <button type="button" className="text-base font-semibold text-lilas underline" onClick={onDeconnexion}>
-              Se déconnecter
-            </button>
+            {onDeconnexion && (
+              <button type="button" className="text-base font-semibold text-lilas underline" onClick={onDeconnexion}>
+                Se déconnecter
+              </button>
+            )}
           </div>
           <p className="mt-8 text-sm font-semibold uppercase tracking-[0.16em] text-lilas">Suivi de vos formations</p>
           <h1 className="text-4xl leading-tight [overflow-wrap:anywhere] md:text-5xl">

@@ -1,4 +1,4 @@
-# Suivi client (organismes de formation) — jalon 1
+# Suivi client (organismes de formation) — jalons 1 et 2
 
 Validé par JF le 20/12/2026 (plan « Suivi client — plan du jalon 1 »). Première porte d'entrée « suivi », à côté de la porte « quiz » ; les deux seront unifiées plus tard.
 
@@ -7,7 +7,7 @@ Validé par JF le 20/12/2026 (plan « Suivi client — plan du jalon 1 »). Prem
 - **Accès par email validé** (décision de JF du 20/12/2026, remplace le lien permanent par organisme, jugé trop facile à transférer) : l'interlocuteur tape son adresse sur `https://suivi.revolia.be` (aussi `quiz.revolia.be/suivi`). Si elle est validée, il reçoit de suivi@revolia.be un lien `…/connexion#<jeton>` valable **15 minutes, une seule fois**, qui ouvre une connexion de **30 jours** sur l'appareil (gardée dans le navigateur ; le serveur n'en garde que l'empreinte SHA-256). Réponse identique que l'adresse soit connue ou non. Limites : 3 demandes par adresse et par heure, 60 en tout. Le lien n'est consommé qu'au clic sur « Ouvrir mon suivi » (les antivirus de messagerie qui visitent les liens ne le grillent pas). Pas de mot de passe, pas de compte Supabase.
 - **Validé** = personne mise en « Contact suivi » d'une commande, avec un email dans Notion « Contacts », dont l'accès n'est pas coupé dans la console, pour un organisme avec page client. Elle voit toutes les séances confirmées de ses organismes. Toujours aux couleurs REVOLia, vouvoiement.
 - La console d'administration a un onglet **« Suivi clients »** : dernière copie, bouton « Synchroniser maintenant », séances à corriger, un bloc par organisme (page client oui/non, personnes qui peuvent se connecter avec dernière visite, « Déconnecter » et « Couper l'accès », réglage des emails, séances à venir et ce qu'il manque).
-- Jalon 2 (pas encore construit) : emails de confirmation et rappels J-7 / J-2 via Resend, réglables par organisme (Automatique / À valider / Jamais), « recevoir un nouveau lien », contacts ajoutés dans l'application recréés dans Notion.
+- Jalon 2 (plan validé par JF le 21/12/2026) : emails aux interlocuteurs, voir la section « Emails » plus bas. Reportés : ajout d'interlocuteurs depuis l'application (recopiés dans Notion), encodage des participants par le client, documents.
 
 ## Règles décidées par JF
 - Le client ne voit une séance qu'à partir de « Confirmé » (Facturé et Payé = « Confirmée », jamais le mot « facturé »). Pré-réservations invisibles. Une annulation n'est montrée que si la séance avait été confirmée.
@@ -18,13 +18,25 @@ Validé par JF le 20/12/2026 (plan « Suivi client — plan du jalon 1 »). Prem
 - Un organisme peut être réglé « pas de page client » (il gère tout lui-même) : ses séances restent visibles dans la console, aucun email ne part jamais.
 - Conservation : 5 ans après la dernière séance (purge nocturne `suivi_purger`), puis les contacts orphelins. Mention RGPD en pied de page.
 
+## Emails (jalon 2, migration `suivi_emails`, fonction Edge `suivi-emails`)
+- Cinq emails, vouvoiement, couleurs REVOLia, sans lien secret (ils renvoient vers suivi.revolia.be) : **confirmation** (séance passée en « Confirmé » ; une séquence confirmée le même jour = un seul email), **rappel J-7** (rappel de la liste des participants si « Inscriptions gérées par : Client » et « Participants remplis? » non coché), **rappel J-2**, **modification** (date, horaire ou lieu changés après confirmation), **annulation**.
+- Un email par « Contact suivi » (plusieurs possibles sur une commande, chacun son email). Gabarits : `supabase/functions/suivi-emails/gabarit.ts`, testés par `scripts/test-gabarit-suivi.mjs`.
+- Mode par organisme : **À valider** (défaut : l'email attend dans « À envoyer » de la console), **Automatique** (confirmations et rappels partent seuls), **Jamais**. Modifications et annulations attendent **toujours** un clic.
+- Rappels à 8 h (heure belge) en semaine : un rappel qui tombe un week-end part le vendredi. Envois automatiques entre 8 h et 19 h. « Envoyer » dans la console part tout de suite.
+- Rien n'est préparé pour ce qui s'est passé avant la mise en ligne (`suivi_reglages.emails_depuis`). Pas de doublon avec le travail fait à la main dans Notion : « Email de confirmation » rempli = pas de confirmation ; « Rappel envoyé » coché = pas de rappel.
+- Une confirmation pas encore partie rend inutile l'email de modification ; une séance annulée écarte ses confirmations et rappels en attente.
+- Jamais d'envoi (l'email reste dans « À envoyer » avec la raison) : contact sans email ou accès coupé, organisme sans page client ou « Jamais », séance plus confirmée ou passée, rappel avec horaire ou lieu à confirmer.
+- Chaque email n'est préparé qu'une fois (clé unique) et pris une seule fois pour l'envoi ; Resend reçoit une clé d'idempotence. Réponses des clients (Reply-To), copie cachée et signature : réglées dans la console (table `suivi_reglages`), jamais dans le dépôt.
+- Console : « À envoyer » (Voir l'email, Envoyer, Ne pas envoyer), « Derniers emails » (50 derniers, Renvoyer en cas d'erreur), « Réglages des emails » ; pour chaque personne : « Voir sa page » (`/admin/suivi/apercu/:id`, lecture seule, bandeau « Aperçu administrateur », aucune connexion ni visite comptée) et « Lui envoyer un lien de connexion ».
+- Planification : `supabase/deploiement/planifier_emails_suivi.sql` (toutes les 15 minutes, décalé de 5 minutes sur la synchro). « Synchroniser maintenant » prépare aussi les emails.
+
 ## Notion (créé le 20/12/2026 avec l'accord de JF)
 - Base « Séquences » (titre commun), relation double sens « Séquence » dans « Commandes ».
 - « Contact suivi » : relation de « Commandes » vers « Contacts » (nom + email du destinataire).
 - « Inscriptions gérées par » : choix Client / REVOLia.
 
 ## Données (migration 29)
-`suivi_organismes` (réglages : `suivi_client`, `mode_email`), `suivi_contacts`, `suivi_sequences`, `suivi_seances` (copie d'une ligne Notion), `suivi_liens` (ancien lien permanent, tous désactivés par la migration 30, gardé pour l'historique), `suivi_demandes_lien` (lien par email : empreinte, 15 min, usage unique), `suivi_connexions` (empreinte, 30 jours, révocable), `suivi_contacts.acces_coupe`, `suivi_journal` (confirmee, modifiee, annulee, lien_cree, lien_revoque : base des emails du jalon 2), `suivi_synchros`. RLS activée, aucun accès direct : tout passe par les fonctions.
+`suivi_organismes` (réglages : `suivi_client`, `mode_email`), `suivi_contacts`, `suivi_sequences`, `suivi_seances` (copie d'une ligne Notion), `suivi_liens` (ancien lien permanent, tous désactivés par la migration 30, gardé pour l'historique), `suivi_demandes_lien` (lien par email : empreinte, 15 min, usage unique), `suivi_connexions` (empreinte, 30 jours, révocable), `suivi_contacts.acces_coupe`, `suivi_journal` (confirmee, modifiee, annulee, lien_cree, lien_revoque : base des emails du jalon 2), `suivi_synchros`. Jalon 2 : `suivi_seances.contact_ids` (tous les Contact suivi), `rappel_envoye_notion`, `confirmation_notion`, `suivi_emails` (file d'emails), `suivi_reglages` (une ligne). RLS activée, aucun accès direct : tout passe par les fonctions.
 Pont pour l'unification : `sessions.seance_id` (vide par défaut).
 
 ## Fonctions
@@ -32,7 +44,8 @@ Pont pour l'unification : `sessions.seance_id` (vide par défaut).
 - `suivi_demander_lien(text)` : service_role uniquement (fonction Edge `suivi-acces`, déployée sans vérification JWT, secrets `RESEND_API_KEY` et `SUIVI_EXPEDITEUR`, facultatif `SUIVI_SITE_URL`).
 - `suivi_ouvrir_lien(text)`, `suivi_mon_suivi(text)`, `suivi_se_deconnecter(text)` : anon + authenticated, page client.
 - `suivi_admin_tableau()`, `suivi_admin_regler_organisme(uuid, bool, text)`, `suivi_admin_regler_contact(uuid, bool)`, `suivi_admin_deconnecter(uuid)` : administrateurs.
-- Tests : `supabase/tests/99_suivi_client.sql`, `scripts/test-synchro-notion.mjs`.
+- Emails : `suivi_preparer_emails()`, `suivi_email_donnees(uuid)`, `suivi_emails_reserver(uuid[])`, `suivi_email_resultat(...)` : service_role (fonction Edge `suivi-emails`, sans vérification JWT : appel planifié avec `x-synchro-secret`, ou administrateur connecté). `suivi_admin_emails()`, `suivi_admin_decider_email(uuid, bool)`, `suivi_admin_regler_emails(text, text, text)`, `suivi_admin_page_contact(uuid)` : administrateurs. `suivi_importer` du jalon 1 est renommé `suivi_importer_seances` et complété par le nouveau `suivi_importer` (même transaction).
+- Tests : `supabase/tests/99_suivi_client.sql`, `supabase/tests/99b_suivi_emails.sql`, `scripts/test-synchro-notion.mjs`, `scripts/test-gabarit-suivi.mjs`.
 
 ## Mise en production (à faire avec JF)
 1. Appliquer la migration 29.
@@ -40,3 +53,9 @@ Pont pour l'unification : `sessions.seance_id` (vide par défaut).
 3. Exécuter `supabase/deploiement/planifier_synchro_notion.sql`.
 4. Cloudflare : ajouter `suivi.revolia.be` comme domaine personnalisé du projet Pages `revolia-quiz-pages` (le DNS de revolia.be est chez Cloudflare).
 5. Fusionner la PR (le site se republie).
+
+## Mise en production du jalon 2
+1. Appliquer la migration `20261221150000_suivi_emails.sql`.
+2. Déployer la fonction `suivi-emails` sans vérification JWT (secrets déjà posés : `RESEND_API_KEY`, `SUIVI_EXPEDITEUR`, `SYNCHRO_SECRET`).
+3. Exécuter `supabase/deploiement/planifier_emails_suivi.sql`.
+4. Fusionner la PR, puis dans la console : régler l'adresse de réponse, la copie cachée et la signature ; vérifier le mode de chaque organisme (« Jamais » ou page client éteinte pour ceux qui gèrent tout eux-mêmes).

@@ -17,7 +17,7 @@ import SuiviAtelier from './pages/SuiviAtelier'
 import Rapport from './pages/Rapport'
 import Newsletter from './pages/Newsletter'
 import PageIntrouvable from './pages/PageIntrouvable'
-import SuiviClient, { ConnexionSuivi } from './pages/SuiviClient'
+import SuiviClient, { ApercuSuiviAdmin, ConnexionSuivi } from './pages/SuiviClient'
 import { estSiteSuivi } from './lib/suivi'
 import { HabillageParCode, HabillageParSession } from './composants/HabillageSession'
 
@@ -43,6 +43,7 @@ export default function App() {
       <Route path="/formateur/connexions" element={<Connexions />} />
       <Route path="/oauth/consent" element={<ConsentementOAuth />} />
       <Route path="/admin" element={<Admin />} />
+      <Route path="/admin/suivi/apercu/:contactId" element={<ApercuSuiviAdmin />} />
       <Route path="/formateur/quiz/:id" element={<EditionQuiz />} />
       {/* Aperçu de l'éditeur, affiché dans une iframe : écrans réels, état de démonstration, aucun appel au serveur. */}
       <Route path="/formateur/apercu" element={<Apercu />} />

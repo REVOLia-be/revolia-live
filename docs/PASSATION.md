@@ -18,7 +18,7 @@ Quiz en direct pour les formations présentielles de REVOLia (quiz.revolia.be). 
 - Console d'administration : formateurs, tous les quiz, rapport & suivi, chartes.
 - Régie formateur séparée de la projection (12/12/2026, migration 28 `piloter_session`) : `SPEC-REGIE.md`.
 - Horloge ronde du décompte (13/12/2026) : composant `src/composants/HorlogeRonde.tsx` (téléphone, projection, régie), calculs dans `src/lib/horloge.ts` (durée réelle = fin − ouverture fixées par le serveur), tests `node --experimental-strip-types scripts/test-horloge.mjs`. Aucune horloge propre : même source de temps que la fermeture automatique.
-- Suivi client des organismes (20/12/2026, migration 29, copie de Notion « Commandes », page suivi.revolia.be, onglet admin « Suivi clients » ; migration 30 : accès par email validé, fonction Edge `suivi-acces`) : `SPEC-SUIVI-CLIENT.md`.
+- Suivi client des organismes (20/12/2026, migration 29, copie de Notion « Commandes », page suivi.revolia.be, onglet admin « Suivi clients » ; migration 30 : accès par email validé, fonction Edge `suivi-acces` ; jalon 2 du 21/12/2026 : emails aux interlocuteurs, fonction Edge `suivi-emails`, aperçu admin de la page d'une personne) : `SPEC-SUIVI-CLIENT.md`.
 - Connecteur MCP (Claude + ChatGPT) : `https://quiz.revolia.be/mcp`, 16 outils (6 lecture, 10 écriture), OAuth Supabase, aucun outil ne supprime un quiz ni ne lance une session.
 
 ## Pièges connus (à ne pas redécouvrir)

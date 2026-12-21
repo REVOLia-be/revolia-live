@@ -1,0 +1,49 @@
+// Tests des emails du suivi client (supabase/functions/suivi-emails/gabarit.ts).
+// Lancer : node --experimental-strip-types scripts/test-gabarit-suivi.mjs [dossier-apercus]
+import assert from 'node:assert/strict'
+import { writeFileSync } from 'node:fs'
+import { construireEmail, horaire, participantsPrevus, sujet } from '../supabase/functions/suivi-emails/gabarit.ts'
+
+const seance = (x = {}) => ({
+  titre: 'Parcours IA — jour 1', sequence: 'Parcours IA en 2 jours', debut: '2027-01-14T08:00:00Z', fin: '2027-01-14T11:30:00Z',
+  horaire_a_confirmer: false, lieu: 'Rue de l’Exemple 2, 4000 Liège', en_ligne: false, participants_prevus: 12,
+  numero_po: 'PO-2027-001', inscriptions_par: 'client', participants_remplis: false, ...x,
+})
+const base = (type, x = {}) => ({
+  type, destinataire: { nom: 'Camille Durand', email: 'camille@exemple.be' }, organisme: 'Organisme Exemple',
+  seances: [seance()], reglages: { signature: 'Jean-François Culot — REVOLia' }, ...x,
+})
+
+assert.equal(horaire(seance()), 'de 09h00 à 12h30', 'heure belge en hiver')
+assert.equal(horaire(seance({ horaire_a_confirmer: true })), 'horaire à confirmer')
+assert.equal(participantsPrevus(null), 'Jusqu’à 15 participants')
+
+const cas = {
+  confirmation: base('confirmation', { seances: [seance(), seance({ titre: 'Parcours IA — jour 2', debut: '2027-01-21T08:00:00Z', fin: '2027-01-21T11:30:00Z', en_ligne: true, lieu: null })] }),
+  rappel_j7: base('rappel_j7'),
+  rappel_j2: base('rappel_j2'),
+  modification: base('modification', { details: {
+    avant: { debut: '2027-01-14T08:00:00Z', fin: '2027-01-14T11:30:00Z', lieu: 'Rue de l’Exemple 2, 4000 Liège', modalite: 'presentiel' },
+    apres: { debut: '2027-01-14T12:00:00Z', fin: '2027-01-14T15:30:00Z', lieu: 'Rue de l’Exemple 2, 4000 Liège', modalite: 'presentiel' } },
+    seances: [seance({ debut: '2027-01-14T12:00:00Z', fin: '2027-01-14T15:30:00Z' })] }),
+  annulation: base('annulation'),
+}
+const dossier = process.argv[2]
+for (const [type, d] of Object.entries(cas)) {
+  const e = construireEmail(d)
+  assert.ok(e.html.includes('Bonjour Camille,'), `${type} : salutation`)
+  assert.ok(e.html.includes('Bien cordialement'), `${type} : signature`)
+  assert.ok(!/zoom|montant|€/i.test(e.html), `${type} : ni Zoom ni montant`)
+  assert.ok(e.text.length > 50, `${type} : version texte`)
+  if (dossier) writeFileSync(`${dossier}/${type}.html`, e.html)
+}
+assert.match(sujet(cas.confirmation), /^Confirmation de votre parcours : Parcours IA en 2 jours$/)
+assert.ok(construireEmail(cas.confirmation).html.includes('En ligne'), 'en ligne affiché sans lien')
+assert.ok(construireEmail(cas.rappel_j7).html.includes('liste des participants'), 'J-7 : liste des participants demandée')
+assert.ok(!construireEmail(cas.rappel_j7, ).html.includes('undefined'))
+assert.ok(!construireEmail(base('rappel_j7', { seances: [seance({ participants_remplis: true })] })).html.includes('liste des participants'), 'J-7 : rien si déjà remplie')
+assert.ok(!construireEmail(cas.rappel_j2).html.includes('liste des participants'), 'J-2 : court')
+assert.ok(construireEmail(cas.modification).html.includes('de 13h00 à 16h30'), 'modification : nouvel horaire')
+assert.ok(construireEmail(cas.modification).html.includes('line-through'), 'modification : ancien barré')
+assert.ok(construireEmail(base('confirmation', { destinataire: { nom: '<script>', email: 'x@exemple.be' } })).html.includes('&lt;script&gt;'), 'texte échappé')
+console.log('✅ Emails du suivi : tous les tests passent.')

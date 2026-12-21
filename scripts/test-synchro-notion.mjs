@@ -21,7 +21,9 @@ const page = {
     'Nombre de participants': { type: 'number', number: 12 },
     'Numéro PO': { type: 'rich_text', rich_text: riche('PO-1') },
     'Organismes de formation': { type: 'relation', relation: [{ id: 'org-a' }] },
-    'Contact suivi': { type: 'relation', relation: [{ id: 'ct-1' }] },
+    'Contact suivi': { type: 'relation', relation: [{ id: 'ct-1' }, { id: 'ct-2' }] },
+    'Rappel envoyé': { type: 'checkbox', checkbox: true },
+    'Email de confirmation': { type: 'url', url: 'https://mail.exemple/fil-prive' },
     Séquence: { type: 'relation', relation: [{ id: 'sq-1' }] },
     'Inscriptions gérées par': { type: 'select', select: { name: 'Client' } },
     'Participants remplis?': { type: 'checkbox', checkbox: true },
@@ -43,6 +45,10 @@ assert.equal(l.inscriptions_par, 'client')
 assert.equal(l.participants_remplis, true)
 assert.deepEqual(l.organismes, ['org-a'])
 assert.equal(l.contact, 'ct-1')
+assert.deepEqual(l.contacts, ['ct-1', 'ct-2'])
+assert.equal(l.rappel_envoye, true)
+assert.equal(l.confirmation_envoyee, true)
+assert.ok(!JSON.stringify(l).includes('fil-prive'), 'lien Gmail jamais copié')
 assert.equal(l.sequence, 'sq-1')
 assert.ok(!JSON.stringify(l).includes('1200'), 'montant jamais copié')
 assert.ok(!JSON.stringify(l).includes('zoom'), 'lien Zoom jamais copié')
@@ -65,6 +71,9 @@ assert.equal(l2.jour, null)
 assert.equal(l2.modalite, 'en_ligne')
 assert.equal(l2.participants_prevus, null)
 assert.equal(l2.contact, null)
+assert.deepEqual(l2.contacts, [])
+assert.equal(l2.rappel_envoye, false)
+assert.equal(l2.confirmation_envoyee, false)
 assert.equal(l2.sequence, null)
 assert.equal(l2.inscriptions_par, null)
 
