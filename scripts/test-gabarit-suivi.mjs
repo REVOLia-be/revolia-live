@@ -1,9 +1,9 @@
 // Tests des emails du suivi client (supabase/functions/suivi-emails/gabarit.ts).
 // Lancer : node --experimental-strip-types scripts/test-gabarit-suivi.mjs [dossier-apercus]
 import assert from 'node:assert/strict'
-import { writeFileSync } from 'node:fs'
-import { construireEmail, horaire, participantsPrevus, sujet } from '../supabase/functions/suivi-emails/gabarit.ts'
-import { construireEmail as construireAcces } from '../supabase/functions/suivi-acces/gabarit.ts'
+import { existsSync, writeFileSync } from 'node:fs'
+import { construireEmail, entete, horaire, participantsPrevus, signatureMarque, sujet, tete } from '../supabase/functions/suivi-emails/gabarit.ts'
+import { construireEmail as construireAcces, entete as enteteAcces, signatureMarque as signatureAcces, tete as teteAcces } from '../supabase/functions/suivi-acces/gabarit.ts'
 
 const seance = (x = {}) => ({
   titre: 'Parcours IA — jour 1', sequence: 'Parcours IA en 2 jours', debut: '2027-01-14T08:00:00Z', fin: '2027-01-14T11:30:00Z',
@@ -68,5 +68,17 @@ for (const [nom, attendu] of [
     assert.equal(e.text.split('\n')[0], attendu, `${origine} : ${nom}`)
     assert.ok(e.html.includes(`>${attendu}</p>`), `${origine} (HTML) : ${nom}`)
   }
+}
+// Habillage : le même dans les deux fonctions, logo avec texte de remplacement, fichiers présents dans le site.
+assert.equal(entete('Titre <x>'), enteteAcces('Titre <x>'), 'en-tête identique dans les deux gabarits')
+assert.equal(tete('Titre'), teteAcces('Titre'), 'balises de tête identiques')
+assert.equal(signatureMarque(), signatureAcces(), 'pied identique')
+assert.ok(entete('Titre <x>').includes('Titre &lt;x&gt;'), 'titre échappé')
+const acces = construireAcces({ nom: 'Camille', lien: 'https://exemple.be/l', minutes: 15 })
+if (dossier) writeFileSync(`${dossier}/connexion.html`, acces.html)
+for (const { html } of [acces, ...Object.values(cas).map(construireEmail)]) {
+  assert.match(html, /<img [^>]*alt="REVOLia"/, 'logo avec texte de remplacement')
+  for (const [, fichier] of html.matchAll(/https:\/\/quiz\.revolia\.be(\/[\w./-]+)/g))
+    assert.ok(existsSync(new URL(`../public${fichier}`, import.meta.url)), `fichier manquant : ${fichier}`)
 }
 console.log('✅ Emails du suivi : tous les tests passent.')
