@@ -15,6 +15,7 @@ import {
   type CharteAdmin,
 } from '../../../lib/charte'
 import { messageErreur } from '../../../lib/erreurs'
+import { useGardeSortie } from '../../../lib/useGardeSortie'
 
 interface FicheFormateurBrute {
   id: string
@@ -39,6 +40,8 @@ export default function OngletChartes() {
   const [modifie, setModifie] = useState(false)
   const [occupe, setOccupe] = useState(false)
   const [erreurFiche, setErreurFiche] = useState<string | null>(null)
+
+  const confirmerSortie = useGardeSortie(brouillon !== null && modifie)
 
   const charger = useCallback(async () => {
     try {
@@ -66,6 +69,7 @@ export default function OngletChartes() {
   const ordre = useMemo(() => [...(chartes ?? [])].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), [chartes])
 
   function ouvrir(b: Brouillon) {
+    if (!confirmerSortie()) return
     setBrouillon(b)
     setModifie(false)
     setErreurFiche(null)
@@ -196,7 +200,7 @@ export default function OngletChartes() {
             setModifie(true)
           }}
           onEnregistrer={() => void enregistrer()}
-          onAnnuler={() => setBrouillon(null)}
+          onAnnuler={() => confirmerSortie() && setBrouillon(null)}
           onSupprimer={() => void supprimer()}
         />
       )}
