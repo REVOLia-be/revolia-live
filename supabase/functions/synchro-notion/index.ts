@@ -6,7 +6,7 @@
 // Voir docs/SPEC-SUIVI-CLIENT.md.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { convertirCommande, debutFenetre, emailPage, PROPRIETES, titrePage, type PageNotion } from './notion.ts'
+import { convertirCommande, debutFenetre, emailPage, nomContact, PROPRIETES, titrePage, type PageNotion } from './notion.ts'
 
 const NOTION = 'https://api.notion.com/v1'
 // Version figée : propriétés complètes renvoyées par la requête (comportement stable).
@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
         complet: true,
         depuis,
         organismes: organismes.map((p) => ({ notion_id: p.id, nom: titrePage(p) })),
-        contacts: contacts.map((p) => ({ notion_id: p.id, nom: titrePage(p), email: emailPage(p) })),
+        contacts: contacts.map((p) => ({ notion_id: p.id, nom: nomContact(p), email: emailPage(p) })),
         sequences: sequences.map((p) => ({ notion_id: p.id, titre: titrePage(p) })),
         seances,
       },

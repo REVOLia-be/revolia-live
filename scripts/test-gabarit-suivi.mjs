@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { construireEmail, horaire, participantsPrevus, sujet } from '../supabase/functions/suivi-emails/gabarit.ts'
+import { construireEmail as construireAcces } from '../supabase/functions/suivi-acces/gabarit.ts'
 
 const seance = (x = {}) => ({
   titre: 'Parcours IA — jour 1', sequence: 'Parcours IA en 2 jours', debut: '2027-01-14T08:00:00Z', fin: '2027-01-14T11:30:00Z',
@@ -46,4 +47,26 @@ assert.ok(!construireEmail(cas.rappel_j2).html.includes('liste des participants'
 assert.ok(construireEmail(cas.modification).html.includes('de 13h00 à 16h30'), 'modification : nouvel horaire')
 assert.ok(construireEmail(cas.modification).html.includes('line-through'), 'modification : ancien barré')
 assert.ok(construireEmail(base('confirmation', { destinataire: { nom: '<script>', email: 'x@exemple.be' } })).html.includes('&lt;script&gt;'), 'texte échappé')
+// Salutation : prénom seulement s'il en a l'air, sinon « Bonjour, ».
+for (const [nom, attendu] of [
+  ['Claire Martin', 'Bonjour Claire,'],
+  ['Jean-Pierre Martin', 'Bonjour Jean-Pierre,'],
+  ['Élodie', 'Bonjour Élodie,'],
+  ['Nom: Martin', 'Bonjour,'],
+  ['Nom:', 'Bonjour,'],
+  ['MARTIN Claire', 'Bonjour,'],
+  ['LE-GRAND Claire', 'Bonjour,'],
+  ['', 'Bonjour,'],
+  [null, 'Bonjour,'],
+]) {
+  const destinataire = { nom, email: 'x@exemple.be' }
+  const emails = {
+    suivi: construireEmail(base('confirmation', { destinataire })),
+    acces: construireAcces({ nom, lien: 'https://exemple.be/l', minutes: 15 }),
+  }
+  for (const [origine, e] of Object.entries(emails)) {
+    assert.equal(e.text.split('\n')[0], attendu, `${origine} : ${nom}`)
+    assert.ok(e.html.includes(`>${attendu}</p>`), `${origine} (HTML) : ${nom}`)
+  }
+}
 console.log('✅ Emails du suivi : tous les tests passent.')
