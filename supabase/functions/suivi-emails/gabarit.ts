@@ -162,7 +162,9 @@ Vos coordonnées servent uniquement au suivi de vos formations et sont conservé
 // --- Email complet ---
 export function construireEmail(d: DonneesEmail): { sujet: string; html: string; text: string } {
   const site = (d.site || SITE_SUIVI).replace(/\/$/, '')
-  const prenom = String(d.destinataire.nom ?? '').trim().split(/\s+/)[0] ?? ''
+  // Pas de salutation avec un libellé (« Nom: ») ni avec un nom de famille (tout en majuscules).
+  const mot = String(d.destinataire.nom ?? '').trim().split(/\s+/)[0] ?? ''
+  const prenom = mot.includes(':') || /^\p{Lu}{2,}$/u.test(mot.replace(/[^\p{L}]/gu, '')) ? '' : mot
   const bonjour = prenom ? `Bonjour ${prenom},` : 'Bonjour,'
   const titre = sujet(d)
   const html: string[] = [paragraphe(echapper(bonjour))]

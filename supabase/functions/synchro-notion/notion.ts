@@ -98,6 +98,17 @@ export function titrePage(page: PageNotion): string {
   return texte(p)
 }
 
+// Nom d'un contact, qui sert à la salutation des emails : les titres des pages « Contacts » sont
+// saisis de façons diverses, on préfère donc les champs « Prénom » et « Nom ».
+export function nomContact(page: PageNotion): string {
+  const pr = page.properties ?? {}
+  const prenom = texte(pr['Prénom'])
+  // « Nom » peut aussi être le titre de la page : il est alors traité comme tel, plus bas.
+  const nom = pr['Nom']?.type === 'rich_text' ? texte(pr['Nom']) : ''
+  if (prenom) return `${prenom} ${nom}`.trim()
+  return nom || titrePage(page).replace(/^nom\s*:\s*/i, '')
+}
+
 // Premier email trouvé sur une page « Contacts ».
 export function emailPage(page: PageNotion): string | null {
   const p = Object.values(page.properties ?? {}).find((x: Propriete) => x?.type === 'email')

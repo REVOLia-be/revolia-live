@@ -1,7 +1,7 @@
 // Tests de la conversion Notion → suivi client (supabase/functions/synchro-notion/notion.ts).
 // Lancer : node --experimental-strip-types scripts/test-synchro-notion.mjs
 import assert from 'node:assert/strict'
-import { convertirCommande, debutFenetre, emailPage, heure, inscriptions, modalite, titrePage } from '../supabase/functions/synchro-notion/notion.ts'
+import { convertirCommande, debutFenetre, emailPage, heure, inscriptions, modalite, nomContact, titrePage } from '../supabase/functions/synchro-notion/notion.ts'
 
 const riche = (t) => [{ plain_text: t }]
 
@@ -88,5 +88,25 @@ assert.equal(titrePage({ id: 'x', properties: { 'Nom - prénom': { type: 'title'
 assert.equal(emailPage({ id: 'x', properties: { 'E-mail': { type: 'email', email: 'alex@exemple.be' } } }), 'alex@exemple.be')
 assert.equal(emailPage({ id: 'x', properties: {} }), null)
 assert.equal(debutFenetre(new Date('2027-03-31T12:00:00Z')), '2027-03-01')
+
+// Nom d'un contact : « Prénom » + « Nom », sinon « Nom », sinon le titre sans « Nom: ».
+const contact = (titre, prenom = '', nom = '') =>
+  nomContact({
+    id: 'c',
+    properties: {
+      'Nom - prénom': { type: 'title', title: riche(titre) },
+      Prénom: { type: 'rich_text', rich_text: riche(prenom) },
+      Nom: { type: 'rich_text', rich_text: riche(nom) },
+    },
+  })
+assert.equal(contact('Nom: Martin', 'Claire', 'Martin'), 'Claire Martin')
+assert.equal(contact('Martin - Claire', ' Claire ', ''), 'Claire')
+assert.equal(contact('Nom: ', '', 'Claire Martin'), 'Claire Martin')
+assert.equal(contact('Nom: Martin'), 'Martin')
+assert.equal(contact('nom :Martin'), 'Martin')
+assert.equal(contact('Claire Martin', '  ', '  '), 'Claire Martin')
+assert.equal(contact('Nom: '), '')
+assert.equal(nomContact({ id: 'c', properties: { Nom: { type: 'title', title: riche('Nom: Martin') } } }), 'Martin', 'titre nommé « Nom »')
+assert.equal(nomContact({ id: 'c', properties: {} }), '')
 
 console.log('✅ Conversion Notion : tous les tests passent.')

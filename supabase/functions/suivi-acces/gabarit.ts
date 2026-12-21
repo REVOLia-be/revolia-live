@@ -21,7 +21,9 @@ export function construireEmail(d: { nom?: string | null; lien: string; minutes:
   html: string
   text: string
 } {
-  const prenom = String(d.nom ?? '').trim().split(/\s+/)[0] ?? ''
+  // Pas de salutation avec un libellé (« Nom: ») ni avec un nom de famille (tout en majuscules).
+  const mot = String(d.nom ?? '').trim().split(/\s+/)[0] ?? ''
+  const prenom = mot.includes(':') || /^\p{Lu}{2,}$/u.test(mot.replace(/[^\p{L}]/gu, '')) ? '' : mot
   const salutation = prenom ? `Bonjour ${echapper(prenom)},` : 'Bonjour,'
   const sujet = 'Votre lien de connexion au suivi REVOLia'
   const html = `<!doctype html>
