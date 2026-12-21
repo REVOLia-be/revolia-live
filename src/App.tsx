@@ -17,7 +17,7 @@ import SuiviAtelier from './pages/SuiviAtelier'
 import Rapport from './pages/Rapport'
 import Newsletter from './pages/Newsletter'
 import PageIntrouvable from './pages/PageIntrouvable'
-import SuiviClient from './pages/SuiviClient'
+import SuiviClient, { ConnexionSuivi } from './pages/SuiviClient'
 import { estSiteSuivi } from './lib/suivi'
 import { HabillageParCode, HabillageParSession } from './composants/HabillageSession'
 
@@ -26,7 +26,7 @@ export default function App() {
   if (estSiteSuivi()) {
     return (
       <Routes>
-        <Route path="/:jeton" element={<SuiviClient />} />
+        <Route path="/connexion" element={<ConnexionSuivi />} />
         <Route path="*" element={<SuiviClient />} />
       </Routes>
     )
@@ -52,7 +52,8 @@ export default function App() {
       <Route path="/presenter/:sessionId/suivi" element={<SuiviAtelier />} />
       <Route path="/rapport/:jeton" element={<Rapport />} />
       <Route path="/newsletter/:jeton" element={<Newsletter />} />
-      <Route path="/suivi/:jeton" element={<SuiviClient />} />
+      <Route path="/suivi" element={<SuiviClient />} />
+      <Route path="/suivi/connexion" element={<ConnexionSuivi />} />
       <Route path="*" element={<PageIntrouvable />} />
     </Routes>
   )

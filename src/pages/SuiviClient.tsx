@@ -1,21 +1,31 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import Bouton from '../composants/Bouton'
 import LogoMarque from '../composants/LogoMarque'
 import { messageErreur } from '../lib/erreurs'
 import {
+  connexionEnregistree,
+  demanderLien,
   horaire,
   jourLong,
   LIBELLES_STATUT,
   lireSuivi,
+  oublierConnexion,
+  ouvrirLien,
   participantsPrevus,
+  racineSuivi,
   regrouper,
+  seDeconnecter,
   type Groupe,
+  type OrganismeClient,
   type PageSuivi,
   type SeanceClient,
 } from '../lib/suivi'
 
-// Page de suivi d'un organisme de formation : ouverte sans compte, par un lien secret.
-// Toujours aux couleurs REVOLia. Vouvoiement (page destinée aux clients professionnels).
+// Suivi des formations pour les organismes. Toujours aux couleurs REVOLia, au vouvoiement.
+// Accès (décision de JF du 20/12/2026) : l'interlocuteur tape son adresse email ; si elle est
+// validée, il reçoit un lien valable 15 minutes, utilisable une fois, qui le connecte 30 jours
+// sur cet appareil. Pas de mot de passe, pas de lien permanent à transférer.
 // Ne montre que des séances confirmées (ou annulées après confirmation) : jamais de montant,
 // de facture, de lien de connexion en ligne ni de nom de formateur.
 
@@ -39,37 +49,34 @@ function useNePasIndexer() {
 }
 
 export default function SuiviClient() {
-  const { jeton } = useParams()
+  const [connexion, setConnexion] = useState<string | null>(() => connexionEnregistree())
   const [page, setPage] = useState<PageSuivi | null>(null)
-  const [erreur, setErreur] = useState<string | null>(null)
+  const [avis, setAvis] = useState<string | null>(null)
   useNePasIndexer()
 
   useEffect(() => {
-    if (!jeton) return
+    if (!connexion) return
     let actif = true
-    lireSuivi(jeton)
+    lireSuivi(connexion)
       .then((p) => actif && setPage(p))
-      .catch((e) => actif && setErreur(messageErreur(e)))
+      .catch((e) => {
+        if (!actif) return
+        // Connexion expirée ou coupée : on revient au formulaire, avec l'explication.
+        oublierConnexion()
+        setConnexion(null)
+        setAvis(messageErreur(e))
+      })
     return () => {
       actif = false
     }
-  }, [jeton])
+  }, [connexion])
 
   useEffect(() => {
-    document.title = page ? `Suivi des formations – ${page.organisme} – REVOLia` : 'Suivi des formations – REVOLia'
+    document.title =
+      page?.organismes.length === 1 ? `Suivi des formations – ${page.organismes[0].nom} – REVOLia` : 'Suivi des formations – REVOLia'
   }, [page])
 
-  if (erreur || !jeton) {
-    return (
-      <Cadre>
-        <h1 className="text-3xl md:text-4xl">Ce lien de suivi n'est plus valide</h1>
-        <p role="alert" className="text-lg">
-          {erreur ?? 'Le lien est incomplet.'}
-        </p>
-        <p className="text-lg text-gris">Si vous pensez que c'est une erreur, répondez simplement au dernier email de REVOLia.</p>
-      </Cadre>
-    )
-  }
+  if (!connexion) return <DemandeLien avis={avis} />
   if (!page) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-fond text-encre">
@@ -77,7 +84,147 @@ export default function SuiviClient() {
       </div>
     )
   }
-  return <Document page={page} />
+  return (
+    <Document
+      page={page}
+      onDeconnexion={() => {
+        void seDeconnecter(connexion)
+        setPage(null)
+        setConnexion(null)
+        setAvis('Vous êtes déconnecté de cet appareil.')
+      }}
+    />
+  )
+}
+
+// Formulaire : adresse email → lien par email. Réponse identique que l'adresse soit connue ou non.
+function DemandeLien({ avis }: { avis: string | null }) {
+  const [email, setEmail] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const [envoye, setEnvoye] = useState<string | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
+
+  async function valider(e: FormEvent) {
+    e.preventDefault()
+    setEnvoi(true)
+    setErreur(null)
+    try {
+      setEnvoye(await demanderLien(email.trim()))
+    } catch (err) {
+      setErreur(messageErreur(err))
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  if (envoye) {
+    return (
+      <Cadre>
+        <h1 className="text-3xl md:text-4xl">Regardez vos emails</h1>
+        <p className="text-lg">{envoye}</p>
+        <p className="text-lg">
+          Le lien est valable 15 minutes et ne fonctionne qu'une fois. Vous ne le voyez pas ? Regardez dans les courriers
+          indésirables.
+        </p>
+        <button type="button" className="self-start text-lg font-semibold text-vert underline" onClick={() => setEnvoye(null)}>
+          Utiliser une autre adresse
+        </button>
+      </Cadre>
+    )
+  }
+  return (
+    <Cadre>
+      <p className="text-sm font-semibold uppercase tracking-[0.16em] text-gris">Suivi de vos formations</p>
+      <h1 className="text-3xl md:text-4xl">Consultez le planning de vos formations avec REVOLia</h1>
+      {avis && (
+        <p role="status" className="rounded-champ bg-neutre px-4 py-3 text-lg">
+          {avis}
+        </p>
+      )}
+      <p className="text-lg">
+        Indiquez l'adresse email que vous utilisez avec REVOLia. Vous recevrez un lien personnel pour vous connecter, sans
+        mot de passe.
+      </p>
+      <form onSubmit={valider} className="flex flex-col gap-4">
+        <label htmlFor="email-suivi" className="text-base font-semibold">
+          Votre adresse email
+        </label>
+        <input
+          id="email-suivi"
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          inputMode="email"
+          placeholder="prenom.nom@organisme.be"
+          className="min-h-[56px] w-full rounded-champ border-2 border-vert bg-blanc px-4 text-xl text-vertFonce placeholder:text-discret"
+        />
+        {erreur && (
+          <p role="alert" className="text-lg font-semibold">
+            {erreur}
+          </p>
+        )}
+        <Bouton type="submit" disabled={envoi || !email.trim()} className="sm:w-auto sm:self-start">
+          {envoi ? 'Envoi…' : 'Recevoir mon lien'}
+        </Bouton>
+      </form>
+      <p className="text-base text-gris">
+        Votre adresse n'est pas reconnue ? Demandez à REVOLia de l'ajouter comme interlocuteur de vos formations.
+      </p>
+    </Cadre>
+  )
+}
+
+// Page ouverte depuis l'email. Le lien n'est utilisé qu'au clic sur le bouton : les antivirus
+// de messagerie qui « visitent » les liens ne le consomment pas.
+export function ConnexionSuivi() {
+  const navigate = useNavigate()
+  const [jeton] = useState(() => decodeURIComponent(window.location.hash.replace(/^#/, '')))
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  useNePasIndexer()
+
+  useEffect(() => {
+    // Le jeton quitte la barre d'adresse (historique, partage d'écran).
+    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname)
+  }, [])
+
+  async function ouvrir() {
+    setEnvoi(true)
+    setErreur(null)
+    try {
+      await ouvrirLien(jeton)
+      navigate(racineSuivi(), { replace: true })
+    } catch (e) {
+      setErreur(messageErreur(e))
+      setEnvoi(false)
+    }
+  }
+
+  if (!jeton || erreur) {
+    return (
+      <Cadre>
+        <h1 className="text-3xl md:text-4xl">Ce lien n'est plus valable</h1>
+        <p role="alert" className="text-lg">
+          {erreur ?? 'Le lien est incomplet.'} Un lien reçu par email fonctionne une seule fois, pendant 15 minutes.
+        </p>
+        <Bouton type="button" className="sm:w-auto sm:self-start" onClick={() => navigate(racineSuivi(), { replace: true })}>
+          Recevoir un nouveau lien
+        </Bouton>
+      </Cadre>
+    )
+  }
+  return (
+    <Cadre>
+      <h1 className="text-3xl md:text-4xl">Bienvenue</h1>
+      <p className="text-lg">Vous allez être connecté au suivi de vos formations sur cet appareil pendant 30 jours.</p>
+      <Bouton type="button" disabled={envoi} className="sm:w-auto sm:self-start" onClick={() => void ouvrir()}>
+        {envoi ? 'Connexion…' : 'Ouvrir mon suivi'}
+      </Bouton>
+      <p className="text-base text-gris">Sur un ordinateur partagé, pensez à vous déconnecter en partant.</p>
+    </Cadre>
+  )
 }
 
 function Cadre({ children }: { children: React.ReactNode }) {
@@ -91,30 +238,30 @@ function Cadre({ children }: { children: React.ReactNode }) {
   )
 }
 
-function Document({ page }: { page: PageSuivi }) {
+function Document({ page, onDeconnexion }: { page: PageSuivi; onDeconnexion: () => void }) {
   const maintenant = Date.parse(page.maintenant)
-  const { aVenir, passees } = useMemo(() => {
-    const aVenir: SeanceClient[] = []
-    const passees: SeanceClient[] = []
-    for (const s of page.seances) {
-      const finEstimee = s.fin ?? s.debut
-      if (s.statut === 'realisee' || (s.statut === 'annulee' && finEstimee && Date.parse(finEstimee) < maintenant)) passees.push(s)
-      else aVenir.push(s)
-    }
-    passees.reverse()
-    return { aVenir, passees }
-  }, [page, maintenant])
-
-  const prochaine = aVenir.find((s) => s.statut === 'confirmee')
-  const nbConfirmees = aVenir.filter((s) => s.statut === 'confirmee').length
+  const seul = page.organismes.length === 1
+  const toutes = page.organismes.flatMap((o) => o.seances)
+  const aVenirToutes = toutes
+    .filter((s) => s.statut === 'confirmee')
+    .sort((a, b) => (a.debut ?? '').localeCompare(b.debut ?? ''))
+  const prochaine = aVenirToutes[0]
+  const nbConfirmees = aVenirToutes.length
 
   return (
     <div className="min-h-dvh bg-fond text-encre">
       <header className="bg-encre text-blanc">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-5 pb-10 pt-6 md:pb-14">
-          <LogoMarque variante="clair" className="h-8" />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <LogoMarque variante="clair" className="h-8" />
+            <button type="button" className="text-base font-semibold text-lilas underline" onClick={onDeconnexion}>
+              Se déconnecter
+            </button>
+          </div>
           <p className="mt-8 text-sm font-semibold uppercase tracking-[0.16em] text-lilas">Suivi de vos formations</p>
-          <h1 className="text-4xl leading-tight [overflow-wrap:anywhere] md:text-5xl">{page.organisme}</h1>
+          <h1 className="text-4xl leading-tight [overflow-wrap:anywhere] md:text-5xl">
+            {seul ? page.organismes[0].nom : 'Vos formations avec REVOLia'}
+          </h1>
           <p className="text-base text-grisSombre">
             {nbConfirmees === 0
               ? 'Aucune formation confirmée à venir pour le moment.'
@@ -132,38 +279,14 @@ function Document({ page }: { page: PageSuivi }) {
       </header>
 
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-5 py-8">
-        <section aria-labelledby="titre-a-venir" className="flex flex-col gap-4">
-          <h2 id="titre-a-venir" className="text-2xl">
-            À venir
-          </h2>
-          {aVenir.length === 0 ? (
-            <p className="rounded-carte border border-trait bg-blanc p-6 text-lg">
-              Dès qu'une formation sera confirmée, elle apparaîtra ici avec sa date, son horaire et son lieu.
-            </p>
-          ) : (
-            regrouper(aVenir).map((g) => <BlocGroupe key={g.cle} groupe={g} />)
-          )}
-        </section>
-
-        {passees.length > 0 && (
-          <section aria-labelledby="titre-passees" className="flex flex-col gap-4">
-            <h2 id="titre-passees" className="text-2xl">
-              Déjà réalisées
-            </h2>
-            <ul className="flex flex-col divide-y divide-trait rounded-carte border border-trait bg-blanc">
-              {passees.map((s) => (
-                <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-4">
-                  <span className="font-semibold">{s.sequence ? `${s.sequence} · ${s.titre}` : s.titre}</span>
-                  <span className="text-gris">
-                    {jourLong(s.debut)} · {LIBELLES_STATUT[s.statut]}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {page.organismes.map((o) => (
+          <BlocOrganisme key={o.nom} organisme={o} maintenant={maintenant} titre={seul ? null : o.nom} />
+        ))}
 
         <footer className="flex flex-col gap-2 border-t border-trait pt-6 text-sm text-gris">
+          <p>
+            Connecté en tant que <b className="font-semibold text-encre">{page.email}</b>.
+          </p>
           {page.mis_a_jour_le && (
             <p>
               Informations mises à jour le{' '}
@@ -178,10 +301,10 @@ function Document({ page }: { page: PageSuivi }) {
             </p>
           )}
           <p>
-            Cette page est réservée à votre organisme : ne transférez pas ce lien. Elle reprend les informations de
-            planification que REVOLia enregistre pour vos formations (dates, horaires, lieux, nombre de participants
-            prévus, référence de commande) et les nom et adresse email de votre interlocuteur. Ces données sont conservées
-            5 ans après la dernière formation, puis supprimées. Pour y accéder, les corriger ou les faire supprimer,
+            Cette page reprend les informations de planification que REVOLia enregistre pour vos formations (dates,
+            horaires, lieux, nombre de participants prévus, référence de commande) et les nom et adresse email de votre
+            interlocuteur. Ces données sont conservées 5 ans après la dernière formation, puis supprimées. Pour y accéder,
+            les corriger ou les faire supprimer,
             {CONTACT ? (
               <>
                 {' '}
@@ -198,6 +321,57 @@ function Document({ page }: { page: PageSuivi }) {
           <p>REVOLia · formations à l'intelligence artificielle</p>
         </footer>
       </main>
+    </div>
+  )
+}
+
+function BlocOrganisme({ organisme, maintenant, titre }: { organisme: OrganismeClient; maintenant: number; titre: string | null }) {
+  const { aVenir, passees } = useMemo(() => {
+    const aVenir: SeanceClient[] = []
+    const passees: SeanceClient[] = []
+    for (const s of organisme.seances) {
+      const finEstimee = s.fin ?? s.debut
+      if (s.statut === 'realisee' || (s.statut === 'annulee' && finEstimee && Date.parse(finEstimee) < maintenant)) passees.push(s)
+      else aVenir.push(s)
+    }
+    passees.reverse()
+    return { aVenir, passees }
+  }, [organisme, maintenant])
+  const id = `org-${organisme.nom.replace(/\W+/g, '-')}`
+
+  return (
+    <div className="flex flex-col gap-8">
+      {titre && <h2 className="border-b border-trait pb-2 text-3xl [overflow-wrap:anywhere]">{titre}</h2>}
+      <section aria-labelledby={`${id}-a-venir`} className="flex flex-col gap-4">
+        <h2 id={`${id}-a-venir`} className="text-2xl">
+          À venir
+        </h2>
+        {aVenir.length === 0 ? (
+          <p className="rounded-carte border border-trait bg-blanc p-6 text-lg">
+            Dès qu'une formation sera confirmée, elle apparaîtra ici avec sa date, son horaire et son lieu.
+          </p>
+        ) : (
+          regrouper(aVenir).map((g) => <BlocGroupe key={g.cle} groupe={g} />)
+        )}
+      </section>
+
+      {passees.length > 0 && (
+        <section aria-labelledby={`${id}-passees`} className="flex flex-col gap-4">
+          <h2 id={`${id}-passees`} className="text-2xl">
+            Déjà réalisées
+          </h2>
+          <ul className="flex flex-col divide-y divide-trait rounded-carte border border-trait bg-blanc">
+            {passees.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-4">
+                <span className="font-semibold">{s.sequence ? `${s.sequence} · ${s.titre}` : s.titre}</span>
+                <span className="text-gris">
+                  {jourLong(s.debut)} · {LIBELLES_STATUT[s.statut]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }
