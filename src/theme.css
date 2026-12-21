@@ -62,6 +62,7 @@
   --couleur-menthe: #6ee3b0;
   --couleur-soleil: #f5d76e;
   --couleur-corail: #ffb38a;
+  --couleur-revolia: #00824d; /* vert REVOLia (charte de marque) : suivi client et ses emails, texte blanc 4,9:1 */
   --couleur-mascotte: #008c46; /* vert du fichier maître de la mascotte (jamais sous du texte) */
 
   /* Les quatre couleurs qu'une charte remplace (voir l'en-tête). */
@@ -83,10 +84,10 @@
   --rayon-champ: 0.875rem; /* 14 px : champs, boutons, réponses */
 }
 
-/* Variables DÉRIVÉES (color-mix) : déclarées sur :root ET sur .habillage-charte (posée par HabillageCharte),
+/* Variables DÉRIVÉES (color-mix) : déclarées sur :root ET sur .habillage-charte (posée par HabillageCharte) et .habillage-suivi,
    car une variable dérivée déclarée sur :root garde sa valeur calculée sur :root dans les sous-arbres :
    il faut la redéclarer là où les couleurs de base changent. */
-:root, .habillage-charte {
+:root, .habillage-charte, .habillage-suivi {
   /* Variantes atténuées du vert foncé (Tailwind ne sait pas appliquer « /60 » à une variable CSS). */
   --couleur-discret: color-mix(in srgb, var(--couleur-vert-fonce) 65%, var(--couleur-blanc)); /* exemples, textes secondaires : ≥ 3,4:1 sur blanc */
   --couleur-inactif: color-mix(in srgb, var(--couleur-vert-fonce) 80%, var(--couleur-blanc)); /* boutons désactivés lisibles */
@@ -134,6 +135,18 @@
   --projete-encre-carte: var(--couleur-surface-sombre);
   --projete-encre-sur-carte: #f4f4f6;
   --projete-clair-accent: var(--couleur-violet-profond);
+}
+/* Suivi client (pages des organismes) : vert REVOLia, comme les emails de suivi (demande de JF, 21/12/2026).
+   Une seule couleur de marque : ni violet, ni lilas. Mêmes gris que supabase/functions/suivi-emails/gabarit.ts. */
+.habillage-suivi {
+  --couleur-vert: var(--couleur-revolia);
+  --couleur-vert-survol: #006b3f;
+  --couleur-gris: #55605a; /* 6:1 sur le fond */
+  --couleur-fond: #f3f6f4;
+  --couleur-filet: #d9e2dd;
+  --couleur-trait: var(--couleur-filet);
+  --couleur-reussite: var(--couleur-revolia);
+  --couleur-selection-doux: color-mix(in srgb, var(--couleur-revolia) 10%, var(--couleur-blanc));
 }
 .habillage-charte {
   --couleur-fond: color-mix(in srgb, var(--couleur-vert) 5%, var(--couleur-blanc));
