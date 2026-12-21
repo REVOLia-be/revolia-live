@@ -61,6 +61,8 @@ Direction : scène projetée sur fond encre, interfaces claires sur téléphone 
 
 Mascotte : composant `src/composants/Mascotte.tsx` (état + taille), fichiers `public/mascotte/` — **ASSETS PROVISOIRES** (voir `public/mascotte/LISEZMOI.md`). Jamais affichée sous une charte partenaire (CEFORA…), jamais pendant le temps de réponse d'une question projetée, toujours `aria-hidden`.
 
+Emails du suivi client : en-tête et bouton en vert REVOLia `#00824d` (texte blanc, logo blanc `public/marque/logo-email.png`), sans violet ni lilas (demande de JF, 21/12/2026).
+
 Téléphone : fond blanc, texte encre, gros boutons violets ; bonne réponse en vert réussite, sélection en violet doux, jamais de rouge.
 
 ## Conventions

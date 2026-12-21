@@ -6,12 +6,12 @@
 const POLICE = "'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif"
 const POLICE_TITRE = "Figtree,'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif"
 const ENCRE = '#111114'
-const VIOLET = '#5b3fd1'
-const LILAS = '#c8b6ff'
-const GRIS = '#55556a'
-const FOND = '#f4f3f8'
-const FILET = '#dddbe6'
-// Logo en PNG (Outlook et Gmail n'affichent pas le SVG), sur fond encre opaque : il reste lisible
+// Vert REVOLia (demande de JF, 21/12/2026) : seule couleur de marque des emails, texte blanc dessus (4,9:1).
+const VERT = '#00824d'
+const GRIS = '#55605a'
+const FOND = '#f3f6f4'
+const FILET = '#d9e2dd'
+// Logo en PNG (Outlook et Gmail n'affichent pas le SVG), sur fond vert opaque : il reste lisible
 // quand la messagerie inverse les couleurs en mode sombre. Fichier : public/marque/logo-email.png.
 const FICHIERS = 'https://quiz.revolia.be'
 const FUSEAU = 'Europe/Brussels'
@@ -68,9 +68,9 @@ export function tete(titre: string): string {
 }
 
 export function entete(titre: string): string {
-  return `<tr><td bgcolor="${ENCRE}" style="background:${ENCRE};border-radius:16px 16px 0 0;padding:24px 28px 28px;">
+  return `<tr><td bgcolor="${VERT}" style="background:${VERT};border-radius:16px 16px 0 0;padding:24px 28px 28px;">
 <img src="${FICHIERS}/marque/logo-email.png" width="140" height="50" alt="REVOLia" style="display:block;border:0;width:140px;height:50px;font-family:${POLICE_TITRE};font-size:22px;font-weight:800;color:#ffffff;">
-<p style="margin:24px 0 6px;font-family:${POLICE};font-size:12px;line-height:1.4;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${LILAS};">Suivi de vos formations</p>
+<p style="margin:24px 0 6px;font-family:${POLICE};font-size:12px;line-height:1.4;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#ffffff;">Suivi de vos formations</p>
 <p style="margin:0;font-family:${POLICE_TITRE};font-size:28px;line-height:1.15;font-weight:800;color:#ffffff;">${echapper(titre)}</p>
 </td></tr>`
 }
@@ -179,7 +179,7 @@ function paragraphe(t: string): string {
 }
 
 function bouton(lien: string, texte: string): string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr><td bgcolor="${VIOLET}" style="background:${VIOLET};border-radius:12px;">
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr><td bgcolor="${VERT}" style="background:${VERT};border-radius:12px;">
 <a href="${echapper(lien)}" style="display:inline-block;padding:15px 26px;font-family:${POLICE};font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;">${echapper(texte)}</a>
 </td></tr></table>`
 }
