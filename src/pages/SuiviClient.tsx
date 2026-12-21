@@ -23,7 +23,7 @@ import {
   type SeanceClient,
 } from '../lib/suivi'
 
-// Suivi des formations pour les organismes. Toujours aux couleurs REVOLia, au vouvoiement.
+// Suivi des formations pour les organismes. Toujours au vert REVOLia (classe habillage-suivi, theme.css), au vouvoiement.
 // Accès (décision de JF du 20/12/2026) : l'interlocuteur tape son adresse email ; si elle est
 // validée, il reçoit un lien valable 15 minutes, utilisable une fois, qui le connecte 30 jours
 // sur cet appareil. Pas de mot de passe, pas de lien permanent à transférer.
@@ -80,7 +80,7 @@ export default function SuiviClient() {
   if (!connexion) return <DemandeLien avis={avis} />
   if (!page) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-fond text-encre">
+      <div className="habillage-suivi flex min-h-dvh items-center justify-center bg-fond text-encre">
         <p className="text-lg">Un instant…</p>
       </div>
     )
@@ -230,9 +230,11 @@ export function ConnexionSuivi() {
 
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-fond text-encre">
-      <header className="mx-auto w-full max-w-3xl px-5 pt-6">
-        <LogoMarque variante="vif" className="h-8" />
+    <div className="habillage-suivi flex min-h-dvh flex-col bg-fond text-encre">
+      <header className="bg-vert">
+        <div className="mx-auto w-full max-w-3xl px-5 py-6">
+          <LogoMarque variante="clair" className="h-8" />
+        </div>
       </header>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-5 py-10">{children}</main>
     </div>
@@ -256,7 +258,7 @@ export function ApercuSuiviAdmin() {
 
   if (!page) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-fond px-5 text-encre">
+      <div className="habillage-suivi flex min-h-dvh items-center justify-center bg-fond px-5 text-encre">
         <p role={erreur ? 'alert' : undefined} className="text-lg">
           {erreur ?? 'Un instant…'}
         </p>
@@ -285,28 +287,28 @@ function Document({
   const nbConfirmees = aVenirToutes.length
 
   return (
-    <div className="min-h-dvh bg-fond text-encre">
+    <div className="habillage-suivi min-h-dvh bg-fond text-encre">
       {apercu && (
         <p role="note" className="bg-soleil px-5 py-3 text-center text-base font-semibold text-encre">
           Aperçu administrateur : voici ce que voit {page.personne || page.email}.
           {!apercu.peutSeConnecter && ' Cette personne ne peut pas se connecter pour l’instant (pas de séance avec page client).'}
         </p>
       )}
-      <header className="bg-encre text-blanc">
+      <header className="bg-vert text-blanc">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-5 pb-10 pt-6 md:pb-14">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <LogoMarque variante="clair" className="h-8" />
             {onDeconnexion && (
-              <button type="button" className="text-base font-semibold text-lilas underline" onClick={onDeconnexion}>
+              <button type="button" className="text-base font-semibold text-blanc underline" onClick={onDeconnexion}>
                 Se déconnecter
               </button>
             )}
           </div>
-          <p className="mt-8 text-sm font-semibold uppercase tracking-[0.16em] text-lilas">Suivi de vos formations</p>
+          <p className="mt-8 text-sm font-semibold uppercase tracking-[0.16em] text-blanc">Suivi de vos formations</p>
           <h1 className="text-4xl leading-tight [overflow-wrap:anywhere] md:text-5xl">
             {seul ? page.organismes[0].nom : 'Vos formations avec REVOLia'}
           </h1>
-          <p className="text-base text-grisSombre">
+          <p className="text-base text-blanc">
             {nbConfirmees === 0
               ? 'Aucune formation confirmée à venir pour le moment.'
               : nbConfirmees === 1
