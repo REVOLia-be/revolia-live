@@ -1,0 +1,641 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import {
+  ADRESSE_SUIVI,
+  cleJour,
+  cleMois,
+  construireCsvSuivi,
+  construireIcs,
+  correspond,
+  delai,
+  horaire,
+  jourLong,
+  LIBELLES_STATUT,
+  libelleMois,
+  participantsPrevus,
+  telecharger,
+  type PageSuivi,
+  type SeanceClient,
+} from '../../lib/suivi'
+import Fenetre from '../Fenetre'
+import LogoMarque from '../LogoMarque'
+import { MenuActions } from '../MenuActions'
+import CalendrierMois from './CalendrierMois'
+import { BlocDate, BOUTON, BOUTON_LEGER, Choix, Compteur, Ligne, Lignes, LIEN, Recherche } from './Elements'
+import { useParametres } from './useParametres'
+
+// Tableau de bord d'un organisme : prochaine formation, compteurs, planning (liste ou calendrier),
+// et le détail d'une séance dans une fenêtre. Vouvoiement, vert REVOLia.
+// Ne montre jamais de montant, de facture, de lien de connexion en ligne ni de nom de formateur.
+
+// Adresse de contact (facultative, réglée au déploiement).
+const CONTACT = import.meta.env.VITE_SUIVI_CONTACT as string | undefined
+
+type Filtre = 'a_venir' | 'a_confirmer' | 'realisees' | 'toutes'
+interface Seance extends SeanceClient {
+  organisme: string
+  /** Terminée ou annulée, et derrière nous. */
+  passee: boolean
+  /** Horaire ou lieu pas encore fixé par REVOLia. */
+  aConfirmer: boolean
+}
+
+const REUNION = /https?:\/\/|www\.|zoom|teams\.|meet\.google/i
+const lieuInconnu = (s: SeanceClient) => !s.en_ligne && (!s.lieu || /confirmer/i.test(s.lieu))
+const lieu = (s: SeanceClient) => (s.en_ligne ? 'En ligne' : lieuInconnu(s) ? 'Lieu à confirmer' : (s.lieu as string))
+const lieuCourt = (s: SeanceClient) => lieu(s).split(',')[0]
+const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
+
+export default function TableauClient({
+  page,
+  onDeconnexion,
+  apercu,
+}: {
+  page: PageSuivi
+  onDeconnexion?: () => void
+  apercu?: { peutSeConnecter: boolean }
+}) {
+  const maintenant = Date.parse(page.maintenant)
+  const { lire, changer, fermerFiche } = useParametres()
+  const [recherche, setRecherche] = useState('')
+  const [donnees, setDonnees] = useState(false)
+
+  const toutes = useMemo<Seance[]>(
+    () =>
+      page.organismes
+        .flatMap((o) =>
+          o.seances.map((s) => {
+            const fin = s.fin ?? s.debut
+            return {
+              ...s,
+              // Une adresse de réunion en ligne encodée à la place du lieu ne s'affiche ni ne s'exporte jamais.
+              ...(REUNION.test(s.lieu ?? '') ? { en_ligne: true, lieu: null } : {}),
+              organisme: o.nom,
+              passee: s.statut === 'realisee' || (s.statut === 'annulee' && Boolean(fin) && Date.parse(fin as string) < maintenant),
+              aConfirmer: s.statut === 'confirmee' && (s.horaire_a_confirmer || !s.debut || lieuInconnu(s)),
+            }
+          }),
+        )
+        .sort((a, b) => (a.debut ?? '9').localeCompare(b.debut ?? '9')),
+    [page, maintenant],
+  )
+
+  const plusieurs = page.organismes.length > 1
+  const organisme = page.organismes.some((o) => o.nom === lire('organisme')) ? lire('organisme') : ''
+  const seances = toutes.filter((s) => !organisme || s.organisme === organisme)
+  const confirmees = seances.filter((s) => s.statut === 'confirmee')
+  const prochaine = confirmees.find((s) => s.debut)
+  const nombres = {
+    a_venir: seances.filter((s) => !s.passee).length,
+    a_confirmer: seances.filter((s) => s.aConfirmer).length,
+    realisees: seances.filter((s) => s.passee).length,
+    toutes: seances.length,
+  }
+
+  const filtreDemande = lire('filtre') as Filtre
+  const filtre: Filtre = filtreDemande in nombres ? filtreDemande : 'a_venir'
+  const calendrier = lire('vue') === 'calendrier'
+  const mois = /^\d{4}-(0[1-9]|1[0-2])$/.test(lire('mois')) ? lire('mois') : cleMois(prochaine?.debut ?? maintenant)
+
+  const trouvees = seances.filter(
+    (s) => !recherche.trim() || correspond([s.titre, s.sequence, s.organisme, lieu(s), s.numero_po, jourLong(s.debut)].filter(Boolean).join(' '), recherche),
+  )
+  const visibles = trouvees.filter((s) =>
+    filtre === 'a_venir' ? !s.passee : filtre === 'a_confirmer' ? s.aConfirmer : filtre === 'realisees' ? s.passee : true,
+  )
+  // Le passé se lit du plus récent au plus ancien.
+  if (filtre === 'realisees') visibles.reverse()
+
+  const ouverte = toutes.find((s) => s.id === lire('seance')) ?? null
+  const ouvrir = (id: string) => changer({ seance: id }, true)
+  const montrer = (f: Filtre) => changer({ filtre: f === 'a_venir' ? null : f, vue: null })
+
+  const aExporter = calendrier ? trouvees : visibles
+  const exporterAgenda = (liste: SeanceClient[], nom: string) =>
+    telecharger(construireIcs(liste, Date.now(), ADRESSE_SUIVI), 'text/calendar', `${nom}.ics`)
+  const jourFichier = cleJour(maintenant)
+
+  return (
+    <div className="habillage-suivi flex min-h-dvh flex-col bg-fond text-encre print:bg-blanc">
+      {apercu && (
+        <p role="note" className="bg-soleil px-5 py-3 text-center text-base font-semibold text-encre print:hidden">
+          Aperçu administrateur : voici ce que voit {page.personne || page.email}.
+          {!apercu.peutSeConnecter && ' Cette personne ne peut pas se connecter pour l’instant (pas de séance avec page client).'}
+        </p>
+      )}
+      <header className="bg-vert text-blanc print:bg-blanc print:text-encre">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-4 sm:px-6 sm:pb-6">
+          <div className="flex min-h-[44px] items-center justify-between gap-3 print:hidden">
+            <LogoMarque variante="clair" className="h-7" />
+            {onDeconnexion && (
+              <div className="flex min-w-0 items-center gap-4">
+                <span className="hidden truncate text-base sm:block">{page.email}</span>
+                <button type="button" className="min-h-[44px] shrink-0 text-base font-semibold underline underline-offset-4 focus-visible:outline-blanc" onClick={onDeconnexion}>
+                  Se déconnecter
+                </button>
+              </div>
+            )}
+          </div>
+          <div>
+            <p className="text-base font-semibold">Suivi de vos formations</p>
+            <h1 className="text-3xl leading-tight [overflow-wrap:anywhere] md:text-4xl">
+              {organisme || (plusieurs ? 'Vos formations avec REVOLia' : page.organismes[0]?.nom) || 'Vos formations avec REVOLia'}
+            </h1>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+        {plusieurs && (
+          <label className="flex flex-col gap-1 text-base font-semibold sm:max-w-md print:hidden">
+            Organisme
+            <select
+              value={organisme}
+              onChange={(e) => changer({ organisme: e.target.value || null, mois: null })}
+              className="min-h-[48px] rounded-champ border border-trait bg-blanc px-3 text-base font-normal"
+            >
+              <option value="">Tous vos organismes</option>
+              {page.organismes.map((o) => (
+                <option key={o.nom} value={o.nom}>
+                  {o.nom}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] print:hidden">
+          <Prochaine
+            seance={prochaine ?? null}
+            maintenant={maintenant}
+            avecOrganisme={plusieurs && !organisme}
+            onOuvrir={ouvrir}
+            onAgenda={(s) => exporterAgenda([s], `formation-${cleJour(s.debut as string)}`)}
+          />
+          <section aria-label="En bref" className="grid grid-cols-3 gap-2 sm:gap-4 lg:grid-cols-1 lg:gap-3">
+            <Compteur enLigne valeur={nombres.a_venir} libelle="À venir" actif={!calendrier && filtre === 'a_venir'} onClick={() => montrer('a_venir')} detail="séances au planning" />
+            <Compteur
+              enLigne
+              valeur={nombres.a_confirmer}
+              libelle="À confirmer"
+              attention
+              actif={!calendrier && filtre === 'a_confirmer'}
+              onClick={() => montrer('a_confirmer')}
+              detail="horaire ou lieu"
+            />
+            <Compteur enLigne valeur={nombres.realisees} libelle="Passées" actif={!calendrier && filtre === 'realisees'} onClick={() => montrer('realisees')} detail="réalisées ou annulées" />
+          </section>
+        </div>
+
+        <section aria-labelledby="t-planning" className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="t-planning" className="text-2xl">
+              Planning
+            </h2>
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              <Choix
+                libelle="Affichage"
+                valeur={calendrier ? 'calendrier' : 'liste'}
+                onChange={(v) => changer({ vue: v === 'calendrier' ? v : null })}
+                options={[
+                  { cle: 'liste', libelle: 'Liste' },
+                  { cle: 'calendrier', libelle: 'Calendrier' },
+                ]}
+              />
+              <MenuActions
+                libelleBouton="Exporter le planning"
+                texte="Exporter"
+                disabled={aExporter.length === 0}
+                focusApresChoix
+                actions={[
+                  { libelle: 'Vers mon agenda (.ics)', desactive: !aExporter.some((s) => s.debut), onChoisir: () => exporterAgenda(aExporter, `formations-revolia-${jourFichier}`) },
+                  {
+                    libelle: 'Vers Excel (.csv)',
+                    onChoisir: () =>
+                      telecharger(
+                        construireCsvSuivi(aExporter.map((s) => ({ organisme: s.organisme, seance: s }))),
+                        'text/csv',
+                        `formations-revolia-${jourFichier}.csv`,
+                      ),
+                  },
+                  { libelle: 'Imprimer', onChoisir: () => window.setTimeout(() => window.print(), 50) },
+                ]}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center print:hidden">
+            {!calendrier && (
+              <Choix
+                libelle="Séances affichées"
+                valeur={filtre}
+                onChange={montrer}
+                options={[
+                  { cle: 'a_venir', libelle: 'À venir', nombre: nombres.a_venir },
+                  ...(filtre === 'a_confirmer' ? [{ cle: 'a_confirmer' as const, libelle: 'À confirmer', nombre: nombres.a_confirmer }] : []),
+                  { cle: 'realisees', libelle: 'Passées', nombre: nombres.realisees },
+                  { cle: 'toutes', libelle: 'Toutes', nombre: nombres.toutes },
+                ]}
+              />
+            )}
+            {toutes.length > 5 && <Recherche valeur={recherche} onChange={setRecherche} exemple="Titre, lieu, bon de commande…" />}
+          </div>
+
+          {calendrier ? (
+            <CalendrierMois
+              mois={mois}
+              onMois={(m) => changer({ mois: m })}
+              maintenant={maintenant}
+              onOuvrir={ouvrir}
+              evenements={trouvees.map((s) => ({ ...s, ton: s.statut === 'annulee' ? 'barre' : s.statut === 'realisee' ? 'passe' : 'plein' }))}
+            />
+          ) : visibles.length === 0 ? (
+            <Vide recherche={recherche.trim()} filtre={filtre} onEffacer={() => setRecherche('')} />
+          ) : (
+            <Planning seances={visibles} avecOrganisme={plusieurs && !organisme} onOuvrir={ouvrir} maintenant={maintenant} />
+          )}
+        </section>
+      </main>
+
+      <footer className="border-t border-trait bg-blanc">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-4 text-sm text-gris sm:px-6">
+          <p>
+            {page.mis_a_jour_le && (
+              <>
+                Informations mises à jour le{' '}
+                {new Date(page.mis_a_jour_le).toLocaleString('fr-BE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' })}.
+              </>
+            )}{' '}
+            Une question ou un changement ? {CONTACT ? 'Écrivez à ' : 'Répondez simplement à un email de REVOLia.'}
+            {CONTACT && (
+              <a className="font-semibold text-vert underline" href={`mailto:${CONTACT}`}>
+                {CONTACT}
+              </a>
+            )}
+          </p>
+          <button type="button" className="min-h-[44px] font-semibold text-vert underline underline-offset-4 print:hidden" onClick={() => setDonnees(true)}>
+            Vos données personnelles
+          </button>
+        </div>
+      </footer>
+
+      {ouverte && (
+        <FicheSeance
+          key={ouverte.id}
+          seance={ouverte}
+          maintenant={maintenant}
+          parcours={ouverte.sequence_id ? toutes.filter((s) => s.sequence_id === ouverte.sequence_id && s.organisme === ouverte.organisme) : []}
+          avecOrganisme={plusieurs}
+          onOuvrir={(id) => changer({ seance: id })}
+          onFermer={() => fermerFiche(['seance'])}
+          onAgenda={() => exporterAgenda([ouverte], `formation-${cleJour(ouverte.debut as string)}`)}
+        />
+      )}
+      {donnees && <VosDonnees email={page.email} onFermer={() => setDonnees(false)} />}
+    </div>
+  )
+}
+
+function Prochaine({
+  seance: s,
+  maintenant,
+  avecOrganisme,
+  onOuvrir,
+  onAgenda,
+}: {
+  seance: Seance | null
+  maintenant: number
+  avecOrganisme: boolean
+  onOuvrir: (id: string) => void
+  onAgenda: (s: Seance) => void
+}) {
+  if (!s) {
+    return (
+      <section aria-labelledby="t-prochaine" className="flex flex-col justify-center gap-1 rounded-carte border border-trait bg-blanc p-5">
+        <h2 id="t-prochaine" className="text-xl">
+          Pas de formation à venir
+        </h2>
+        <p className="text-base text-gris">Dès qu’une formation sera confirmée, elle apparaîtra ici avec sa date, son horaire et son lieu.</p>
+      </section>
+    )
+  }
+  return (
+    <section aria-labelledby="t-prochaine" className="flex flex-col gap-4 rounded-carte border border-trait bg-blanc p-4 sm:p-5">
+      <div className="flex flex-col gap-1">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
+          <span className="font-semibold text-vert">Prochaine formation</span>
+          {delai(s.debut, maintenant) && <span className="rounded-pilule bg-selectionDoux px-3 py-0.5 text-sm font-semibold">{delai(s.debut, maintenant)}</span>}
+        </p>
+        <h2 id="t-prochaine" className="text-2xl leading-tight [overflow-wrap:anywhere]">
+          {s.titre}
+        </h2>
+        {(s.sequence || avecOrganisme) && <p className="text-base text-gris">{[avecOrganisme && s.organisme, s.sequence].filter(Boolean).join(' · ')}</p>}
+      </div>
+      <dl className="grid gap-x-6 gap-y-3 text-base sm:grid-cols-3">
+        <Info terme="Quand">
+          {jourLong(s.debut)}
+          <br />
+          {horaire(s)}
+        </Info>
+        <Info terme="Où">{lieu(s)}</Info>
+        <Info terme="Qui">{participantsPrevus(s.participants_prevus)}</Info>
+      </dl>
+      <div className="mt-auto flex flex-wrap gap-2">
+        <button type="button" className={`${BOUTON} max-sm:flex-1`} onClick={() => onOuvrir(s.id)}>
+          Voir le détail
+        </button>
+        <button type="button" className={`${BOUTON_LEGER} max-sm:flex-1 max-sm:!px-2`} onClick={() => onAgenda(s)}>
+          Ajouter à l’agenda
+        </button>
+      </div>
+    </section>
+  )
+}
+
+function Info({ terme, children }: { terme: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm text-gris">{terme}</dt>
+      <dd className="font-semibold leading-snug [overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  )
+}
+
+function Vide({ recherche, filtre, onEffacer }: { recherche: string; filtre: Filtre; onEffacer: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 rounded-carte border border-trait bg-blanc p-5 text-base">
+      <p>
+        {recherche
+          ? `Aucune séance ne correspond à « ${recherche} ».`
+          : filtre === 'realisees'
+            ? 'Aucune séance passée pour le moment.'
+            : filtre === 'a_confirmer'
+              ? 'Toutes les informations sont confirmées.'
+              : 'Dès qu’une formation sera confirmée, elle apparaîtra ici.'}
+      </p>
+      {recherche && (
+        <button type="button" className={LIEN} onClick={onEffacer}>
+          Effacer la recherche
+        </button>
+      )}
+    </div>
+  )
+}
+
+// Pas de rouge : une annulation est montrée en gris neutre, une information manquante en jaune.
+function Pastille({ seance: s }: { seance: Seance }) {
+  const style =
+    s.statut === 'annulee' ? 'border border-trait bg-blanc text-gris' : s.statut === 'realisee' ? 'bg-neutre text-encre' : s.aConfirmer ? 'bg-soleil text-encre' : 'bg-reussite text-surReussite'
+  return (
+    <span className={`inline-block whitespace-nowrap rounded-pilule px-3 py-1 text-sm font-semibold print:px-0 print:text-xs print:text-encre ${style}`}>
+      {s.aConfirmer ? 'À confirmer' : LIBELLES_STATUT[s.statut]}
+    </span>
+  )
+}
+
+function Planning({
+  seances,
+  avecOrganisme,
+  onOuvrir,
+  maintenant,
+}: {
+  seances: Seance[]
+  avecOrganisme: boolean
+  onOuvrir: (id: string) => void
+  maintenant: number
+}) {
+  // Un titre par mois : on repère une période d'un coup d'œil.
+  const groupes: { mois: string; seances: Seance[] }[] = []
+  for (const s of seances) {
+    const mois = s.debut ? cleMois(s.debut) : ''
+    const dernier = groupes.at(-1)
+    if (dernier?.mois === mois) dernier.seances.push(s)
+    else groupes.push({ mois, seances: [s] })
+  }
+  const nomMois = (m: string) => (m ? libelleMois(m) : 'Date à confirmer')
+  const sousTitre = (s: Seance) => [avecOrganisme && s.organisme, s.sequence].filter(Boolean).join(' · ')
+
+  return (
+    <>
+      <div className="hidden overflow-hidden rounded-carte border border-trait bg-blanc md:block print:block print:border-0">
+        <table className="w-full text-left text-base print:text-xs">
+          <thead className="text-sm text-gris">
+            <tr>
+              <th scope="col" className="px-5 py-3 print:px-1.5 print:py-1.5 font-semibold">Date</th>
+              <th scope="col" className="px-3 py-3 print:px-1.5 print:py-1.5 font-semibold">Formation</th>
+              <th scope="col" className="px-3 py-3 print:px-1.5 print:py-1.5 font-semibold">Lieu</th>
+              <th scope="col" className="hidden px-3 py-3 print:px-1.5 print:py-1.5 font-semibold lg:table-cell print:table-cell">Participants</th>
+              <th scope="col" className="hidden whitespace-nowrap px-3 print:whitespace-normal py-3 print:px-1.5 print:py-1.5 font-semibold lg:table-cell print:table-cell">Bon de commande</th>
+              <th scope="col" className="px-5 py-3 print:px-1.5 print:py-1.5 font-semibold">Statut</th>
+            </tr>
+          </thead>
+          {groupes.map((g) => (
+            <tbody key={g.mois}>
+              <tr className="border-t border-trait bg-fond print:break-after-avoid">
+                <th scope="colgroup" colSpan={6} className="px-5 py-2 text-sm font-semibold">
+                  {nomMois(g.mois)}
+                </th>
+              </tr>
+              {g.seances.map((s) => (
+                <tr key={s.id} onClick={() => onOuvrir(s.id)} className="cursor-pointer border-t border-trait align-middle transition-colors hover:bg-selectionDoux print:break-inside-avoid">
+                  <td className="whitespace-nowrap px-5 py-3 print:px-1.5 print:py-1.5">
+                    <span className="flex items-center gap-3">
+                      <BlocDate iso={s.debut} attenue={s.statut !== 'confirmee'} />
+                      <span>
+                        <span className="block font-semibold">{s.debut ? jourLong(s.debut).split(' ')[0] : 'Date à confirmer'}</span>
+                        <span className="block text-sm text-gris print:text-xs">{horaire(s)}</span>
+                      </span>
+                    </span>
+                  </td>
+                  <td className="min-w-[12rem] print:min-w-0 px-3 py-3 print:px-1.5 print:py-1.5">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onOuvrir(s.id)
+                      }}
+                      className={`text-left font-semibold leading-snug [overflow-wrap:anywhere] hover:underline ${s.statut === 'annulee' ? 'text-gris line-through' : ''}`}
+                    >
+                      {s.titre}
+                    </button>
+                    {sousTitre(s) && <span className="block text-sm text-gris print:text-xs">{sousTitre(s)}</span>}
+                  </td>
+                  <td className="min-w-[8.5rem] print:min-w-0 px-3 py-3 print:px-1.5 print:py-1.5" title={lieu(s)}>
+                    <span className="print:hidden">{lieuCourt(s)}</span>
+                    <span className="hidden print:inline">{lieu(s)}</span>
+                  </td>
+                  <td className="hidden px-3 py-3 print:px-1.5 print:py-1.5 lg:table-cell print:table-cell">{s.participants_prevus ?? 'Jusqu’à 15'}</td>
+                  <td className="hidden px-3 py-3 print:px-1.5 print:py-1.5 lg:table-cell print:table-cell">{s.numero_po ?? '—'}</td>
+                  <td className="px-5 py-3 print:px-1.5 print:py-1.5">
+                    <Pastille seance={s} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+
+      <div className="flex flex-col gap-4 md:hidden print:hidden">
+        {groupes.map((g) => (
+          <section key={g.mois} aria-label={nomMois(g.mois)} className="flex flex-col gap-2">
+            <h3 className="text-lg">{nomMois(g.mois)}</h3>
+            <ul className="flex flex-col divide-y divide-trait overflow-hidden rounded-carte border border-trait bg-blanc">
+              {g.seances.map((s) => (
+                <li key={s.id}>
+                  <button type="button" onClick={() => onOuvrir(s.id)} className="flex w-full items-start gap-3 px-4 py-3 text-left">
+                    <BlocDate iso={s.debut} attenue={s.statut !== 'confirmee'} />
+                    <span className="min-w-0 flex-1">
+                      <span className="sr-only">{jourLong(s.debut)}, </span>
+                      <span className={`block font-semibold leading-snug [overflow-wrap:anywhere] ${s.statut === 'annulee' ? 'text-gris line-through' : ''}`}>{s.titre}</span>
+                      <span className="mt-0.5 block text-sm text-gris">
+                        {s.horaire_a_confirmer ? '' : `${horaire(s)} · `}
+                        {lieuCourt(s)}
+                      </span>
+                      {avecOrganisme && <span className="block text-sm text-gris">{s.organisme}</span>}
+                      {(s.statut !== 'confirmee' || s.aConfirmer) && (
+                        <span className="mt-1.5 block">
+                          <Pastille seance={s} />
+                        </span>
+                      )}
+                      {s.statut === 'confirmee' && !s.aConfirmer && <span className="block text-sm font-semibold text-vert">{['Confirmée', delai(s.debut, maintenant).toLowerCase()].filter(Boolean).join(' · ')}</span>}
+                    </span>
+                    <span aria-hidden className="self-center text-xl text-gris">
+                      ›
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function FicheSeance({
+  seance: s,
+  parcours,
+  maintenant,
+  avecOrganisme,
+  onOuvrir,
+  onFermer,
+  onAgenda,
+}: {
+  seance: Seance
+  parcours: Seance[]
+  maintenant: number
+  avecOrganisme: boolean
+  onOuvrir: (id: string) => void
+  onFermer: () => void
+  onAgenda: () => void
+}) {
+  const quand = s.statut === 'confirmee' ? delai(s.debut, maintenant) : ''
+  return (
+    <Fenetre
+      titre={s.titre}
+      surtitre={
+        <span className="mb-1.5 flex flex-wrap items-center gap-2">
+          <Pastille seance={s} />
+          {quand && <span>{quand}</span>}
+        </span>
+      }
+      onFermer={onFermer}
+      pied={
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {CONTACT && (
+            <a
+              className={`${BOUTON_LEGER} max-sm:flex-1`}
+              href={`mailto:${CONTACT}?subject=${encodeURIComponent(`Formation du ${jourLong(s.debut).toLowerCase()} : ${s.titre}`)}`}
+            >
+              Écrire à REVOLia
+            </a>
+          )}
+          {s.debut && s.statut === 'confirmee' && (
+            <button type="button" className={`${BOUTON} max-sm:flex-1`} onClick={onAgenda}>
+              Ajouter à l’agenda
+            </button>
+          )}
+          {!CONTACT && s.statut !== 'confirmee' && (
+            <button type="button" className={BOUTON_LEGER} onClick={onFermer}>
+              Fermer
+            </button>
+          )}
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <Lignes>
+          {avecOrganisme && <Ligne terme="Organisme">{s.organisme}</Ligne>}
+          <Ligne terme="Date">{jourLong(s.debut)}</Ligne>
+          <Ligne terme="Horaire">{horaire(s)}</Ligne>
+          <Ligne terme="Lieu">{s.en_ligne ? 'En ligne (lien envoyé par email)' : lieu(s)}</Ligne>
+          <Ligne terme="Participants">{participantsPrevus(s.participants_prevus)}</Ligne>
+          {s.numero_po && <Ligne terme="Bon de commande">{s.numero_po}</Ligne>}
+          {s.inscriptions_par && s.statut !== 'annulee' && <Ligne terme="Inscriptions">{s.inscriptions_par === 'client' ? 'Gérées par vous' : 'Gérées par REVOLia'}</Ligne>}
+        </Lignes>
+
+        {s.aConfirmer && <p className="text-base">REVOLia complétera ces informations. Elles apparaîtront ici dès qu’elles seront fixées.</p>}
+        {s.statut === 'confirmee' && s.debut && (
+          <p className="text-sm text-gris">« Ajouter à l’agenda » copie les informations d’aujourd’hui. Si la séance change, c’est cette page qui fait foi.</p>
+        )}
+
+        {parcours.length > 1 && (
+          <section aria-label="Séances du parcours" className="flex flex-col gap-2">
+            <h3 className="text-lg leading-snug">{s.sequence}</h3>
+            <p className="text-sm text-gris">{pluriel(parcours.length, 'séance')} dans ce parcours</p>
+            <ol className="flex flex-col divide-y divide-trait overflow-hidden rounded-champ border border-trait">
+              {parcours.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    aria-current={p.id === s.id ? 'true' : undefined}
+                    disabled={p.id === s.id}
+                    onClick={() => onOuvrir(p.id)}
+                    className={`flex min-h-[48px] w-full flex-wrap items-baseline justify-between gap-x-4 px-4 py-2.5 text-left ${p.id === s.id ? 'bg-selectionDoux font-semibold' : 'hover:bg-fond'}`}
+                  >
+                    <span className="[overflow-wrap:anywhere]">{p.titre}</span>
+                    <span className="text-sm text-gris">
+                      {jourLong(p.debut)} · {LIBELLES_STATUT[p.statut]}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </div>
+    </Fenetre>
+  )
+}
+
+function VosDonnees({ email, onFermer }: { email: string; onFermer: () => void }) {
+  return (
+    <Fenetre titre="Vos données personnelles" onFermer={onFermer}>
+      <div className="flex flex-col gap-3 text-base">
+        <p>
+          Vous êtes connecté avec l’adresse <b className="font-semibold">{email}</b>.
+        </p>
+        <p>
+          Cette page reprend les informations de planification que REVOLia enregistre pour vos formations (dates, horaires, lieux, nombre de
+          participants prévus, référence de commande) ainsi que le nom et l’adresse email de votre interlocuteur.
+        </p>
+        <p>Ces données sont conservées 5 ans après la dernière formation, puis supprimées.</p>
+        <p>
+          Pour y accéder, les corriger ou les faire supprimer,{' '}
+          {CONTACT ? (
+            <>
+              écrivez à{' '}
+              <a className="font-semibold text-vert underline" href={`mailto:${CONTACT}`}>
+                {CONTACT}
+              </a>
+              .
+            </>
+          ) : (
+            'répondez simplement à un email de REVOLia.'
+          )}
+        </p>
+      </div>
+    </Fenetre>
+  )
+}
