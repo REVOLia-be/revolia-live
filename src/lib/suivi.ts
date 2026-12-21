@@ -108,6 +108,7 @@ export interface SeanceAdmin extends Omit<SeanceClient, 'statut'> {
   statut_notion: string
   statut_client: StatutClient | null
   contact: { nom: string; email: string | null } | null
+  contacts: { nom: string; email: string | null }[]
   alertes: Alerte[]
 }
 
@@ -144,6 +145,83 @@ export const reglerOrganisme = (id: string, suiviClient: boolean, modeEmail: Mod
 export const reglerContact = (id: string, acces: boolean) =>
   appelerRpc<void>('suivi_admin_regler_contact', { p_contact: id, p_acces: acces })
 export const deconnecterContact = (id: string) => appelerRpc<void>('suivi_admin_deconnecter', { p_contact: id })
+
+// Aperçu administrateur de la page d'une personne (« Voir sa page »).
+export const lirePageContactAdmin = (id: string) =>
+  appelerRpc<PageSuivi & { peut_se_connecter: boolean }>('suivi_admin_page_contact', { p_contact: id })
+
+// --- Emails aux interlocuteurs (jalon 2) ---
+export type TypeEmail = 'confirmation' | 'rappel_j7' | 'rappel_j2' | 'modification' | 'annulation'
+
+export const LIBELLES_EMAIL: Record<TypeEmail, string> = {
+  confirmation: 'Confirmation',
+  rappel_j7: 'Rappel J-7',
+  rappel_j2: 'Rappel J-2',
+  modification: 'Modification',
+  annulation: 'Annulation',
+}
+
+export interface EmailAdmin {
+  id: string
+  type: TypeEmail
+  statut: 'a_valider' | 'programme' | 'en_cours' | 'envoye' | 'erreur' | 'ecarte'
+  envoyer_apres?: string
+  quand?: string
+  organisme: string | null
+  contact: string | null
+  email: string | null
+  raison?: string | null
+  bloque?: string | null
+  erreur?: string | null
+  seances: { titre: string; debut: string | null }[] | null
+}
+
+export interface ReglagesEmails {
+  repondre_a: string | null
+  copie_cachee: string | null
+  signature: string
+  emails_depuis: string
+}
+
+export interface EmailsSuivi {
+  reglages: ReglagesEmails
+  a_envoyer: EmailAdmin[]
+  envoyes: EmailAdmin[]
+}
+
+export const lireEmails = () => appelerRpc<EmailsSuivi>('suivi_admin_emails')
+export const reglerEmails = (repondreA: string, copieCachee: string, signature: string) =>
+  appelerRpc<void>('suivi_admin_regler_emails', { p_repondre_a: repondreA, p_copie_cachee: copieCachee, p_signature: signature })
+
+async function appelerEmails<T>(corps: Record<string, unknown>, defaut: string): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('suivi-emails', { body: corps })
+  if (error) {
+    let message = defaut
+    try {
+      const r = await (error as { context?: Response }).context?.json()
+      if (r?.erreur) message = r.erreur
+    } catch {
+      /* corps illisible : message par défaut */
+    }
+    throw new Error(message)
+  }
+  return data as T
+}
+
+// « Envoyer » : la base valide (et refuse si quelque chose bloque), puis l'email part tout de suite.
+// Si l'envoi immédiat échoue, l'email reste programmé et part au prochain passage (15 minutes).
+export async function envoyerEmail(id: string): Promise<{ envoye?: number; erreur?: number; bloque?: number }> {
+  await appelerRpc<void>('suivi_admin_decider_email', { p_email: id, p_envoyer: true })
+  return appelerEmails({ action: 'envoyer', ids: [id] }, 'L’email est validé mais n’a pas pu partir tout de suite : il partira au prochain passage.')
+}
+export const ecarterEmail = (id: string) => appelerRpc<void>('suivi_admin_decider_email', { p_email: id, p_envoyer: false })
+export const apercuEmail = (id: string) =>
+  appelerEmails<{ sujet: string; html: string; a: string | null; repondre_a: string | null; copie_cachee: string | null; bloque: string | null }>(
+    { action: 'apercu', id },
+    'L’aperçu n’a pas pu être préparé. Réessaie dans un instant.',
+  )
+export const preparerEmails = () =>
+  appelerEmails<{ prepares: number }>({ action: 'preparer' }, 'Les emails n’ont pas pu être préparés. Réessaie dans un instant.')
 
 export async function synchroniserMaintenant(): Promise<{ seances: number; nouvelles: number }> {
   const { data, error } = await supabase.functions.invoke('synchro-notion', { body: {} })

@@ -18,6 +18,9 @@ export const PROPRIETES = {
   sequence: 'Séquence',
   inscriptions: 'Inscriptions gérées par',
   participantsRemplis: 'Participants remplis?',
+  // Rappels et confirmations déjà faits à la main (Gmail) : on n'envoie pas de doublon.
+  rappelEnvoye: 'Rappel envoyé',
+  confirmationEnvoyee: 'Email de confirmation',
 } as const
 
 // deno-lint-ignore no-explicit-any
@@ -47,7 +50,12 @@ export interface LigneSeance {
   participants_remplis: boolean
   organismes: string[]
   contact: string | null
+  // Tous les « Contact suivi » (chacun reçoit les emails) ; `contact` = le premier.
+  contacts: string[]
   sequence: string | null
+  rappel_envoye: boolean
+  // Vrai si le champ « Email de confirmation » (lien Gmail) est rempli. Le lien lui-même ne sort pas.
+  confirmation_envoyee: boolean
   modifie_le: string | null
 }
 
@@ -148,7 +156,10 @@ export function convertirCommande(page: PageNotion): LigneSeance {
     participants_remplis: pr[P.participantsRemplis]?.type === 'checkbox' ? Boolean(pr[P.participantsRemplis].checkbox) : false,
     organismes: relations(pr[P.organismes]),
     contact: contact[0] ?? null,
+    contacts: contact,
     sequence: sequence[0] ?? null,
+    rappel_envoye: pr[P.rappelEnvoye]?.type === 'checkbox' ? Boolean(pr[P.rappelEnvoye].checkbox) : false,
+    confirmation_envoyee: texte(pr[P.confirmationEnvoyee]) !== '',
     modifie_le: page.last_edited_time ?? null,
   }
 }

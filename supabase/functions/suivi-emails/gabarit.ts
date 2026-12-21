@@ -1,0 +1,267 @@
+// Gabarits des emails du suivi client (jalon 2). Fonctions pures, sans réseau : testées par
+// scripts/test-gabarit-suivi.mjs. HTML en tableaux + styles en ligne (Gmail / Outlook),
+// largeur 560, vouvoiement, couleurs REVOLia. Tout texte inséré est échappé.
+// Jamais de lien Zoom, de montant ni de nom de formateur : les données reçues n'en contiennent pas.
+
+const POLICE = "'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif"
+const ENCRE = '#111114'
+const VIOLET = '#5b3fd1'
+const GRIS = '#55556a'
+const FOND_CARTE = '#f4f3f8'
+const FUSEAU = 'Europe/Brussels'
+export const SITE_SUIVI = 'https://suivi.revolia.be'
+
+export type TypeEmail = 'confirmation' | 'rappel_j7' | 'rappel_j2' | 'modification' | 'annulation'
+
+export interface SeanceEmail {
+  titre: string
+  sequence: string | null
+  debut: string | null
+  fin: string | null
+  horaire_a_confirmer: boolean
+  lieu: string | null
+  en_ligne: boolean
+  participants_prevus: number | null
+  numero_po: string | null
+  inscriptions_par: 'client' | 'revolia' | null
+  participants_remplis: boolean
+}
+
+export interface DonneesEmail {
+  type: TypeEmail
+  destinataire: { nom: string | null; email: string }
+  organisme: string | null
+  seances: SeanceEmail[]
+  details?: {
+    avant?: { debut?: string | null; fin?: string | null; lieu?: string | null; modalite?: string | null }
+    apres?: { debut?: string | null; fin?: string | null; lieu?: string | null; modalite?: string | null }
+  }
+  reglages: { signature: string | null }
+  site?: string
+}
+
+export function echapper(valeur: unknown): string {
+  return String(valeur ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+// --- Dates (heure belge) ---
+export function jourLong(iso: string | null | undefined): string {
+  if (!iso) return 'date à confirmer'
+  return new Date(iso).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: FUSEAU })
+}
+const heureTexte = (iso: string) =>
+  new Date(iso).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit', timeZone: FUSEAU }).replace(':', 'h')
+
+export function horaire(s: { debut?: string | null; fin?: string | null; horaire_a_confirmer?: boolean }): string {
+  if (!s.debut || s.horaire_a_confirmer) return 'horaire à confirmer'
+  return s.fin ? `de ${heureTexte(s.debut)} à ${heureTexte(s.fin)}` : `à partir de ${heureTexte(s.debut)}`
+}
+
+export function participantsPrevus(n: number | null): string {
+  if (n === null || n === undefined) return 'Jusqu’à 15 participants'
+  return n === 1 ? '1 participant prévu' : `${n} participants prévus`
+}
+
+function lieuTexte(s: { lieu?: string | null; en_ligne?: boolean; modalite?: string | null }): string {
+  if (s.en_ligne || s.modalite === 'en_ligne') return 'En ligne'
+  return s.lieu?.trim() || 'Lieu à confirmer'
+}
+
+const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
+// --- Sujets ---
+function nomPrestation(d: DonneesEmail): string {
+  const s = d.seances[0]
+  if (d.seances.length > 1 && s?.sequence) return s.sequence
+  return s?.titre || 'votre formation'
+}
+
+export function sujet(d: DonneesEmail): string {
+  const nom = nomPrestation(d)
+  const s = d.seances[0]
+  switch (d.type) {
+    case 'confirmation':
+      return d.seances.length > 1 ? `Confirmation de votre parcours : ${nom}` : `Confirmation de votre formation : ${nom}`
+    case 'rappel_j7':
+      return `Rappel : ${nom}, ${jourLong(s?.debut)}`
+    case 'rappel_j2':
+      return `À bientôt : ${nom}, ${jourLong(s?.debut)}`
+    case 'modification':
+      return `Modification de votre formation : ${nom}`
+    case 'annulation':
+      return `Annulation de votre formation : ${nom}, ${jourLong(s?.debut)}`
+  }
+}
+
+// --- Blocs ---
+function carteSeance(s: SeanceEmail, avecParticipants: boolean): string {
+  const lignes: [string, string][] = [
+    ['Date', majuscule(jourLong(s.debut))],
+    ['Horaire', majuscule(horaire(s))],
+    ['Lieu', lieuTexte(s)],
+  ]
+  if (avecParticipants) lignes.push(['Participants', participantsPrevus(s.participants_prevus)])
+  if (s.numero_po) lignes.push(['Bon de commande', s.numero_po])
+  const contenu = lignes
+    .map(
+      ([t, v]) =>
+        `<tr><td style="padding:3px 12px 3px 0;font-size:14px;color:${GRIS};white-space:nowrap;vertical-align:top;">${echapper(t)}</td>` +
+        `<td style="padding:3px 0;font-size:15px;color:${ENCRE};">${echapper(v)}</td></tr>`,
+    )
+    .join('')
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FOND_CARTE};border-radius:10px;margin:0 0 12px;">
+<tr><td style="padding:16px 18px;font-family:${POLICE};">
+<p style="margin:0 0 8px;font-size:16px;font-weight:700;color:${ENCRE};">${echapper(s.titre)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="font-family:${POLICE};">${contenu}</table>
+</td></tr></table>`
+}
+
+function carteTexte(s: SeanceEmail, avecParticipants: boolean): string {
+  const l = [`• ${s.titre}`, `  ${majuscule(jourLong(s.debut))}, ${horaire(s)}`, `  ${lieuTexte(s)}`]
+  if (avecParticipants) l.push(`  ${participantsPrevus(s.participants_prevus)}`)
+  if (s.numero_po) l.push(`  Bon de commande : ${s.numero_po}`)
+  return l.join('\n')
+}
+
+function paragraphe(t: string): string {
+  return `<p style="margin:0 0 16px;">${t}</p>`
+}
+
+function bouton(lien: string, texte: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 20px;"><tr><td style="background:${VIOLET};border-radius:10px;">
+<a href="${echapper(lien)}" style="display:inline-block;padding:13px 22px;font-family:${POLICE};font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">${echapper(texte)}</a>
+</td></tr></table>`
+}
+
+function enveloppe(titre: string, corps: string, d: DonneesEmail): string {
+  const organisme = d.organisme ? ` (${echapper(d.organisme)})` : ''
+  return `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${echapper(titre)}</title></head>
+<body style="margin:0;padding:0;background:#f4f3f8;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f3f8;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:12px;">
+<tr><td style="background:${ENCRE};border-radius:12px 12px 0 0;padding:20px 28px;font-family:${POLICE};font-size:18px;font-weight:800;color:#ffffff;">REVOLia · Suivi de vos formations</td></tr>
+<tr><td style="padding:28px;font-family:${POLICE};font-size:16px;line-height:1.55;color:${ENCRE};">
+${corps}
+<p style="margin:8px 0 0;">Bien cordialement,<br>${echapper(d.reglages.signature || 'REVOLia')}</p>
+</td></tr>
+<tr><td style="padding:0 28px 24px;font-family:${POLICE};font-size:12px;line-height:1.5;color:${GRIS};">
+Vous recevez cet email en tant que personne de contact pour cette formation${organisme}. Pour toute question, répondez simplement à cet email.
+Vos coordonnées servent uniquement au suivi de vos formations et sont conservées 5&nbsp;ans.
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`
+}
+
+// --- Email complet ---
+export function construireEmail(d: DonneesEmail): { sujet: string; html: string; text: string } {
+  const site = (d.site || SITE_SUIVI).replace(/\/$/, '')
+  const prenom = String(d.destinataire.nom ?? '').trim().split(/\s+/)[0] ?? ''
+  const bonjour = prenom ? `Bonjour ${prenom},` : 'Bonjour,'
+  const titre = sujet(d)
+  const html: string[] = [paragraphe(echapper(bonjour))]
+  const text: string[] = [bonjour, '']
+  const plusieurs = d.seances.length > 1
+  const lienSuivi = () => {
+    html.push(paragraphe(`Retrouvez à tout moment vos formations, leurs dates et leurs lieux sur votre espace de suivi, avec votre adresse email.`))
+    html.push(bouton(site, 'Voir mon suivi'))
+    text.push('', `Retrouvez à tout moment vos formations sur votre espace de suivi, avec votre adresse email : ${site}`)
+  }
+
+  switch (d.type) {
+    case 'confirmation': {
+      const intro = plusieurs
+        ? 'Nous avons le plaisir de vous confirmer les journées suivantes :'
+        : 'Nous avons le plaisir de vous confirmer la formation suivante :'
+      html.push(paragraphe(intro))
+      text.push(intro, '')
+      for (const s of d.seances) {
+        html.push(carteSeance(s, true))
+        text.push(carteTexte(s, true))
+      }
+      lienSuivi()
+      break
+    }
+    case 'rappel_j7':
+    case 'rappel_j2': {
+      const s = d.seances[0]
+      const intro =
+        d.type === 'rappel_j7'
+          ? `Votre formation a lieu dans une semaine, ${jourLong(s?.debut)}. Voici le récapitulatif :`
+          : `Votre formation approche : elle a lieu ${jourLong(s?.debut)}. Voici le récapitulatif :`
+      html.push(paragraphe(echapper(intro)))
+      text.push(intro, '')
+      for (const x of d.seances) {
+        html.push(carteSeance(x, d.type === 'rappel_j7'))
+        text.push(carteTexte(x, d.type === 'rappel_j7'))
+      }
+      if (d.type === 'rappel_j7' && d.seances.some((x) => x.inscriptions_par === 'client' && !x.participants_remplis)) {
+        const p = 'Merci de nous transmettre la liste des participants si ce n’est pas encore fait.'
+        html.push(paragraphe(`<b>${echapper(p)}</b>`))
+        text.push('', p)
+      }
+      if (d.type === 'rappel_j2') {
+        const p = 'Nous nous réjouissons de vous retrouver.'
+        html.push(paragraphe(p))
+        text.push('', p)
+      } else {
+        lienSuivi()
+      }
+      break
+    }
+    case 'modification': {
+      const s = d.seances[0]
+      const avant = d.details?.avant ?? {}
+      const apres = d.details?.apres ?? {}
+      const intro = `Un changement concerne votre formation « ${s?.titre ?? ''} ». Voici les nouvelles informations :`
+      html.push(paragraphe(echapper(intro)))
+      text.push(intro, '')
+      const lignes: [string, string, string][] = []
+      const quandAvant = `${majuscule(jourLong(avant.debut))}, ${horaire({ debut: avant.debut, fin: avant.fin })}`
+      const quandApres = `${majuscule(jourLong(apres.debut))}, ${horaire({ debut: apres.debut, fin: apres.fin, horaire_a_confirmer: s?.horaire_a_confirmer })}`
+      if (quandAvant !== quandApres) lignes.push(['Date et horaire', quandAvant, quandApres])
+      const lieuAvant = lieuTexte(avant)
+      const lieuApres = lieuTexte(apres)
+      if (lieuAvant !== lieuApres) lignes.push(['Lieu', lieuAvant, lieuApres])
+      if (lignes.length) {
+        const rangées = lignes
+          .map(
+            ([t, a, n]) =>
+              `<tr><td style="padding:6px 12px 6px 0;font-size:14px;color:${GRIS};vertical-align:top;">${echapper(t)}</td>` +
+              `<td style="padding:6px 12px 6px 0;font-size:14px;color:${GRIS};text-decoration:line-through;vertical-align:top;">${echapper(a)}</td>` +
+              `<td style="padding:6px 0;font-size:15px;font-weight:700;color:${ENCRE};vertical-align:top;">${echapper(n)}</td></tr>`,
+          )
+          .join('')
+        html.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FOND_CARTE};border-radius:10px;margin:0 0 16px;">
+<tr><td style="padding:14px 18px;font-family:${POLICE};"><table role="presentation" cellpadding="0" cellspacing="0" style="font-family:${POLICE};">
+<tr><td></td><td style="padding:0 12px 4px 0;font-size:12px;color:${GRIS};">Avant</td><td style="padding:0 0 4px;font-size:12px;color:${GRIS};">Maintenant</td></tr>
+${rangées}</table></td></tr></table>`)
+        for (const [t, a, n] of lignes) text.push(`${t} : ${n} (avant : ${a})`)
+      }
+      if (s) {
+        html.push(carteSeance(s, true))
+        text.push('', carteTexte(s, true))
+      }
+      lienSuivi()
+      break
+    }
+    case 'annulation': {
+      const intro = 'Nous vous confirmons l’annulation de la formation suivante :'
+      html.push(paragraphe(intro))
+      text.push(intro, '')
+      for (const s of d.seances) {
+        html.push(carteSeance(s, false))
+        text.push(carteTexte(s, false))
+      }
+      break
+    }
+  }
+  text.push('', 'Bien cordialement,', d.reglages.signature || 'REVOLia', '', 'Pour toute question, répondez simplement à cet email.')
+  return { sujet: titre, html: enveloppe(titre, html.join('\n'), d), text: text.join('\n') }
+}

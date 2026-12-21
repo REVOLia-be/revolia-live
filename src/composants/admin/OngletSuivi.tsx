@@ -7,7 +7,9 @@ import {
   LIBELLES_STATUT,
   ADRESSE_SUIVI,
   deconnecterContact,
+  demanderLien,
   lireTableau,
+  preparerEmails,
   participantsPrevus,
   reglerContact,
   reglerOrganisme,
@@ -20,6 +22,7 @@ import {
 } from '../../lib/suivi'
 import Bouton from '../Bouton'
 import Carte from '../Carte'
+import EmailsSuivi from './EmailsSuivi'
 import Interrupteur from './Interrupteur'
 
 // Onglet « Suivi » de la console : copie de Notion « Commandes », un bloc par organisme,
@@ -51,6 +54,8 @@ export default function OngletSuivi() {
   const [erreur, setErreur] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
   const [synchro, setSynchro] = useState(false)
+  // Change à chaque synchronisation : la liste des emails se recharge.
+  const [versionEmails, setVersionEmails] = useState(0)
 
   const charger = useCallback(async () => {
     try {
@@ -71,11 +76,19 @@ export default function OngletSuivi() {
     setInfo(null)
     try {
       const r = await synchroniserMaintenant()
-      setInfo(`Synchronisation terminée : ${r.seances} séance(s) lue(s), dont ${r.nouvelles} nouvelle(s).`)
+      let texte = `Synchronisation terminée : ${r.seances} séance(s) lue(s), dont ${r.nouvelles} nouvelle(s).`
+      try {
+        const e = await preparerEmails()
+        if (e.prepares > 0) texte += ` ${e.prepares} email(s) préparé(s).`
+      } catch {
+        /* les emails seront préparés au prochain passage planifié */
+      }
+      setInfo(texte)
     } catch (e) {
       setErreur(messageErreur(e))
     } finally {
       setSynchro(false)
+      setVersionEmails((v) => v + 1)
       await charger()
     }
   }
@@ -122,6 +135,8 @@ export default function OngletSuivi() {
           </p>
         )}
       </Carte>
+
+      <EmailsSuivi version={versionEmails} />
 
       {tableau.sans_organisme.length > 0 && (
         <Carte className="flex flex-col gap-3 border-2 border-soleil">
@@ -211,7 +226,7 @@ function BlocOrganisme({ organisme: o, recharger }: { organisme: OrganismeAdmin;
           </div>
 
           <label className="flex flex-col gap-1">
-            <span className="text-base font-semibold">Emails de confirmation et rappels (bientôt)</span>
+            <span className="text-base font-semibold">Emails de confirmation et rappels</span>
             <select
               className="min-h-[56px] rounded-champ border-2 border-vert bg-blanc px-4 text-lg text-vertFonce"
               value={o.mode_email}
@@ -249,6 +264,16 @@ function LigneContact({
   agir: (action: () => Promise<unknown>) => Promise<void>
 }) {
   const sansEmail = !c.email
+  const [envoi, setEnvoi] = useState<string | null>(null)
+  async function envoyerLien() {
+    setEnvoi('Envoi…')
+    try {
+      await demanderLien(c.email ?? '')
+      setEnvoi('Si cette personne peut se connecter, elle vient de recevoir son lien (valable 15 minutes).')
+    } catch (e) {
+      setEnvoi(messageErreur(e))
+    }
+  }
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
       <div className="flex flex-col">
@@ -262,6 +287,14 @@ function LigneContact({
       </div>
       {!sansEmail && (
         <div className="flex flex-wrap gap-x-3">
+          <a className={`${BOUTON_TEXTE} inline-flex items-center`} href={`/admin/suivi/apercu/${c.id}`} target="_blank" rel="noopener">
+            Voir sa page
+          </a>
+          {!c.acces_coupe && (
+            <button type="button" className={BOUTON_TEXTE} disabled={occupe || envoi === 'Envoi…'} onClick={() => void envoyerLien()}>
+              Lui envoyer un lien de connexion
+            </button>
+          )}
           {!c.acces_coupe && c.connexions_actives > 0 && (
             <button type="button" className={BOUTON_TEXTE} disabled={occupe} onClick={() => void agir(() => deconnecterContact(c.id))}>
               Déconnecter
@@ -272,6 +305,7 @@ function LigneContact({
           </button>
         </div>
       )}
+      {envoi && <p className="w-full text-sm">{envoi}</p>}
     </li>
   )
 }
@@ -295,7 +329,9 @@ function ListeSeances({ seances }: { seances: SeanceAdmin[] }) {
             {horaire(s)} · {s.en_ligne ? 'En ligne' : (s.lieu ?? 'Lieu à confirmer')} · {participantsPrevus(s.participants_prevus)}
             {s.numero_po && ` · ${s.numero_po}`}
             {' · '}
-            {s.contact ? `Contact : ${s.contact.nom}${s.contact.email ? ` (${s.contact.email})` : ''}` : 'Pas de contact'}
+            {s.contacts.length > 0
+              ? `Contact${s.contacts.length > 1 ? 's' : ''} : ${s.contacts.map((c) => `${c.nom}${c.email ? ` (${c.email})` : ''}`).join(', ')}`
+              : 'Pas de contact'}
           </p>
           {s.alertes.length > 0 && (
             <ul className="flex flex-wrap gap-2" aria-label="À compléter">

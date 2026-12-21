@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
     const unique = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => Boolean(x)))]
     const [organismes, contacts, sequences] = await Promise.all([
       lirePages(jeton, unique(seances.flatMap((s) => s.organismes))),
-      lirePages(jeton, unique(seances.map((s) => s.contact))),
+      lirePages(jeton, unique(seances.flatMap((s) => s.contacts))),
       lirePages(jeton, unique(seances.map((s) => s.sequence))),
     ])
 
