@@ -11,7 +11,7 @@ Copie la base Notion « Commandes » dans le suivi client (voir `docs/SPEC-SUIVI
 
 | Nom | Rôle |
 |---|---|
-| `NOTION_TOKEN` | jeton d'une intégration Notion interne, **lecture seule** (« Read content » uniquement) |
+| `NOTION_TOKEN` | jeton d'une intégration Notion interne : « Read content », plus « Insert content » et « Update content » pour la fonction `suivi-contacts`, qui partage ce jeton (`synchro-notion` ne fait que lire) |
 | `NOTION_SOURCE_COMMANDES` | identifiant de la source de données « Commandes » (collection) |
 | `SYNCHRO_SECRET` | longue chaîne aléatoire, la même que dans le coffre (`suivi_synchro_secret`) |
 
