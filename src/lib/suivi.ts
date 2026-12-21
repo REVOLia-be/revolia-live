@@ -108,7 +108,7 @@ export interface SeanceAdmin extends Omit<SeanceClient, 'statut'> {
   statut_notion: string
   statut_client: StatutClient | null
   contact: { nom: string; email: string | null } | null
-  contacts: { nom: string; email: string | null }[]
+  contacts: { id: string; nom: string; email: string | null }[]
   alertes: Alerte[]
 }
 
@@ -238,6 +238,56 @@ export async function synchroniserMaintenant(): Promise<{ seances: number; nouve
   }
   return data as { seances: number; nouvelles: number }
 }
+
+// --- Contacts suivi écrits dans Notion (jalon 3, fonction Edge suivi-contacts) ---
+export interface FicheContact {
+  notion_id: string
+  nom: string
+  email: string | null
+}
+// Déjà connu de l'application, trouvé dans Notion, ou nouvelle fiche à créer.
+export type ChoixContact = { id: string } | { notion_id: string } | { prenom: string; nom: string; email: string }
+
+export interface BilanContact {
+  fiche: FicheContact
+  creee: boolean
+  reussies: string[]
+  echecs: { titre: string; raison: string }[]
+}
+
+// L'adresse existe déjà dans Notion : la fiche trouvée est proposée à la place.
+export class FicheExistante extends Error {
+  constructor(
+    message: string,
+    readonly fiche: FicheContact,
+  ) {
+    super(message)
+  }
+}
+
+async function appelerContacts<T>(corps: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('suivi-contacts', { body: corps })
+  if (error) {
+    let r: { erreur?: string; existante?: FicheContact } | undefined
+    try {
+      r = await (error as { context?: Response }).context?.json()
+    } catch {
+      /* corps illisible : message par défaut */
+    }
+    if (r?.existante) throw new FicheExistante(r.erreur ?? 'Cette adresse existe déjà dans Notion.', r.existante)
+    throw new Error(r?.erreur ?? 'La demande n’a pas abouti. Recharge la page pour voir ce qui a été enregistré.')
+  }
+  return data as T
+}
+
+export const chercherContacts = async (saisie: string) =>
+  (await appelerContacts<{ fiches: FicheContact[] }>({ action: 'chercher', saisie })).fiches
+export const ajouterContact = (organisme: string, seances: string[], contact: ChoixContact) =>
+  appelerContacts<BilanContact>({ action: 'ajouter', organisme, seances, contact })
+export const retirerContact = (organisme: string, seances: string[], id: string) =>
+  appelerContacts<BilanContact>({ action: 'retirer', organisme, seances, contact: { id } })
+
+export const seanceAnnulee = (s: SeanceAdmin) => s.statut_client === 'annulee' || /^annul/i.test(s.statut_notion)
 
 // --- Affichage des dates (heure belge, quel que soit le fuseau de l'appareil) ---
 const FUSEAU = 'Europe/Brussels'

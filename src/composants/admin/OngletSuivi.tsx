@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { messageErreur } from '../../lib/erreurs'
 import {
   horaire,
@@ -14,6 +14,7 @@ import {
   reglerContact,
   reglerOrganisme,
   synchroniserMaintenant,
+  type BilanContact,
   type ContactAdmin,
   type ModeEmail,
   type OrganismeAdmin,
@@ -23,6 +24,7 @@ import {
 import Bouton from '../Bouton'
 import Carte from '../Carte'
 import EmailsSuivi from './EmailsSuivi'
+import AjouterContact, { ActionsContact, phraseBilan } from './ContactsSuivi'
 import Interrupteur from './Interrupteur'
 
 // Onglet « Suivi » de la console : copie de Notion « Commandes », un bloc par organisme,
@@ -93,6 +95,25 @@ export default function OngletSuivi() {
     }
   }
 
+  // Après un ajout ou un retrait dans Notion : on relit tout de suite, sans attendre 15 minutes.
+  async function apresContact(b: BilanContact, ajout: boolean): Promise<string> {
+    let texte = phraseBilan(b, ajout)
+    try {
+      await synchroniserMaintenant()
+      try {
+        const e = await preparerEmails()
+        if (e.prepares > 0) texte += ` ${e.prepares} email${e.prepares > 1 ? 's préparés' : ' préparé'} : regarde « Emails aux interlocuteurs ».`
+      } catch {
+        /* les emails seront préparés au prochain passage planifié */
+      }
+    } catch {
+      texte += ' L’application relira Notion dans 15 minutes au plus.'
+    }
+    setVersionEmails((v) => v + 1)
+    await charger()
+    return texte
+  }
+
   if (!tableau) {
     return erreur ? (
       <p role="alert" className="text-lg font-semibold">
@@ -109,8 +130,8 @@ export default function OngletSuivi() {
       <Carte className="flex flex-col gap-3">
         <h2 className="text-2xl">Copie de Notion « Commandes »</h2>
         <p className="text-base text-gris">
-          Tu encodes toujours dans Notion. L'application en relit une copie toutes les 15 minutes. Le client ne voit que
-          les séances confirmées, sans montant, sans lien Zoom et sans nom de formateur.
+          Tu encodes les commandes dans Notion. L'application en relit une copie toutes les 15 minutes, et peut y ajouter
+          les contacts pour toi. Le client ne voit que les séances confirmées, sans montant, sans lien Zoom et sans nom de formateur.
         </p>
         <p className="text-base">
           Dernière copie réussie : <b className="font-semibold">{dateHeure(tableau.derniere_reussie)}</b>
@@ -157,15 +178,24 @@ export default function OngletSuivi() {
       )}
 
       {tableau.organismes.map((o) => (
-        <BlocOrganisme key={o.id} organisme={o} recharger={charger} />
+        <BlocOrganisme key={o.id} organisme={o} recharger={charger} apresContact={apresContact} />
       ))}
     </section>
   )
 }
 
-function BlocOrganisme({ organisme: o, recharger }: { organisme: OrganismeAdmin; recharger: () => Promise<void> }) {
+function BlocOrganisme({
+  organisme: o,
+  recharger,
+  apresContact,
+}: {
+  organisme: OrganismeAdmin
+  recharger: () => Promise<void>
+  apresContact: (b: BilanContact, ajout: boolean) => Promise<string>
+}) {
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
 
   async function agir(action: () => Promise<unknown>) {
     setOccupe(true)
@@ -178,6 +208,11 @@ function BlocOrganisme({ organisme: o, recharger }: { organisme: OrganismeAdmin;
     } finally {
       setOccupe(false)
     }
+  }
+
+  async function changerContact(action: () => Promise<BilanContact>, ajout: boolean) {
+    setInfo(null)
+    await agir(async () => setInfo(await apresContact(await action(), ajout)))
   }
 
   const visibles = o.seances.filter((s) => s.statut_client).length
@@ -209,12 +244,12 @@ function BlocOrganisme({ organisme: o, recharger }: { organisme: OrganismeAdmin;
           <div className="flex flex-col gap-2">
             <p className="text-base font-semibold">Personnes qui peuvent se connecter</p>
             <p className="text-sm text-gris">
-              Ce sont les « Contact suivi » de ses commandes dans Notion. Chacune tape son email sur{' '}
+              Ce sont les « Contact suivi » de ses commandes. Chacune tape son email sur{' '}
               {ADRESSE_SUIVI.replace(/^https:\/\//, '')} et reçoit un lien valable 15 minutes.
             </p>
             {o.contacts.length === 0 ? (
               <p className="rounded-champ bg-neutre px-4 py-3 text-base">
-                Personne pour l'instant : choisis un « Contact suivi » (avec un email) sur une commande dans Notion.
+                Personne pour l'instant.
               </p>
             ) : (
               <ul className="flex flex-col divide-y divide-trait rounded-champ border border-trait">
@@ -223,6 +258,7 @@ function BlocOrganisme({ organisme: o, recharger }: { organisme: OrganismeAdmin;
                 ))}
               </ul>
             )}
+            <AjouterContact organisme={o} occupe={occupe} apres={(b) => changerContact(async () => b, true)} />
           </div>
 
           <label className="flex flex-col gap-1">
@@ -249,7 +285,18 @@ function BlocOrganisme({ organisme: o, recharger }: { organisme: OrganismeAdmin;
         </p>
       )}
 
-      <ListeSeances seances={o.seances} />
+      {info && (
+        <p role="status" className="rounded-champ bg-neutre px-4 py-3 text-base font-semibold">
+          {info}
+        </p>
+      )}
+
+      <ListeSeances
+        seances={o.seances}
+        actions={
+          o.suivi_client ? (s) => <ActionsContact organisme={o} seance={s} occupe={occupe} changer={changerContact} /> : undefined
+        }
+      />
     </Carte>
   )
 }
@@ -310,7 +357,7 @@ function LigneContact({
   )
 }
 
-function ListeSeances({ seances }: { seances: SeanceAdmin[] }) {
+function ListeSeances({ seances, actions }: { seances: SeanceAdmin[]; actions?: (s: SeanceAdmin) => ReactNode }) {
   if (seances.length === 0) return <p className="text-base text-gris">Aucune séance à venir.</p>
   return (
     <ul className="flex flex-col divide-y divide-trait border-t border-trait">
@@ -342,6 +389,7 @@ function ListeSeances({ seances }: { seances: SeanceAdmin[] }) {
               ))}
             </ul>
           )}
+          {actions?.(s)}
         </li>
       ))}
     </ul>

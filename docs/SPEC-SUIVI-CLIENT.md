@@ -1,13 +1,13 @@
-# Suivi client (organismes de formation) — jalons 1 et 2
+# Suivi client (organismes de formation) — jalons 1 à 3
 
 Validé par JF le 20/12/2026 (plan « Suivi client — plan du jalon 1 »). Première porte d'entrée « suivi », à côté de la porte « quiz » ; les deux seront unifiées plus tard.
 
 ## Principe
-- JF encode toujours dans Notion « Commandes » (une ligne = une séance). L'application en lit une **copie** toutes les 15 minutes (fonction Edge `synchro-notion`, lecture seule).
+- JF encode toujours dans Notion « Commandes » (une ligne = une séance). L'application en lit une **copie** toutes les 15 minutes (fonction Edge `synchro-notion`, qui ne fait que lire). Seule écriture dans Notion : les contacts suivi (jalon 3, plus bas).
 - **Accès par email validé** (décision de JF du 20/12/2026, remplace le lien permanent par organisme, jugé trop facile à transférer) : l'interlocuteur tape son adresse sur `https://suivi.revolia.be` (aussi `quiz.revolia.be/suivi`). Si elle est validée, il reçoit de suivi@revolia.be un lien `…/connexion#<jeton>` valable **15 minutes, une seule fois**, qui ouvre une connexion de **30 jours** sur l'appareil (gardée dans le navigateur ; le serveur n'en garde que l'empreinte SHA-256). Réponse identique que l'adresse soit connue ou non. Limites : 3 demandes par adresse et par heure, 60 en tout. Le lien n'est consommé qu'au clic sur « Ouvrir mon suivi » (les antivirus de messagerie qui visitent les liens ne le grillent pas). Pas de mot de passe, pas de compte Supabase.
 - **Validé** = personne mise en « Contact suivi » d'une commande, avec un email dans Notion « Contacts », dont l'accès n'est pas coupé dans la console, pour un organisme avec page client. Elle voit toutes les séances confirmées de ses organismes. Toujours aux couleurs REVOLia, vouvoiement.
 - La console d'administration a un onglet **« Suivi clients »** : dernière copie, bouton « Synchroniser maintenant », séances à corriger, un bloc par organisme (page client oui/non, personnes qui peuvent se connecter avec dernière visite, « Déconnecter » et « Couper l'accès », réglage des emails, séances à venir et ce qu'il manque).
-- Jalon 2 (plan validé par JF le 21/12/2026) : emails aux interlocuteurs, voir la section « Emails » plus bas. Reportés : ajout d'interlocuteurs depuis l'application (recopiés dans Notion), encodage des participants par le client, documents.
+- Jalon 2 (plan validé par JF le 21/12/2026) : emails aux interlocuteurs, voir la section « Emails » plus bas. Jalon 3 (validé le 22/12/2026) : contacts ajoutés depuis l'application. Reportés : encodage des participants par le client, documents.
 
 ## Règles décidées par JF
 - Le client ne voit une séance qu'à partir de « Confirmé » (Facturé et Payé = « Confirmée », jamais le mot « facturé »). Pré-réservations invisibles. Une annulation n'est montrée que si la séance avait été confirmée.
@@ -29,6 +29,14 @@ Validé par JF le 20/12/2026 (plan « Suivi client — plan du jalon 1 »). Prem
 - Chaque email n'est préparé qu'une fois (clé unique) et pris une seule fois pour l'envoi ; Resend reçoit une clé d'idempotence. Réponses des clients (Reply-To), copie cachée et signature : réglées dans la console (table `suivi_reglages`), jamais dans le dépôt.
 - Console : « À envoyer » (Voir l'email, Envoyer, Ne pas envoyer), « Derniers emails » (50 derniers, Renvoyer en cas d'erreur), « Réglages des emails » ; pour chaque personne : « Voir sa page » (`/admin/suivi/apercu/:id`, lecture seule, bandeau « Aperçu administrateur », aucune connexion ni visite comptée) et « Lui envoyer un lien de connexion ».
 - Planification : `supabase/deploiement/planifier_emails_suivi.sql` (toutes les 15 minutes, décalé de 5 minutes sur la synchro). « Synchroniser maintenant » prépare aussi les emails.
+
+## Contacts suivi depuis la console (jalon 3, fonction Edge `suivi-contacts`)
+- Bloc d'un organisme, « Ajouter un contact » : chercher une fiche « Contacts » par nom ou email, ou en créer une (prénom, nom, email), puis cocher les séances (celles sans contact sont précochées). « Mettre X » sous une séance sans contact : remet une personne déjà connue de l'organisme en un clic, jamais automatiquement. « Retirer X » : enlève la personne de cette séance, sa fiche reste.
+- La fonction n'écrit que deux choses : une **nouvelle** fiche « Contacts » et le champ « Contact suivi ». Jamais de modification ni de suppression d'une fiche, ni d'un autre champ d'une commande. Les contacts déjà présents restent.
+- Même email déjà dans « Contacts » : la fiche existante est proposée, pas de doublon. Une création n'est jamais rejouée après une panne de Notion.
+- La base décide des commandes modifiables (`suivi_admin_contact_cibles`, jeton de l'administrateur, sans clé de service) : organisme avec page client, séances de cet organisme, pas d'ajout sur une séance annulée.
+- Après l'écriture, la console lance la synchronisation et la préparation des emails. Réglage : l'intégration Notion « REVOLia Live suivi » doit avoir « Read », « Insert » et « Update content ». La base « Contacts » est trouvée à partir du champ « Contact suivi », sans secret de plus.
+- Tests : `scripts/test-suivi-contacts.mjs` (faux Notion : `scripts/faux-notion.mjs`), `supabase/tests/99c_suivi_contacts.sql`.
 
 ## Notion (créé le 20/12/2026 avec l'accord de JF)
 - Base « Séquences » (titre commun), relation double sens « Séquence » dans « Commandes ».
