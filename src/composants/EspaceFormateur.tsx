@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase'
 // menu repliable en haut sur téléphone) + zone de travail claire.
 // Les liens visibles dépendent des droits existants (Administration seulement pour un admin).
 
-export type RubriqueFormateur = 'quiz' | 'sessions' | 'utilisation' | 'connexions' | 'admin'
+export type RubriqueFormateur = 'quiz' | 'sessions' | 'utilisation' | 'connexions' | 'suivi' | 'admin'
 
 interface Lien {
   cle: RubriqueFormateur
@@ -113,6 +113,8 @@ function Navigation({
   avantDeconnexion?: () => boolean
 }) {
   const navigate = useNavigate()
+  // « Suivi clients » : la deuxième porte d'entrée, à côté des quiz (administration seulement).
+  const principaux = estAdmin ? [...PRINCIPAUX, { cle: 'suivi' as const, libelle: 'Suivi clients', vers: '/admin/suivi' }] : PRINCIPAUX
   const secondaires = estAdmin ? [...SECONDAIRES, { cle: 'admin' as const, libelle: 'Administration', vers: '/admin' }] : SECONDAIRES
 
   async function sortir() {
@@ -140,7 +142,7 @@ function Navigation({
 
   return (
     <nav aria-label="Espace formateur" className="flex flex-1 flex-col gap-4">
-      <ul className="flex flex-col gap-1">{PRINCIPAUX.map(lien)}</ul>
+      <ul className="flex flex-col gap-1">{principaux.map(lien)}</ul>
       <ul className="flex flex-col gap-1 border-t border-surfaceSombre pt-4">{secondaires.map(lien)}</ul>
       <button
         type="button"

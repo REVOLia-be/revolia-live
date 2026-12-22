@@ -11,6 +11,7 @@ import ConsentementOAuth from './pages/ConsentementOAuth'
 import EditionQuiz from './pages/EditionQuiz'
 import Apercu from './pages/Apercu'
 import Admin from './pages/Admin'
+import SuiviAdmin from './pages/SuiviAdmin'
 import Projection from './pages/Projection'
 import Regie from './pages/Regie'
 import SuiviAtelier from './pages/SuiviAtelier'
@@ -46,6 +47,7 @@ export default function App() {
       <Route path="/formateur/connexions" element={<Connexions />} />
       <Route path="/oauth/consent" element={<ConsentementOAuth />} />
       <Route path="/admin" element={<Admin />} />
+      <Route path="/admin/suivi" element={<SuiviAdmin />} />
       <Route path="/admin/suivi/apercu/:contactId" element={<ApercuSuiviAdmin />} />
       <Route path="/formateur/quiz/:id" element={<EditionQuiz />} />
       {/* Aperçu de l'éditeur, affiché dans une iframe : écrans réels, état de démonstration, aucun appel au serveur. */}

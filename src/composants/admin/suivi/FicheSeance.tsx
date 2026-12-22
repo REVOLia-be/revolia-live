@@ -1,0 +1,121 @@
+import { horaire, jourLong, LIBELLES_STATUT, participantsPrevus, type Alerte } from '../../../lib/suivi'
+import Fenetre from '../../Fenetre'
+import { LienExterne } from '../../Pictos'
+import { Avis, BOUTON_LEGER, Ligne, Lignes, LIEN } from '../../suivi/Elements'
+import { ActionsContact } from '../ContactsSuivi'
+import { lienNotion, nomOrganisme, useAction, type LigneSeance, type Pilotage } from './commun'
+import { Manques, PastilleStatut } from './Pastilles'
+
+// Où corriger ce qui manque.
+const CONSEILS: Partial<Record<Alerte, string>> = {
+  organisme_manquant: 'Dans Notion, relie la commande à un organisme de formation.',
+  organisme_a_verifier: 'Dans Notion, garde un seul organisme de formation sur la commande.',
+  date_manquante: 'Dans Notion, encode la date de la formation.',
+  horaire_manquant: 'Dans Notion, encode l’heure de début et l’heure de fin.',
+  lieu_a_confirmer: 'Dans Notion, encode le lieu (ou choisis « En ligne »).',
+}
+
+export default function FicheSeance({ seance: s, pilotage }: { seance: LigneSeance; pilotage: Pilotage }) {
+  const { occupe, erreur, info, agir } = useAction(pilotage.recharger)
+  const o = s.organisme
+  const conseils = s.manques.map((a) => CONSEILS[a]).filter(Boolean)
+  // Sans contact, la solution se trouve dans l'encadré qui signale le manque.
+  const dansEncadre = !s.annulee && s.manques.includes('contact_manquant') && s.contacts.length === 0
+  const actions = o && (
+    <div className="flex flex-col gap-1">
+      <ActionsContact
+        organisme={o}
+        seance={s}
+        occupe={occupe}
+        changer={async (action, ajout) => {
+          await agir(async () => pilotage.apresContact(await action(), ajout))
+        }}
+      />
+      {!s.annulee && (
+        <button type="button" className={`${LIEN} self-start`} disabled={occupe} onClick={() => pilotage.ouvrir({ organisme: o.id, ajout: s.id })}>
+          {s.contacts.length === 0 ? 'Choisir une autre personne' : 'Ajouter une personne'}
+        </button>
+      )}
+    </div>
+  )
+  return (
+    <Fenetre
+      variante="volet"
+      titre={s.titre || 'Séance sans titre'}
+      surtitre={
+        <span className="mb-1.5 flex flex-wrap items-center gap-2">
+          <PastilleStatut seance={s} />
+          <span>{s.visible ? `Le client voit : ${LIBELLES_STATUT[s.statut_client!].toLowerCase()}` : 'Invisible pour le client'}</span>
+        </span>
+      }
+      onFermer={pilotage.fermer}
+      pied={
+        <div className="flex flex-wrap items-center gap-2">
+          <a className={`${BOUTON_LEGER} max-sm:flex-1`} href={lienNotion(s.notion_id)} target="_blank" rel="noopener noreferrer">
+            Ouvrir dans Notion
+            <LienExterne taille={16} />
+          </a>
+          {o && (
+            <button type="button" className={`${BOUTON_LEGER} max-sm:flex-1`} onClick={() => pilotage.ouvrir({ organisme: o.id })}>
+              Voir l’organisme
+            </button>
+          )}
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        {!s.annulee && s.manques.length > 0 && (
+          <section aria-label="À compléter" className="flex flex-col gap-2 rounded-champ border-2 border-soleil p-4">
+            <h3 className="text-lg">À compléter</h3>
+            <Manques alertes={s.manques} />
+            {dansEncadre && actions}
+            {conseils.map((c) => (
+              <p key={c} className="text-base">
+                {c}
+              </p>
+            ))}
+            {conseils.length > 0 && <p className="text-sm text-gris">L’application relit Notion toutes les 15 minutes, ou tout de suite avec « Synchroniser ».</p>}
+          </section>
+        )}
+
+        <Lignes>
+          <Ligne terme="Organisme">{nomOrganisme(o)}</Ligne>
+          {s.sequence && <Ligne terme="Parcours">{s.sequence}</Ligne>}
+          <Ligne terme="Date">{jourLong(s.debut)}</Ligne>
+          <Ligne terme="Horaire">{horaire(s)}</Ligne>
+          <Ligne terme="Lieu">{s.en_ligne ? 'En ligne' : (s.lieu ?? 'Lieu à confirmer')}</Ligne>
+          <Ligne terme="Participants">{participantsPrevus(s.participants_prevus)}</Ligne>
+          <Ligne terme="Bon de commande">{s.numero_po ?? '—'}</Ligne>
+          <Ligne terme="Inscriptions">{s.inscriptions_par === 'client' ? 'Gérées par le client' : s.inscriptions_par === 'revolia' ? 'Gérées par REVOLia' : '—'}</Ligne>
+        </Lignes>
+
+        {o && (
+          <section aria-label="Contact suivi" className="flex flex-col gap-1">
+            <h3 className="text-lg">Contact suivi</h3>
+            {!o.suivi_client ? (
+              <p className="text-base text-gris">Cet organisme n’a pas de page client : personne n’est prévenu.</p>
+            ) : (
+              <>
+                {s.contacts.length === 0 ? (
+                  <p className="text-base">Aucun contact : personne n’est prévenu pour cette séance.</p>
+                ) : (
+                  <ul className="text-base">
+                    {s.contacts.map((c) => (
+                      <li key={c.id} className="[overflow-wrap:anywhere]">
+                        <b className="font-semibold">{c.nom}</b> · {c.email ?? 'pas d’email dans Notion'}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {!dansEncadre && actions}
+              </>
+            )}
+          </section>
+        )}
+        {occupe && <p className="text-base">Enregistrement dans Notion…</p>}
+        {info && <Avis>{info}</Avis>}
+        {erreur && <Avis erreur>{erreur}</Avis>}
+      </div>
+    </Fenetre>
+  )
+}
