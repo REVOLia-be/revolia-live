@@ -1,18 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import CarteQuiz, { GrilleQuiz, resumerQuestions, type DonneesCarteQuiz } from '../composants/CarteQuiz'
+import EspaceFormateur from '../composants/EspaceFormateur'
+import GardeAdmin from '../composants/admin/GardeAdmin'
 import Interrupteur from '../composants/admin/Interrupteur'
 import OngletChartes from '../composants/admin/chartes/OngletChartes'
 import OngletRapport from '../composants/admin/OngletRapport'
-import OngletSuivi from '../composants/admin/OngletSuivi'
 import PanneauRapportQuiz from '../composants/admin/PanneauRapportQuiz'
-import LogoMarque from '../composants/LogoMarque'
-import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import SelecteurVue, { usePreferenceVue } from '../composants/SelecteurVue'
 import { appelerRpc } from '../lib/api'
-import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
 import { autoriserRapportFormateur } from '../lib/rapport'
 import { useNomsChartes } from '../lib/useNomsChartes'
@@ -38,7 +36,7 @@ interface LigneQuizAdmin extends DonneesCarteQuiz {
   cree_le: string
 }
 
-type Onglet = 'quiz' | 'formateurs' | 'rapport' | 'utilisation' | 'chartes' | 'suivi'
+type Onglet = 'quiz' | 'formateurs' | 'rapport' | 'utilisation' | 'chartes'
 
 const ONGLETS: { cle: Onglet; libelle: string }[] = [
   { cle: 'quiz', libelle: 'Tous les quiz' },
@@ -46,7 +44,6 @@ const ONGLETS: { cle: Onglet; libelle: string }[] = [
   { cle: 'rapport', libelle: 'Rapport & suivi' },
   { cle: 'utilisation', libelle: 'Utilisation globale' },
   { cle: 'chartes', libelle: 'Chartes' },
-  { cle: 'suivi', libelle: 'Suivi clients' },
 ]
 
 function dateCourte(iso: string | null): string {
@@ -61,52 +58,21 @@ const CHAMP = 'w-full rounded-champ border-2 border-vert bg-blanc px-4 py-3 text
 const BOUTON_TEXTE = 'min-h-[56px] px-4 text-base font-semibold text-vertFonce underline disabled:opacity-60'
 
 export default function Admin() {
-  const formateur = useFormateur()
-
-  if (formateur.statut === 'chargement') {
-    return (
-      <MiseEnPageParticipant>
-        <p className="text-lg">Un instant…</p>
-      </MiseEnPageParticipant>
-    )
-  }
-  if (formateur.statut === 'deconnecte') return <Navigate to="/formateur/connexion" replace />
-  if (formateur.statut === 'non_autorise') {
-    return (
-      <MiseEnPageParticipant>
-        <h1 className="text-3xl">Accès refusé</h1>
-        <p className="text-lg">Ce compte n'est pas encore autorisé comme formateur.</p>
-        <p className="text-lg">Demande à JF de t'ajouter, puis reconnecte-toi.</p>
-      </MiseEnPageParticipant>
-    )
-  }
-  if (formateur.statut === 'erreur') {
-    return (
-      <MiseEnPageParticipant>
-        <h1 className="text-3xl">Impossible de charger ton espace</h1>
-        <p className="text-lg">{messageErreur(formateur.erreur)}</p>
-        <Bouton type="button" onClick={() => window.location.reload()}>
-          Réessayer
-        </Bouton>
-      </MiseEnPageParticipant>
-    )
-  }
-  if (!formateur.est_admin) {
-    return (
-      <MiseEnPageParticipant>
-        <h1 className="text-3xl">Administration</h1>
-        <p className="text-lg">Cette page est réservée aux administrateurs.</p>
-        <Link to="/formateur" className="text-lg font-semibold text-vert underline">
-          ← Mes quiz
-        </Link>
-      </MiseEnPageParticipant>
-    )
-  }
-  return <Administration moi={formateur.id} />
+  return (
+    <GardeAdmin>
+      {(moi) => (
+        <EspaceFormateur rubrique="admin" estAdmin>
+          <Administration moi={moi} />
+        </EspaceFormateur>
+      )}
+    </GardeAdmin>
+  )
 }
 
 function Administration({ moi }: { moi: string }) {
-  const [onglet, setOnglet] = useState<Onglet>('quiz')
+  // L'onglet vit dans l'adresse : recharger la page ou revenir en arrière garde sa place.
+  const [params, setParams] = useSearchParams()
+  const onglet = ONGLETS.find((o) => o.cle === params.get('onglet'))?.cle ?? 'quiz'
   const [formateurs, setFormateurs] = useState<FicheFormateur[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
 
@@ -127,11 +93,7 @@ function Administration({ moi }: { moi: string }) {
   const auteurs = useMemo(() => new Map((formateurs ?? []).map((f) => [f.id, f.email])), [formateurs])
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 py-10">
-      <LogoMarque variante="vif" className="h-6 self-start" />
-      <Link to="/formateur" className="self-start text-base font-semibold text-vert underline">
-        ← Mes quiz
-      </Link>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <h1 className="text-4xl">Administration</h1>
 
       <div role="tablist" className="flex flex-wrap gap-2">
@@ -141,9 +103,9 @@ function Administration({ moi }: { moi: string }) {
             type="button"
             role="tab"
             aria-selected={onglet === o.cle}
-            onClick={() => setOnglet(o.cle)}
-            className={`min-h-[56px] rounded-pilule border-2 border-vert px-6 text-lg font-semibold ${
-              onglet === o.cle ? 'bg-vert text-blanc' : 'bg-blanc text-vert hover:bg-vert hover:text-blanc'
+            onClick={() => setParams(o.cle === 'quiz' ? {} : { onglet: o.cle })}
+            className={`min-h-[44px] rounded-pilule border px-4 text-base font-semibold transition-colors ${
+              onglet === o.cle ? 'border-vert bg-vert text-blanc' : 'border-trait bg-blanc text-vertFonce hover:border-vert hover:text-vert'
             }`}
           >
             {o.libelle}
@@ -164,7 +126,6 @@ function Administration({ moi }: { moi: string }) {
       {onglet === 'rapport' && <OngletRapport />}
       {onglet === 'utilisation' && <OngletUtilisation auteurs={auteurs} />}
       {onglet === 'chartes' && <OngletChartes />}
-      {onglet === 'suivi' && <OngletSuivi />}
     </main>
   )
 }

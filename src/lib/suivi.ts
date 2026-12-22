@@ -1,6 +1,10 @@
 // Suivi client (organismes de formation) : contrat avec la base, voir docs/SPEC-SUIVI-CLIENT.md.
 import { appelerRpc } from './api'
 import { supabase } from './supabase'
+import type { StatutClient } from './suiviVues'
+
+// Dates, regroupements, calendrier et exports : sans accès au serveur, testés par scripts/test-suivi-vues.mjs.
+export * from './suiviVues'
 
 // Adresse publique des pages de suivi. Les mêmes pages répondent aussi sur quiz.revolia.be/suivi.
 export const ADRESSE_SUIVI = (import.meta.env.VITE_SUIVI_URL as string | undefined) ?? 'https://suivi.revolia.be'
@@ -9,8 +13,6 @@ export const ADRESSE_SUIVI = (import.meta.env.VITE_SUIVI_URL as string | undefin
 export function estSiteSuivi(hote = typeof window === 'undefined' ? '' : window.location.hostname): boolean {
   return hote.startsWith('suivi.')
 }
-
-export type StatutClient = 'confirmee' | 'realisee' | 'annulee'
 
 export interface SeanceClient {
   id: string
@@ -287,61 +289,4 @@ export const ajouterContact = (organisme: string, seances: string[], contact: Ch
 export const retirerContact = (organisme: string, seances: string[], id: string) =>
   appelerContacts<BilanContact>({ action: 'retirer', organisme, seances, contact: { id } })
 
-export const seanceAnnulee = (s: SeanceAdmin) => s.statut_client === 'annulee' || /^annul/i.test(s.statut_notion)
-
-// --- Affichage des dates (heure belge, quel que soit le fuseau de l'appareil) ---
-const FUSEAU = 'Europe/Brussels'
-
-export function jourLong(iso: string | null): string {
-  if (!iso) return 'Date à confirmer'
-  const d = new Date(iso)
-  const t = d.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: FUSEAU })
-  return t.charAt(0).toUpperCase() + t.slice(1)
-}
-
-export function jourCourt(iso: string | null): string {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: FUSEAU })
-}
-
-const heureTexte = (iso: string) =>
-  new Date(iso).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit', timeZone: FUSEAU }).replace(':', 'h')
-
-export function horaire(s: { debut: string | null; fin: string | null; horaire_a_confirmer: boolean }): string {
-  if (!s.debut || s.horaire_a_confirmer) return 'Horaire à confirmer'
-  return s.fin ? `${heureTexte(s.debut)} – ${heureTexte(s.fin)}` : `À partir de ${heureTexte(s.debut)}`
-}
-
-// « jusqu'à 15 » quand le nombre n'est pas encore connu (décision de JF du 20/12/2026).
-export function participantsPrevus(n: number | null): string {
-  if (n === null || n === undefined) return 'Jusqu’à 15 participants'
-  return n === 1 ? '1 participant prévu' : `${n} participants prévus`
-}
-
-export const LIBELLES_STATUT: Record<StatutClient, string> = {
-  confirmee: 'Confirmée',
-  realisee: 'Réalisée',
-  annulee: 'Annulée',
-}
-
-// Regroupe les séances par séquence (dans l'ordre de la première séance de chaque groupe).
-export interface Groupe<T> {
-  cle: string
-  titre: string | null
-  seances: T[]
-}
-export function regrouper<T extends { id: string; sequence_id: string | null; sequence: string | null }>(seances: T[]): Groupe<T>[] {
-  const groupes: Groupe<T>[] = []
-  const index = new Map<string, Groupe<T>>()
-  for (const s of seances) {
-    const cle = s.sequence_id ?? `seule-${s.id}`
-    let g = index.get(cle)
-    if (!g) {
-      g = { cle, titre: s.sequence_id ? s.sequence : null, seances: [] }
-      index.set(cle, g)
-      groupes.push(g)
-    }
-    g.seances.push(s)
-  }
-  return groupes
-}
+export const seanceAnnulee = (s: Pick<SeanceAdmin, 'statut_client' | 'statut_notion'>) => s.statut_client === 'annulee' || /^annul/i.test(s.statut_notion)

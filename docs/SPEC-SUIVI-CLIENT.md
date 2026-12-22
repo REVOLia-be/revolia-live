@@ -6,7 +6,7 @@ Validé par JF le 20/12/2026 (plan « Suivi client — plan du jalon 1 »). Prem
 - JF encode toujours dans Notion « Commandes » (une ligne = une séance). L'application en lit une **copie** toutes les 15 minutes (fonction Edge `synchro-notion`, qui ne fait que lire). Seule écriture dans Notion : les contacts suivi (jalon 3, plus bas).
 - **Accès par email validé** (décision de JF du 20/12/2026, remplace le lien permanent par organisme, jugé trop facile à transférer) : l'interlocuteur tape son adresse sur `https://suivi.revolia.be` (aussi `quiz.revolia.be/suivi`). Si elle est validée, il reçoit de suivi@revolia.be un lien `…/connexion#<jeton>` valable **15 minutes, une seule fois**, qui ouvre une connexion de **30 jours** sur l'appareil (gardée dans le navigateur ; le serveur n'en garde que l'empreinte SHA-256). Réponse identique que l'adresse soit connue ou non. Limites : 3 demandes par adresse et par heure, 60 en tout. Le lien n'est consommé qu'au clic sur « Ouvrir mon suivi » (les antivirus de messagerie qui visitent les liens ne le grillent pas). Pas de mot de passe, pas de compte Supabase.
 - **Validé** = personne mise en « Contact suivi » d'une commande, avec un email dans Notion « Contacts », dont l'accès n'est pas coupé dans la console, pour un organisme avec page client. Elle voit toutes les séances confirmées de ses organismes. Toujours aux couleurs REVOLia, vouvoiement.
-- La console d'administration a un onglet **« Suivi clients »** : dernière copie, bouton « Synchroniser maintenant », séances à corriger, un bloc par organisme (page client oui/non, personnes qui peuvent se connecter avec dernière visite, « Déconnecter » et « Couper l'accès », réglage des emails, séances à venir et ce qu'il manque).
+- Côté formateur, la console **« Suivi clients »** est une entrée du menu principal (`/admin/suivi`, administrateurs seulement) : voir « Tableaux de bord » plus bas.
 - Jalon 2 (plan validé par JF le 21/12/2026) : emails aux interlocuteurs, voir la section « Emails » plus bas. Jalon 3 (validé le 22/12/2026) : contacts ajoutés depuis l'application. Reportés : encodage des participants par le client, documents.
 
 ## Règles décidées par JF
@@ -17,6 +17,14 @@ Validé par JF le 20/12/2026 (plan « Suivi client — plan du jalon 1 »). Prem
 - Pas d'import du passé : une séance inconnue dont la date est passée est ignorée.
 - Un organisme peut être réglé « pas de page client » (il gère tout lui-même) : ses séances restent visibles dans la console, aucun email ne part jamais.
 - Conservation : 5 ans après la dernière séance (purge nocturne `suivi_purger`), puis les contacts orphelins. Mention RGPD en pied de page.
+
+## Tableaux de bord (refonte du 22/12/2026, sans changement de base ni de fonction)
+Principe : une page montre l'essentiel et ce qui demande une action ; le détail s'ouvre dans une fenêtre. Jamais deux fenêtres l'une sur l'autre. Vue, filtre et fiche ouverte sont dans l'adresse (`src/composants/suivi/useParametres.ts`) : recharger ou faire « Retour » ne perd rien.
+- **Page client** (`src/composants/suivi/TableauClient.tsx`) : prochaine formation, trois compteurs qui servent de filtres (À venir = confirmées, À confirmer, Passées ; une séance annulée reste visible mais n'est pas comptée à venir), planning en liste par mois ou en calendrier, recherche dans toutes les séances (au-delà de 5), fiche d'une séance avec les autres jours du parcours, export agenda (.ics), tableur (.csv) et impression. Le fichier agenda est une copie : la page fait foi, et le dit. Une adresse de réunion encodée à la place du lieu est affichée « En ligne ».
+- **Console** (`src/pages/SuiviAdmin.tsx`, `src/composants/admin/suivi/`) : Accueil (quatre compteurs et ce qui attend une décision), Séances (filtres, liste ou calendrier), Organismes, Emails (À valider, Programmés, Historique). Séance et organisme s'ouvrent dans un volet à droite ; un email s'ouvre au centre, avec son aperçu réel, et le suivant s'enchaîne après la décision ; annulations et modifications passent en premier.
+- « À compléter » = séance confirmée à qui il manque un horaire, un lieu ou un contact, ou séance sans organisme clair. Une pré-réservation incomplète n'alerte pas ; un organisme sans page client non plus.
+- `VITE_SUIVI_CONTACT` (facultatif, Cloudflare Pages) : adresse affichée au client et bouton « Écrire à REVOLia ». Sans elle, la page invite à répondre à un email.
+- Fenêtre partagée : `src/composants/Fenetre.tsx` (élément `<dialog>` du navigateur). Dates, calendrier et exports : `src/lib/suiviVues.ts`, testés par `node --experimental-strip-types scripts/test-suivi-vues.mjs`.
 
 ## Emails (jalon 2, migration `suivi_emails`, fonction Edge `suivi-emails`)
 - Cinq emails, vouvoiement, couleurs REVOLia, sans lien secret (ils renvoient vers suivi.revolia.be) : **confirmation** (séance passée en « Confirmé » ; une séquence confirmée le même jour = un seul email), **rappel J-7** (rappel de la liste des participants si « Inscriptions gérées par : Client » et « Participants remplis? » non coché), **rappel J-2**, **modification** (date, horaire ou lieu changés après confirmation), **annulation**.
@@ -31,7 +39,7 @@ Validé par JF le 20/12/2026 (plan « Suivi client — plan du jalon 1 »). Prem
 - Planification : `supabase/deploiement/planifier_emails_suivi.sql` (toutes les 15 minutes, décalé de 5 minutes sur la synchro). « Synchroniser maintenant » prépare aussi les emails.
 
 ## Contacts suivi depuis la console (jalon 3, fonction Edge `suivi-contacts`)
-- Bloc d'un organisme, « Ajouter un contact » : chercher une fiche « Contacts » par nom ou email, ou en créer une (prénom, nom, email), puis cocher les séances (celles sans contact sont précochées). « Mettre X » sous une séance sans contact : remet une personne déjà connue de l'organisme en un clic, jamais automatiquement. « Retirer X » : enlève la personne de cette séance, sa fiche reste.
+- Bloc d'un organisme, « Ajouter un contact » : chercher une fiche « Contacts » par nom ou email, ou en créer une (prénom, nom, email), puis cocher les séances (celles sans contact sont précochées). Ouvert depuis une séance, seule cette séance est cochée. « Mettre X » sous une séance sans contact : remet une personne déjà connue de l'organisme en un clic, jamais automatiquement. « Retirer X » : enlève la personne de cette séance, sa fiche reste.
 - La fonction n'écrit que deux choses : une **nouvelle** fiche « Contacts » et le champ « Contact suivi ». Jamais de modification ni de suppression d'une fiche, ni d'un autre champ d'une commande. Les contacts déjà présents restent.
 - Même email déjà dans « Contacts » : la fiche existante est proposée, pas de doublon. Une création n'est jamais rejouée après une panne de Notion.
 - La base décide des commandes modifiables (`suivi_admin_contact_cibles`, jeton de l'administrateur, sans clé de service) : organisme avec page client, séances de cet organisme, pas d'ajout sur une séance annulée.
@@ -53,7 +61,7 @@ Pont pour l'unification : `sessions.seance_id` (vide par défaut).
 - `suivi_ouvrir_lien(text)`, `suivi_mon_suivi(text)`, `suivi_se_deconnecter(text)` : anon + authenticated, page client.
 - `suivi_admin_tableau()`, `suivi_admin_regler_organisme(uuid, bool, text)`, `suivi_admin_regler_contact(uuid, bool)`, `suivi_admin_deconnecter(uuid)` : administrateurs.
 - Emails : `suivi_preparer_emails()`, `suivi_email_donnees(uuid)`, `suivi_emails_reserver(uuid[])`, `suivi_email_resultat(...)` : service_role (fonction Edge `suivi-emails`, sans vérification JWT : appel planifié avec `x-synchro-secret`, ou administrateur connecté). `suivi_admin_emails()`, `suivi_admin_decider_email(uuid, bool)`, `suivi_admin_regler_emails(text, text, text)`, `suivi_admin_page_contact(uuid)` : administrateurs. `suivi_importer` du jalon 1 est renommé `suivi_importer_seances` et complété par le nouveau `suivi_importer` (même transaction).
-- Tests : `supabase/tests/99_suivi_client.sql`, `supabase/tests/99b_suivi_emails.sql`, `scripts/test-synchro-notion.mjs`, `scripts/test-gabarit-suivi.mjs`.
+- Tests : `supabase/tests/99_suivi_client.sql`, `supabase/tests/99b_suivi_emails.sql`, `scripts/test-synchro-notion.mjs`, `scripts/test-gabarit-suivi.mjs`, `scripts/test-suivi-vues.mjs`.
 
 ## Mise en production (à faire avec JF)
 1. Appliquer la migration 29.

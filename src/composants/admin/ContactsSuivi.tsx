@@ -47,19 +47,23 @@ export default function AjouterContact({
   organisme: o,
   occupe: blocOccupe,
   apres,
+  seanceDepart,
 }: {
   organisme: OrganismeAdmin
   occupe: boolean
   apres: (b: BilanContact) => Promise<void>
+  /** On vient de cette séance : le formulaire est déjà ouvert, et elle seule est cochée. */
+  seanceDepart?: string
 }) {
   const possibles = o.seances.filter((s) => !seanceAnnulee(s))
-  const [ouvert, setOuvert] = useState(false)
+  const [ouvert, setOuvert] = useState(Boolean(seanceDepart))
   const [etape, setEtape] = useState<Etape>({ type: 'recherche' })
   const [saisie, setSaisie] = useState('')
   const [fiches, setFiches] = useState<FicheContact[] | null>(null)
   const [cherche, setCherche] = useState(false)
   const [personne, setPersonne] = useState({ prenom: '', nom: '', email: '' })
-  const [cochees, setCochees] = useState<string[]>([])
+  const sansContact = () => possibles.filter((s) => s.contacts.length === 0).map((s) => s.id)
+  const [cochees, setCochees] = useState<string[]>(() => (seanceDepart ? possibles.filter((s) => s.id === seanceDepart).map((s) => s.id) : sansContact()))
   const [envoi, setEnvoi] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const occupe = blocOccupe || envoi
@@ -69,7 +73,7 @@ export default function AjouterContact({
     setSaisie('')
     setFiches(null)
     setPersonne({ prenom: '', nom: '', email: '' })
-    setCochees(possibles.filter((s) => s.contacts.length === 0).map((s) => s.id))
+    setCochees(sansContact())
     setMessage(null)
     setOuvert(true)
   }
