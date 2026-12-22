@@ -127,7 +127,6 @@ function Navigation({
       <li key={l.cle}>
         <Link
           to={l.vers}
-         
           aria-current={actif ? 'page' : undefined}
           className={`flex min-h-[44px] items-center rounded-champ px-3 text-base font-semibold transition-colors ${
             actif ? 'bg-lilas text-encre' : 'text-blanc hover:bg-surfaceSombre'
