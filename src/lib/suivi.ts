@@ -103,11 +103,48 @@ export interface AgendaAbonne {
   cree_le: string
   derniere_lecture_le: string | null
 }
-export const lireAgendas = (connexion: string) => appelerRpc<AgendaAbonne[]>('suivi_mes_agendas', { p_connexion: connexion })
-export const creerAgenda = async (connexion: string, type: TypeAgenda) =>
-  `${ADRESSE_SUIVI}/agenda/${await appelerRpc<string>('suivi_creer_agenda', { p_connexion: connexion, p_type: type })}.ics`
-export const arreterAgenda = (connexion: string, id: string) =>
-  appelerRpc<void>('suivi_arreter_agenda', { p_connexion: connexion, p_agenda: id })
+export interface AccesAgendas {
+  lire: () => Promise<AgendaAbonne[]>
+  /** Renvoie l'adresse à ajouter dans l'agenda. */
+  creer: (type: TypeAgenda) => Promise<string>
+  arreter: (id: string) => Promise<void>
+}
+const adresseAgenda = (jeton: string) => `${ADRESSE_SUIVI}/agenda/${jeton}.ics`
+// Interlocuteur d'un organisme, connecté à la page de suivi.
+export const agendasClient = (connexion: string): AccesAgendas => ({
+  lire: () => appelerRpc('suivi_mes_agendas', { p_connexion: connexion }),
+  creer: async (type) => adresseAgenda(await appelerRpc<string>('suivi_creer_agenda', { p_connexion: connexion, p_type: type })),
+  arreter: (id) => appelerRpc('suivi_arreter_agenda', { p_connexion: connexion, p_agenda: id }),
+})
+// Formateur connecté à son espace.
+export const AGENDAS_FORMATEUR: AccesAgendas = {
+  lire: () => appelerRpc('suivi_formateur_agendas'),
+  creer: async (type) => adresseAgenda(await appelerRpc<string>('suivi_formateur_creer_agenda', { p_type: type })),
+  arreter: (id) => appelerRpc('suivi_formateur_arreter_agenda', { p_agenda: id }),
+}
+
+// --- « Mon planning » du formateur : les séances confirmées qui lui sont attribuées ---
+export interface SeanceFormateur {
+  id: string
+  titre: string
+  organisme: string | null
+  statut: StatutClient
+  debut: string | null
+  fin: string | null
+  horaire_a_confirmer: boolean
+  en_ligne: boolean
+  lieu: string | null
+  participants_prevus: number | null
+}
+export interface PlanningFormateur {
+  email: string
+  /** Faux : aucune fiche « Formateurs » de Notion ne porte l'adresse du compte. */
+  relie: boolean
+  maintenant: string
+  mis_a_jour_le: string | null
+  seances: SeanceFormateur[]
+}
+export const lirePlanning = () => appelerRpc<PlanningFormateur>('suivi_mon_planning')
 
 export type Alerte = 'organisme_manquant' | 'organisme_a_verifier' | 'contact_manquant' | 'date_manquante' | 'horaire_manquant' | 'lieu_a_confirmer'
 

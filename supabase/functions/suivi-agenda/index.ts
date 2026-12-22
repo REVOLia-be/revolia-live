@@ -1,4 +1,4 @@
-// Fonction Supabase Edge (Deno) : planning d'un interlocuteur, lu par son agenda (abonnement).
+// Fonction Supabase Edge (Deno) : planning d'un interlocuteur ou d'un formateur, lu par son agenda (abonnement).
 //   GET https://suivi.revolia.be/agenda/<jeton>.ics → relais functions/_middleware.js → ici.
 // Le relais met le jeton dans l'en-tête x-agenda-jeton : il n'apparaît pas dans les journaux de Supabase.
 // Déployée sans vérification JWT (verify_jwt = false) : un agenda ne sait pas se connecter ; le jeton
@@ -26,8 +26,12 @@ Deno.serve(async (req) => {
     return message(503, 'Le planning est momentanément indisponible.')
   }
   if (!data) return message(404, 'Cette adresse d’agenda n’existe plus.')
-  const site = (Deno.env.get('SUIVI_SITE_URL') || 'https://suivi.revolia.be').replace(/\/$/, '')
-  return new Response(req.method === 'HEAD' ? null : construireFlux(data as SeanceFlux[], site), {
+  const seances = data as SeanceFlux[]
+  // Page à consulter en cas de doute : « Mon planning » pour un formateur, la page de suivi pour un organisme.
+  const site = seances[0]?.formateur
+    ? 'https://quiz.revolia.be/formateur/planning'
+    : (Deno.env.get('SUIVI_SITE_URL') || 'https://suivi.revolia.be').replace(/\/$/, '')
+  return new Response(req.method === 'HEAD' ? null : construireFlux(seances, site), {
     headers: { ...ENTETES, 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="formations-revolia.ics"' },
   })
 })

@@ -75,6 +75,14 @@ Principe : une page montre l'essentiel et ce qui demande une action ; le détail
 - Mise en production, dans cet ordre : migration ; fonction `suivi-agenda` (sans vérification JWT) ; fusion.
 - Tests : `supabase/tests/99f_suivi_agenda.sql`, `node --experimental-strip-types scripts/test-suivi-agenda.mjs`.
 
+## « Mon planning » du formateur et son agenda (demande de JF du 22/12/2026, migration `suivi_agenda_formateurs`)
+- Page `/formateur/planning` (`src/pages/MonPlanning.tsx`), entrée du menu pour chaque formateur : les séances **confirmées** (ou annulées après confirmation) qui lui sont attribuées, à venir, en calendrier ou passées. Tutoiement. Titre, organisme, date, horaire, lieu, participants si le nombre est connu ; jamais de montant, de bon de commande ni de lien de réunion.
+- Le compte de l'application (`formateurs`) est relié à la fiche « Formateurs » de Notion (`suivi_formateurs`) par **l'adresse email**, majuscules ignorées. Pas de fiche à cette adresse : la page dit quoi demander. Aucun réglage à faire dans la console.
+- « Synchroniser mon agenda » : même fenêtre, mêmes règles et même adresse `/agenda/<jeton>.ics` que pour les organismes (5 au plus, montrée une fois, 90 jours). L'agenda du formateur indique en plus l'organisme. Une séance donnée à quelqu'un d'autre en disparaît.
+- Compte désactivé ou adresse qui ne correspond plus : planning vide. Compte réactivé : l'abonnement reprend.
+- Mise en production, dans cet ordre : migration ; fonction `suivi-agenda` (sans vérification JWT) ; fusion.
+- Tests : `supabase/tests/99g_suivi_agenda_formateurs.sql`.
+
 ## Notion (créé le 20/12/2026 avec l'accord de JF)
 - Base « Séquences » (titre commun), relation double sens « Séquence » dans « Commandes ».
 - « Contact suivi » : relation de « Commandes » vers « Contacts » (nom + email du destinataire).

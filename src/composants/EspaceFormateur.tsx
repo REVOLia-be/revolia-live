@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase'
 // menu repliable en haut sur téléphone) + zone de travail claire.
 // Les liens visibles dépendent des droits existants (Administration seulement pour un admin).
 
-export type RubriqueFormateur = 'quiz' | 'sessions' | 'utilisation' | 'connexions' | 'suivi' | 'admin'
+export type RubriqueFormateur = 'quiz' | 'sessions' | 'planning' | 'utilisation' | 'connexions' | 'suivi' | 'admin'
 
 interface Lien {
   cle: RubriqueFormateur
@@ -18,6 +18,7 @@ interface Lien {
 const PRINCIPAUX: Lien[] = [
   { cle: 'quiz', libelle: 'Mes quiz', vers: '/formateur' },
   { cle: 'sessions', libelle: 'Sessions', vers: '/formateur/sessions' },
+  { cle: 'planning', libelle: 'Mon planning', vers: '/formateur/planning' },
 ]
 const SECONDAIRES: Lien[] = [
   { cle: 'utilisation', libelle: 'Utilisation', vers: '/formateur/utilisation' },
