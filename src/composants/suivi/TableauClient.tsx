@@ -21,6 +21,7 @@ import Fenetre from '../Fenetre'
 import LogoMarque from '../LogoMarque'
 import { MenuActions } from '../MenuActions'
 import CalendrierMois from './CalendrierMois'
+import FenetreAgenda from './FenetreAgenda'
 import { BlocDate, BOUTON, BOUTON_LEGER, Choix, Compteur, Ligne, Lignes, LIEN, Recherche } from './Elements'
 import { useParametres } from './useParametres'
 
@@ -48,10 +49,13 @@ const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
 
 export default function TableauClient({
   page,
+  connexion,
   onDeconnexion,
   apercu,
 }: {
   page: PageSuivi
+  /** Absente dans l'aperçu administrateur : pas d'abonnement agenda à la place de la personne. */
+  connexion?: string
   onDeconnexion?: () => void
   apercu?: { peutSeConnecter: boolean }
 }) {
@@ -59,6 +63,7 @@ export default function TableauClient({
   const { lire, changer, fermerFiche } = useParametres()
   const [recherche, setRecherche] = useState('')
   const [donnees, setDonnees] = useState(false)
+  const [synchro, setSynchro] = useState(false)
 
   const toutes = useMemo<Seance[]>(
     () =>
@@ -214,13 +219,18 @@ export default function TableauClient({
                   { cle: 'calendrier', libelle: 'Calendrier' },
                 ]}
               />
+              {connexion && (
+                <button type="button" className={BOUTON_LEGER} onClick={() => setSynchro(true)}>
+                  Synchroniser mon agenda
+                </button>
+              )}
               <MenuActions
                 libelleBouton="Exporter le planning"
                 texte="Exporter"
                 disabled={aExporter.length === 0}
                 focusApresChoix
                 actions={[
-                  { libelle: 'Vers mon agenda (.ics)', desactive: !aExporter.some((s) => s.debut), onChoisir: () => exporterAgenda(aExporter, `formations-revolia-${jourFichier}`) },
+                  { libelle: 'Copie pour mon agenda (.ics)', desactive: !aExporter.some((s) => s.debut), onChoisir: () => exporterAgenda(aExporter, `formations-revolia-${jourFichier}`) },
                   {
                     libelle: 'Vers Excel (.csv)',
                     onChoisir: () =>
@@ -286,6 +296,7 @@ export default function TableauClient({
           onAgenda={() => exporterAgenda([ouverte], `formation-${cleJour(ouverte.debut as string)}`)}
         />
       )}
+      {synchro && connexion && <FenetreAgenda connexion={connexion} onFermer={() => setSynchro(false)} />}
       {donnees && <VosDonnees email={page.email} onFermer={() => setDonnees(false)} />}
     </div>
   )
@@ -618,6 +629,10 @@ function VosDonnees({ email, onFermer }: { email: string; onFermer: () => void }
         <p>
           Cette page reprend les informations de planification que REVOLia enregistre pour vos formations (dates, horaires, lieux, nombre de
           participants prévus, référence de commande) ainsi que le nom et l’adresse email de votre interlocuteur.
+        </p>
+        <p>
+          Si vous synchronisez votre agenda, son fournisseur (Google, Microsoft, Apple…) reçoit une copie du planning : titres, dates, horaires et
+          lieux.
         </p>
         <p>Ces données sont conservées 5 ans après la dernière formation, puis supprimées.</p>
         <p>

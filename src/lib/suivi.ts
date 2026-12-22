@@ -94,6 +94,21 @@ export async function seDeconnecter(connexion: string | null): Promise<void> {
 }
 export const oublierConnexion = () => enregistrerConnexion(null)
 
+// --- Abonnement agenda : une adresse secrète par agenda, montrée une seule fois ---
+export type TypeAgenda = 'google' | 'outlook' | 'apple' | 'autre'
+export const LIBELLES_AGENDA: Record<TypeAgenda, string> = { google: 'Google Agenda', outlook: 'Outlook', apple: 'Apple', autre: 'Autre' }
+export interface AgendaAbonne {
+  id: string
+  type: TypeAgenda
+  cree_le: string
+  derniere_lecture_le: string | null
+}
+export const lireAgendas = (connexion: string) => appelerRpc<AgendaAbonne[]>('suivi_mes_agendas', { p_connexion: connexion })
+export const creerAgenda = async (connexion: string, type: TypeAgenda) =>
+  `${ADRESSE_SUIVI}/agenda/${await appelerRpc<string>('suivi_creer_agenda', { p_connexion: connexion, p_type: type })}.ics`
+export const arreterAgenda = (connexion: string, id: string) =>
+  appelerRpc<void>('suivi_arreter_agenda', { p_connexion: connexion, p_agenda: id })
+
 export type Alerte = 'organisme_manquant' | 'organisme_a_verifier' | 'contact_manquant' | 'date_manquante' | 'horaire_manquant' | 'lieu_a_confirmer'
 
 export const LIBELLES_ALERTES: Record<Alerte, string> = {
@@ -133,6 +148,8 @@ export interface ContactAdmin {
   acces_coupe: boolean
   derniere_visite_le: string | null
   connexions_actives: number
+  agendas_actifs: number
+  agenda_lu_le: string | null
 }
 
 export interface FormateurAdmin {
@@ -160,6 +177,7 @@ export const reglerContact = (id: string, acces: boolean) =>
 export const reglerFormateur = (id: string, rappels: boolean) =>
   appelerRpc<void>('suivi_admin_regler_formateur', { p_formateur: id, p_rappels: rappels })
 export const deconnecterContact = (id: string) => appelerRpc<void>('suivi_admin_deconnecter', { p_contact: id })
+export const arreterAgendasContact = (id: string) => appelerRpc<void>('suivi_admin_arreter_agendas', { p_contact: id })
 
 // Aperçu administrateur de la page d'une personne (« Voir sa page »).
 export const lirePageContactAdmin = (id: string) =>

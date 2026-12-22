@@ -2,9 +2,18 @@
 // Seules les adresses listées dans public/_routes.json passent par ici ; le reste du site
 // est servi normalement, sans fonction.
 const CIBLE = 'https://igwnzxyraxxyaprdkkvu.supabase.co/functions/v1/mcp'
+// https://suivi.revolia.be/agenda/<jeton>.ics → planning lu par un agenda (fonction suivi-agenda).
+const AGENDA = 'https://igwnzxyraxxyaprdkkvu.supabase.co/functions/v1/suivi-agenda'
 
 export async function onRequest({ request, next }) {
   const url = new URL(request.url)
+  if (url.pathname.startsWith('/agenda/')) {
+    const jeton = url.pathname.match(/^\/agenda\/([0-9a-f]{64})\.ics$/)?.[1]
+    if (!jeton || !['GET', 'HEAD'].includes(request.method)) return new Response('Cette adresse d’agenda n’existe pas.', { status: 404 })
+    // Le jeton passe dans un en-tête, pas dans l'adresse : il ne s'écrit pas dans les journaux de Supabase.
+    const r = await fetch(AGENDA, { method: request.method, headers: { 'x-agenda-jeton': jeton } })
+    return new Response(r.body, { status: r.status, headers: r.headers })
+  }
   let suite = null
   if (url.pathname === '/mcp' || url.pathname.startsWith('/mcp/')) {
     suite = url.pathname.slice('/mcp'.length)
