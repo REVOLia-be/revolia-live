@@ -3,9 +3,9 @@ import { type LigneSeance } from './commun'
 
 const PASTILLE = 'inline-block whitespace-nowrap rounded-pilule px-2.5 py-0.5 text-sm font-semibold'
 
-// Statut Notion. Jamais de rouge.
+// Statut Notion. Le rouge est réservé aux annulations (demande de JF, 22/12/2026).
 export function PastilleStatut({ seance: s }: { seance: LigneSeance }) {
-  const style = s.annulee ? 'border border-trait text-gris line-through' : s.statut_client ? 'bg-juste text-encre' : 'border border-dashed border-gris text-encre'
+  const style = s.annulee ? 'bg-annulation text-blanc' : s.statut_client ? 'bg-juste text-encre' : 'border border-dashed border-gris text-encre'
   return <span className={`${PASTILLE} ${style}`}>{s.statut_notion || 'Sans statut'}</span>
 }
 
@@ -22,4 +22,6 @@ export function Manques({ alertes }: { alertes: Alerte[] }) {
   )
 }
 
-export const PastilleEmail = ({ type }: { type: EmailAdmin['type'] }) => <span className={`${PASTILLE} bg-selectionDoux text-encre`}>{LIBELLES_EMAIL[type]}</span>
+export const PastilleEmail = ({ type }: { type: EmailAdmin['type'] }) => (
+  <span className={`${PASTILLE} ${type.endsWith('annulation') ? 'bg-annulation text-blanc' : 'bg-selectionDoux text-encre'}`}>{LIBELLES_EMAIL[type]}</span>
+)
