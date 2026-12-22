@@ -1,15 +1,17 @@
-// Fonction Supabase Edge (Deno) : ajouter ou retirer un « Contact suivi » depuis la console.
+// Fonction Supabase Edge (Deno) : contacts suivi et formateur d'une séance, depuis la console.
 //   POST { action: 'chercher', saisie }
 //   POST { action: 'ajouter', organisme, seances, contact }   contact = { id } (déjà connu de l'application),
 //        { notion_id } (trouvé par la recherche) ou { prenom, nom, email } (nouvelle fiche)
 //   POST { action: 'retirer', organisme, seances, contact: { id } }
+//   POST { action: 'formateur', seance, formateur }           formateur = id connu de l'application, ou null (aucun)
 // Réservée à l'administration : déployée sans vérification JWT (verify_jwt = false), le jeton est
-// contrôlé ici, et la base choisit elle-même les commandes concernées (suivi_admin_contact_cibles).
+// contrôlé ici, et la base choisit elle-même les commandes concernées (suivi_admin_contact_cibles, suivi_admin_formateur_cible).
 // N'écrit que dans Notion ; la console lance ensuite la synchronisation habituelle.
 // Voir docs/SPEC-SUIVI-CLIENT.md.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import {
+  changerFormateur,
   changerSeances,
   chercher,
   creerFiche,
@@ -93,6 +95,17 @@ Deno.serve(async (req) => {
       const source = await sourceContacts(notion, commandes)
       return repondre(200, { fiches: await chercher(notion, source, String(corps.saisie ?? '')) })
     }
+    // Les refus écrits dans la base sont en français ; le reste est technique.
+    const refusBase = (e: { code: string; message: string }) =>
+      erreur(400, ['22023', 'P0002', '42501'].includes(e.code) ? e.message : 'Cette demande est incomplète. Recharge la page et recommence.')
+
+    if (corps?.action === 'formateur') {
+      const { data, error } = await client.rpc('suivi_admin_formateur_cible', { p_seance: corps.seance, p_formateur: corps.formateur ?? null })
+      if (error) return refusBase(error)
+      const cible = data as { seance: string; formateur: string | null }
+      await changerFormateur(notion, cible.seance, cible.formateur)
+      return repondre(200, { ok: true })
+    }
     if (corps?.action !== 'ajouter' && corps?.action !== 'retirer') return erreur(400, 'Demande inconnue.')
 
     const ajouter = corps.action === 'ajouter'
@@ -103,11 +116,7 @@ Deno.serve(async (req) => {
       p_contact: contact.id ?? null,
       p_ajouter: ajouter,
     })
-    // Les refus écrits dans la base sont en français ; le reste est technique.
-    if (error) {
-      const lisible = ['22023', 'P0002', '42501'].includes(error.code)
-      return erreur(400, lisible ? error.message : 'Cette demande est incomplète. Recharge la page et recommence.')
-    }
+    if (error) return refusBase(error)
     const cibles = data as { seances: Seance[]; contact: Fiche | null }
 
     let fiche = cibles.contact

@@ -1,9 +1,10 @@
-import { horaire, jourLong, LIBELLES_STATUT, participantsPrevus, type Alerte } from '../../../lib/suivi'
+import { horaire, jourLong, LIBELLES_STATUT, participantsPrevus, type Alerte, type FormateurAdmin } from '../../../lib/suivi'
 import Fenetre from '../../Fenetre'
 import { LienExterne } from '../../Pictos'
 import { Avis, BOUTON_LEGER, Ligne, Lignes, LIEN } from '../../suivi/Elements'
 import { ActionsContact } from '../ContactsSuivi'
 import { lienNotion, nomOrganisme, useAction, type LigneSeance, type Pilotage } from './commun'
+import ChoixFormateur from './ChoixFormateur'
 import { Manques, PastilleStatut } from './Pastilles'
 
 // Où corriger ce qui manque.
@@ -15,7 +16,7 @@ const CONSEILS: Partial<Record<Alerte, string>> = {
   lieu_a_confirmer: 'Dans Notion, encode le lieu (ou choisis « En ligne »).',
 }
 
-export default function FicheSeance({ seance: s, pilotage }: { seance: LigneSeance; pilotage: Pilotage }) {
+export default function FicheSeance({ seance: s, formateurs, pilotage }: { seance: LigneSeance; formateurs: FormateurAdmin[]; pilotage: Pilotage }) {
   const { occupe, erreur, info, agir } = useAction(pilotage.recharger)
   const o = s.organisme
   const conseils = s.manques.map((a) => CONSEILS[a]).filter(Boolean)
@@ -88,6 +89,8 @@ export default function FicheSeance({ seance: s, pilotage }: { seance: LigneSean
           <Ligne terme="Bon de commande">{s.numero_po ?? '—'}</Ligne>
           <Ligne terme="Inscriptions">{s.inscriptions_par === 'client' ? 'Gérées par le client' : s.inscriptions_par === 'revolia' ? 'Gérées par REVOLia' : '—'}</Ligne>
         </Lignes>
+
+        <ChoixFormateur seance={s} formateurs={formateurs} pilotage={pilotage} />
 
         {o && (
           <section aria-label="Contact suivi" className="flex flex-col gap-1">

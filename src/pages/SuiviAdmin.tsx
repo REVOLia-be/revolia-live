@@ -92,8 +92,9 @@ function Console() {
   const pilotage: Pilotage = {
     recharger,
     // Après un ajout ou un retrait dans Notion : on relit tout de suite, sans attendre 15 minutes.
-    async apresContact(b: BilanContact, ajout: boolean) {
-      let texte = phraseBilan(b, ajout)
+    apresContact: (b: BilanContact, ajout: boolean) => pilotage.relireNotion(phraseBilan(b, ajout)),
+    async relireNotion(debut: string) {
+      let texte = debut
       try {
         await synchroniserMaintenant()
         try {
@@ -145,7 +146,7 @@ function Console() {
   // Changer de vue repart d'une liste sans filtre : jamais un filtre oublié d'une autre vue.
   const allerA = (v: string, f?: string) => {
     setInfo(null)
-    changer({ vue: v === 'ensemble' ? null : v, filtre: f ?? null, chez: null, liste: null, affichage: null, mois: null }, v !== vue)
+    changer({ vue: v === 'ensemble' ? null : v, filtre: f ?? null, chez: null, formateur: null, liste: null, affichage: null, mois: null }, v !== vue)
   }
 
   const seance = seances.find((s) => s.id === lire('seance'))
@@ -203,11 +204,11 @@ function Console() {
       {vue === 'ensemble' && (
         <VueEnsemble emails={emails ? pile : null} seances={seances} organismes={tableau.organismes} maintenant={maintenant} pilotage={pilotage} onVue={allerA} />
       )}
-      {vue === 'seances' && <VueSeances seances={seances} organismes={tableau.organismes} maintenant={maintenant} lire={lire} changer={changer} pilotage={pilotage} />}
+      {vue === 'seances' && <VueSeances seances={seances} organismes={tableau.organismes} formateurs={tableau.formateurs} maintenant={maintenant} lire={lire} changer={changer} pilotage={pilotage} />}
       {vue === 'organismes' && <VueOrganismes organismes={tableau.organismes} seances={seances} pilotage={pilotage} />}
       {vue === 'emails' && emails && <VueEmails emails={tousEmails} lire={lire} changer={changer} pilotage={pilotage} onReglages={() => setReglages(true)} />}
 
-      {seance && <FicheSeance key={seance.id} seance={seance} pilotage={pilotage} />}
+      {seance && <FicheSeance key={seance.id} seance={seance} formateurs={tableau.formateurs} pilotage={pilotage} />}
       {!seance && organisme && (
         <FicheOrganisme
           key={organisme.id}
@@ -231,7 +232,7 @@ function Console() {
           onFermer={pilotage.fermer}
         />
       )}
-      {reglages && emails && <ReglagesEmails reglages={emails.reglages} recharger={recharger} onFermer={() => setReglages(false)} />}
+      {reglages && emails && <ReglagesEmails reglages={emails.reglages} formateurs={tableau.formateurs} recharger={recharger} onFermer={() => setReglages(false)} />}
     </main>
   )
 }

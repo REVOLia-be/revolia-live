@@ -111,6 +111,7 @@ export interface SeanceAdmin extends Omit<SeanceClient, 'statut'> {
   statut_client: StatutClient | null
   contact: { nom: string; email: string | null } | null
   contacts: { id: string; nom: string; email: string | null }[]
+  formateurs: { id: string; nom: string }[]
   alertes: Alerte[]
 }
 
@@ -134,11 +135,21 @@ export interface ContactAdmin {
   connexions_actives: number
 }
 
+export interface FormateurAdmin {
+  id: string
+  nom: string
+  email: string | null
+  /** Reçoit un email 7 jours et 2 jours avant ses séances confirmées. */
+  rappels: boolean
+}
+
 export interface TableauSuivi {
   derniere_synchro: { commence_le: string; termine_le: string | null; reussie: boolean | null; nb_lignes: number | null; message: string | null } | null
   derniere_reussie: string | null
   organismes: OrganismeAdmin[]
   sans_organisme: SeanceAdmin[]
+  /** Vide tant que la base « Formateurs » de Notion n'est pas partagée avec l'application. */
+  formateurs: FormateurAdmin[]
 }
 
 export const lireTableau = () => appelerRpc<TableauSuivi>('suivi_admin_tableau')
@@ -146,6 +157,8 @@ export const reglerOrganisme = (id: string, suiviClient: boolean, modeEmail: Mod
   appelerRpc<void>('suivi_admin_regler_organisme', { p_organisme: id, p_suivi_client: suiviClient, p_mode_email: modeEmail })
 export const reglerContact = (id: string, acces: boolean) =>
   appelerRpc<void>('suivi_admin_regler_contact', { p_contact: id, p_acces: acces })
+export const reglerFormateur = (id: string, rappels: boolean) =>
+  appelerRpc<void>('suivi_admin_regler_formateur', { p_formateur: id, p_rappels: rappels })
 export const deconnecterContact = (id: string) => appelerRpc<void>('suivi_admin_deconnecter', { p_contact: id })
 
 // Aperçu administrateur de la page d'une personne (« Voir sa page »).
@@ -153,7 +166,7 @@ export const lirePageContactAdmin = (id: string) =>
   appelerRpc<PageSuivi & { peut_se_connecter: boolean }>('suivi_admin_page_contact', { p_contact: id })
 
 // --- Emails aux interlocuteurs (jalon 2) ---
-export type TypeEmail = 'confirmation' | 'rappel_j7' | 'rappel_j2' | 'modification' | 'annulation'
+export type TypeEmail = 'confirmation' | 'rappel_j7' | 'rappel_j2' | 'modification' | 'annulation' | 'formateur_j7' | 'formateur_j2'
 
 export const LIBELLES_EMAIL: Record<TypeEmail, string> = {
   confirmation: 'Confirmation',
@@ -161,6 +174,8 @@ export const LIBELLES_EMAIL: Record<TypeEmail, string> = {
   rappel_j2: 'Rappel J-2',
   modification: 'Modification',
   annulation: 'Annulation',
+  formateur_j7: 'Formateur J-7',
+  formateur_j2: 'Formateur J-2',
 }
 
 export interface EmailAdmin {
@@ -288,5 +303,9 @@ export const ajouterContact = (organisme: string, seances: string[], contact: Ch
   appelerContacts<BilanContact>({ action: 'ajouter', organisme, seances, contact })
 export const retirerContact = (organisme: string, seances: string[], id: string) =>
   appelerContacts<BilanContact>({ action: 'retirer', organisme, seances, contact: { id } })
+
+// Formateur d'une séance : écrit dans le champ « Formateurs » de Notion (null = aucun).
+export const changerFormateur = (seance: string, formateur: string | null) =>
+  appelerContacts<{ ok: true }>({ action: 'formateur', seance, formateur })
 
 export const seanceAnnulee = (s: Pick<SeanceAdmin, 'statut_client' | 'statut_notion'>) => s.statut_client === 'annulee' || /^annul/i.test(s.statut_notion)

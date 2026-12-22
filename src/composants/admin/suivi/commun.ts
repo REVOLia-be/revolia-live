@@ -80,6 +80,8 @@ export interface Pilotage {
   recharger: () => Promise<void>
   /** Après une écriture dans Notion : relit la copie, prépare les emails, et résume ce qui s'est passé. */
   apresContact: (b: BilanContact, ajout: boolean) => Promise<string>
+  /** Même chose après une autre écriture : complète `texte` avec ce qui s'est passé. */
+  relireNotion: (texte: string) => Promise<string>
   ouvrir: (fiche: { seance: string } | { organisme: string; ajout?: string } | { email: string }) => void
   fermer: () => void
 }

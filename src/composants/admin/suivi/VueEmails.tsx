@@ -45,7 +45,7 @@ export default function VueEmails({
   const liste: Liste = demandee in listes ? demandee : 'a_valider'
   const vides: Record<Liste, string> = {
     a_valider: 'Aucun email n’attend ta validation.',
-    programmes: 'Aucun email programmé. Seuls les organismes en mode « Automatique » en ont.',
+    programmes: 'Aucun email programmé. Seuls les organismes en mode « Automatique » et les rappels aux formateurs en ont.',
     historique: 'Aucun email envoyé pour l’instant.',
   }
 

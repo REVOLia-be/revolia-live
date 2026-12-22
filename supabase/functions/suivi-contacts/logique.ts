@@ -3,11 +3,13 @@
 //
 // Seules écritures possibles :
 //   - une NOUVELLE fiche « Contacts » (une fiche existante n'est jamais modifiée ni supprimée) ;
-//   - le champ « Contact suivi » d'une commande.
+//   - le champ « Contact suivi » d'une commande ;
+//   - le champ « Formateurs » d'une commande.
 
 export type AppelNotion = (chemin: string, init?: { method?: string; body?: string }) => Promise<unknown>
 
 export const CHAMP_CONTACT = 'Contact suivi'
+export const CHAMP_FORMATEURS = 'Formateurs'
 export const CHAMPS_FICHE = { titre: 'Nom - prénom', prenom: 'Prénom', nom: 'Nom', email: 'E-mail', type: 'Type de contact' } as const
 
 export interface Fiche {
@@ -174,4 +176,24 @@ export async function changerSeances(appel: AppelNotion, seances: Seance[], cont
     }
   }
   return bilan
+}
+
+// Met UN formateur (ou aucun) sur une commande. Deux formateurs ensemble se gèrent dans Notion :
+// on ne remplace jamais une équipe par une seule personne.
+export async function changerFormateur(appel: AppelNotion, commande: string, formateur: string | null): Promise<void> {
+  const page = (await appel(`/pages/${commande}`)) as Page
+  if (page.in_trash || page.archived) throw new ErreurClaire('Cette commande a été supprimée dans Notion.', 404)
+  const champ = page.properties?.[CHAMP_FORMATEURS]
+  if (champ?.type !== 'relation') {
+    throw new ErreurClaire('L’application ne voit pas les formateurs. Dans Notion, ouvre la base « Formateurs » et ajoute la connexion « REVOLia Live suivi ».', 403)
+  }
+  const actuels: string[] = champ.relation.map((r: { id: string }) => r.id)
+  if (actuels.length > 1 || champ.has_more) {
+    throw new ErreurClaire('Cette séance a plusieurs formateurs dans Notion. Change-les directement dans Notion.', 409)
+  }
+  if (formateur ? actuels.length === 1 && memeId(actuels[0], formateur) : actuels.length === 0) return
+  await appel(`/pages/${commande}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ properties: { [CHAMP_FORMATEURS]: { relation: formateur ? [{ id: formateur }] : [] } } }),
+  })
 }
