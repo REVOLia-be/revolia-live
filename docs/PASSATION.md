@@ -30,6 +30,7 @@ Quiz en direct pour les formations présentielles de REVOLia (quiz.revolia.be). 
 - Fichiers de stockage (chartes, organisateurs) jamais supprimés : les sessions figées y pointent.
 - Variables de thème : `src/theme.css` (les variables dérivées sont redéclarées sur `.habillage-charte`). Couleurs `surVert`, `survol`, `principale` pour l'adaptation des chartes. Textes participants/salle via `useTexte()` (`src/lib/adresse.tsx`).
 - Rôle « admin » : `est_admin()` en base ; JF est admin.
+- Saisie à protéger (éditeur, chartes, rapport) : `src/lib/useGardeSortie.ts`, une seule fois par page. Il a besoin du routeur `createBrowserRouter` de `src/main.tsx` : revenir à `BrowserRouter` ferait planter ces pages.
 
 ## Méthode de travail avec JF
 - JF n'est pas développeur : français simple, tutoiement. Avant de construire : poser les questions nécessaires, proposer des maquettes pour les écrans nouveaux, attendre sa validation. Montrer des captures avant mise en ligne, demander son feu vert pour déployer.
