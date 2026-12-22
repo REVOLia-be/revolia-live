@@ -2,7 +2,7 @@
 // scripts/test-gabarit-suivi.mjs. HTML en tableaux + styles en ligne (Gmail / Outlook),
 // largeur 560, vouvoiement, couleurs REVOLia. Tout texte inséré est échappé.
 // Jamais de lien Zoom, de montant ni de nom de formateur : les données reçues n'en contiennent pas.
-// Les rappels aux formateurs (formateur_j7, formateur_j2) sont à part : tutoiement, voir rappelFormateur.
+// Les emails aux formateurs (types formateur_…) sont à part : tutoiement, voir emailFormateur.
 
 const POLICE = "'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif"
 const POLICE_TITRE = "Figtree,'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif"
@@ -18,7 +18,19 @@ const FICHIERS = 'https://quiz.revolia.be'
 const FUSEAU = 'Europe/Brussels'
 export const SITE_SUIVI = 'https://suivi.revolia.be'
 
-export type TypeEmail = 'confirmation' | 'rappel_j7' | 'rappel_j2' | 'modification' | 'annulation' | 'formateur_j7' | 'formateur_j2'
+export type TypeEmail =
+  | 'confirmation' | 'rappel_j7' | 'rappel_j2' | 'modification' | 'annulation'
+  | 'formateur_j7' | 'formateur_j2' | 'formateur_modification' | 'formateur_annulation'
+
+// Une séance telle qu'elle était, ou telle qu'elle est maintenant.
+export interface EtatSeance {
+  annulee?: boolean
+  debut?: string | null
+  fin?: string | null
+  horaire_a_confirmer?: boolean
+  lieu?: string | null
+  modalite?: string | null
+}
 
 export interface SeanceEmail {
   titre: string
@@ -39,10 +51,7 @@ export interface DonneesEmail {
   destinataire: { nom: string | null; email: string }
   organisme: string | null
   seances: SeanceEmail[]
-  details?: {
-    avant?: { debut?: string | null; fin?: string | null; lieu?: string | null; modalite?: string | null }
-    apres?: { debut?: string | null; fin?: string | null; lieu?: string | null; modalite?: string | null }
-  }
+  details?: { avant?: EtatSeance; apres?: EtatSeance }
   reglages: { signature: string | null }
   site?: string
 }
@@ -130,6 +139,10 @@ export function sujet(d: DonneesEmail): string {
       return `Rappel : tu donnes « ${nom} » ${jourLong(s?.debut)}`
     case 'formateur_j2':
       return `C’est bientôt : « ${nom} », ${jourLong(s?.debut)}`
+    case 'formateur_modification':
+      return `${maintenue(d) ? 'Finalement maintenue' : 'Changement'} : « ${nom} », ${jourLong(s?.debut)}`
+    case 'formateur_annulation':
+      return `Annulée : « ${nom} », ${jourLong(d.details?.avant?.debut ?? s?.debut)}`
   }
 }
 
@@ -150,6 +163,10 @@ export function titreEntete(d: DonneesEmail): string {
       return 'Une formation à donner'
     case 'formateur_j2':
       return 'Ta formation approche'
+    case 'formateur_modification':
+      return maintenue(d) ? 'Ta formation est maintenue' : 'Ta formation a changé'
+    case 'formateur_annulation':
+      return 'Ta formation est annulée'
   }
 }
 
@@ -161,7 +178,7 @@ function carteSeance(s: SeanceEmail, avecParticipants: boolean): string {
   return carte(s.titre, lignes)
 }
 
-function lignesDate(s: SeanceEmail): [string, string][] {
+function lignesDate(s: EtatSeance & { en_ligne?: boolean }): [string, string][] {
   return [
     ['Date', majuscule(jourLong(s.debut))],
     ['Horaire', majuscule(horaire(s))],
@@ -191,6 +208,28 @@ function carteTexte(s: SeanceEmail, avecParticipants: boolean): string {
   return l.join('\n')
 }
 
+// Tableau « Avant / Maintenant » : seulement ce qui a changé.
+function changements(avant: EtatSeance, apres: EtatSeance): { html: string[]; text: string[] } {
+  const quand = (e: EtatSeance) => `${majuscule(jourLong(e.debut))}, ${horaire(e)}`
+  const lignes: [string, string, string][] = []
+  if (quand(avant) !== quand(apres)) lignes.push(['Date et horaire', quand(avant), quand(apres)])
+  if (lieuTexte(avant) !== lieuTexte(apres)) lignes.push(['Lieu', lieuTexte(avant), lieuTexte(apres)])
+  if (!lignes.length) return { html: [], text: [] }
+  const rangees = lignes
+    .map(
+      ([t, a, n]) =>
+        `<tr><td style="padding:6px 12px 6px 0;font-size:14px;color:${GRIS};vertical-align:top;">${echapper(t)}</td>` +
+        `<td style="padding:6px 12px 6px 0;font-size:14px;color:${GRIS};text-decoration:line-through;vertical-align:top;">${echapper(a)}</td>` +
+        `<td style="padding:6px 0;font-size:15px;font-weight:700;color:${ENCRE};vertical-align:top;">${echapper(n)}</td></tr>`,
+    )
+    .join('')
+  const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FOND};border:1px solid ${FILET};border-radius:14px;border-collapse:separate;margin:0 0 16px;">
+<tr><td style="padding:14px 18px;font-family:${POLICE};"><table role="presentation" cellpadding="0" cellspacing="0" style="font-family:${POLICE};">
+<tr><td></td><td style="padding:0 12px 4px 0;font-size:12px;color:${GRIS};">Avant</td><td style="padding:0 0 4px;font-size:12px;color:${GRIS};">Maintenant</td></tr>
+${rangees}</table></td></tr></table>`
+  return { html: [html], text: lignes.map(([t, a, n]) => `${t} : ${n} (avant : ${a})`) }
+}
+
 function paragraphe(t: string): string {
   return `<p style="margin:0 0 16px;">${t}</p>`
 }
@@ -203,7 +242,7 @@ function bouton(lien: string, texte: string): string {
 
 function enveloppe(titre: string, corps: string, d: DonneesEmail): string {
   const organisme = d.organisme ? ` (${echapper(d.organisme)})` : ''
-  const formateur = estRappelFormateur(d)
+  const formateur = pourFormateur(d)
   const pied = formateur
     ? `Tu reçois cet email parce que cette formation t’est attribuée chez REVOLia. Un changement ou une question ? Réponds simplement à cet email.`
     : `Vous recevez cet email en tant que personne de contact pour cette formation${organisme}. Pour toute question, répondez simplement à cet email.
@@ -213,7 +252,7 @@ Vos coordonnées servent uniquement au suivi de vos formations et sont conservé
 <body style="margin:0;padding:0;background:${FOND};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FOND};"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:16px;">
-${formateur ? entete(titreEntete(d), 'Rappel aux formateurs') : entete(titreEntete(d))}
+${formateur ? entete(titreEntete(d), estChangement(d) ? 'Info aux formateurs' : 'Rappel aux formateurs') : entete(titreEntete(d))}
 <tr><td style="padding:28px;font-family:${POLICE};font-size:16px;line-height:1.55;color:${ENCRE};">
 ${corps}
 <p style="margin:8px 0 0;">${formateur ? 'À bientôt' : 'Bien cordialement'},<br>${echapper(d.reglages.signature || 'REVOLia')}</p>
@@ -228,26 +267,48 @@ ${pied}
 </body></html>`
 }
 
-const estRappelFormateur = (d: DonneesEmail) => d.type === 'formateur_j7' || d.type === 'formateur_j2'
+const pourFormateur = (d: DonneesEmail) => d.type.startsWith('formateur_')
+const estChangement = (d: DonneesEmail) => d.type === 'formateur_modification' || d.type === 'formateur_annulation'
+// Annoncée annulée, puis confirmée à nouveau.
+const maintenue = (d: DonneesEmail) => d.type === 'formateur_modification' && d.details?.avant?.annulee === true
 
-// Rappel au formateur : ce qu'il doit savoir pour s'y rendre. Pas de bon de commande ni d'espace client.
-function rappelFormateur(d: DonneesEmail, bonjour: string): { sujet: string; html: string; text: string } {
+// Email au formateur : ce qu'il doit savoir pour s'y rendre. Pas de bon de commande ni d'espace client.
+function emailFormateur(d: DonneesEmail, bonjour: string): { sujet: string; html: string; text: string } {
   const s = d.seances[0]
-  const intro = `Petit rappel : tu donnes cette formation ${jourLong(s?.debut)}.`
+  const avant = d.details?.avant ?? {}
+  const annulation = d.type === 'formateur_annulation'
+  const intro = annulation
+    ? `La formation prévue ${jourLong(avant.debut ?? s?.debut)} est annulée. Tu ne dois donc plus la donner.`
+    : maintenue(d)
+      ? 'Cette formation avait été annulée. Elle a finalement bien lieu, et c’est toujours toi qui la donnes.'
+      : d.type === 'formateur_modification'
+        ? 'Une formation que tu donnes a changé depuis notre dernier email.'
+        : `Petit rappel : tu donnes cette formation ${jourLong(s?.debut)}.`
   const html = [paragraphe(echapper(bonjour)), paragraphe(echapper(intro))]
   const text = [bonjour, '', intro, '']
+  if (d.type === 'formateur_modification' && !maintenue(d)) {
+    const c = changements(avant, d.details?.apres ?? {})
+    html.push(...c.html)
+    text.push(...c.text, '')
+  }
   for (const x of d.seances) {
-    const lignes = lignesDate(x)
+    // Annulée : la date et le lieu qu'il connaît, même si la commande a encore bougé.
+    const lignes = lignesDate(annulation && avant.debut ? avant : x)
     if (d.organisme) lignes.unshift(['Organisme', d.organisme])
     // Nombre inconnu : on ne l'invente pas.
-    if (x.participants_prevus !== null) lignes.push(['Participants', participantsPrevus(x.participants_prevus)])
+    if (!annulation && x.participants_prevus !== null) lignes.push(['Participants', participantsPrevus(x.participants_prevus)])
     html.push(carte(x.titre, lignes))
     text.push(`• ${x.titre}`, ...lignes.map(([t, v]) => `  ${t} : ${v}`))
   }
-  if (d.seances.some((x) => x.en_ligne)) {
-    const p = 'Il te manque le lien de connexion ? Réponds à cet email.'
-    html.push(paragraphe(p))
-    text.push('', p)
+  const suite =
+    d.type === 'formateur_modification'
+      ? 'Pense à mettre ton agenda à jour. Si ça ne te convient pas, réponds vite à cet email.'
+      : !annulation && d.seances.some((x) => x.en_ligne)
+        ? 'Il te manque le lien de connexion ? Réponds à cet email.'
+        : null
+  if (suite) {
+    html.push(paragraphe(suite))
+    text.push('', suite)
   }
   text.push('', 'À bientôt,', d.reglages.signature || 'REVOLia', '', 'Un changement ou une question ? Réponds simplement à cet email.')
   const titre = sujet(d)
@@ -261,7 +322,7 @@ export function construireEmail(d: DonneesEmail): { sujet: string; html: string;
   const mot = String(d.destinataire.nom ?? '').trim().split(/\s+/)[0] ?? ''
   const prenom = mot.includes(':') || /^\p{Lu}{2,}$/u.test(mot.replace(/[^\p{L}]/gu, '')) ? '' : mot
   const bonjour = prenom ? `Bonjour ${prenom},` : 'Bonjour,'
-  if (estRappelFormateur(d)) return rappelFormateur(d, bonjour)
+  if (pourFormateur(d)) return emailFormateur(d, bonjour)
   const titre = sujet(d)
   const html: string[] = [paragraphe(echapper(bonjour))]
   const text: string[] = [bonjour, '']
@@ -320,28 +381,9 @@ export function construireEmail(d: DonneesEmail): { sujet: string; html: string;
       const intro = `Un changement concerne votre formation « ${s?.titre ?? ''} ». Voici les nouvelles informations :`
       html.push(paragraphe(echapper(intro)))
       text.push(intro, '')
-      const lignes: [string, string, string][] = []
-      const quandAvant = `${majuscule(jourLong(avant.debut))}, ${horaire({ debut: avant.debut, fin: avant.fin })}`
-      const quandApres = `${majuscule(jourLong(apres.debut))}, ${horaire({ debut: apres.debut, fin: apres.fin, horaire_a_confirmer: s?.horaire_a_confirmer })}`
-      if (quandAvant !== quandApres) lignes.push(['Date et horaire', quandAvant, quandApres])
-      const lieuAvant = lieuTexte(avant)
-      const lieuApres = lieuTexte(apres)
-      if (lieuAvant !== lieuApres) lignes.push(['Lieu', lieuAvant, lieuApres])
-      if (lignes.length) {
-        const rangées = lignes
-          .map(
-            ([t, a, n]) =>
-              `<tr><td style="padding:6px 12px 6px 0;font-size:14px;color:${GRIS};vertical-align:top;">${echapper(t)}</td>` +
-              `<td style="padding:6px 12px 6px 0;font-size:14px;color:${GRIS};text-decoration:line-through;vertical-align:top;">${echapper(a)}</td>` +
-              `<td style="padding:6px 0;font-size:15px;font-weight:700;color:${ENCRE};vertical-align:top;">${echapper(n)}</td></tr>`,
-          )
-          .join('')
-        html.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FOND};border:1px solid ${FILET};border-radius:14px;border-collapse:separate;margin:0 0 16px;">
-<tr><td style="padding:14px 18px;font-family:${POLICE};"><table role="presentation" cellpadding="0" cellspacing="0" style="font-family:${POLICE};">
-<tr><td></td><td style="padding:0 12px 4px 0;font-size:12px;color:${GRIS};">Avant</td><td style="padding:0 0 4px;font-size:12px;color:${GRIS};">Maintenant</td></tr>
-${rangées}</table></td></tr></table>`)
-        for (const [t, a, n] of lignes) text.push(`${t} : ${n} (avant : ${a})`)
-      }
+      const { html: tableau, text: liste } = changements(avant, { ...apres, horaire_a_confirmer: s?.horaire_a_confirmer })
+      html.push(...tableau)
+      text.push(...liste)
       if (s) {
         html.push(carteSeance(s, true))
         text.push('', carteTexte(s, true))

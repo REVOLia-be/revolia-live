@@ -45,7 +45,7 @@ export default function VueEmails({
   const liste: Liste = demandee in listes ? demandee : 'a_valider'
   const vides: Record<Liste, string> = {
     a_valider: 'Aucun email n’attend ta validation.',
-    programmes: 'Aucun email programmé. Seuls les organismes en mode « Automatique » et les rappels aux formateurs en ont.',
+    programmes: 'Aucun email programmé. Seuls les organismes en mode « Automatique » et les emails aux formateurs en ont.',
     historique: 'Aucun email envoyé pour l’instant.',
   }
 
@@ -75,7 +75,7 @@ export default function VueEmails({
               <button
                 type="button"
                 onClick={() => pilotage.ouvrir({ email: e.id })}
-                className="grid w-full gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-selectionDoux sm:px-5 lg:grid-cols-[8.5rem_minmax(0,1fr)_minmax(0,1.2fr)_auto] lg:items-center"
+                className="grid w-full gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-selectionDoux sm:px-5 lg:grid-cols-[12rem_minmax(0,1fr)_minmax(0,1.2fr)_auto] lg:items-center"
               >
                 <span>
                   <PastilleEmail type={e.type} />
