@@ -146,6 +146,15 @@ export interface PlanningFormateur {
 }
 export const lirePlanning = () => appelerRpc<PlanningFormateur>('suivi_mon_planning')
 
+// Jours indiqués par le formateur, « 2027-01-14 » → marque. Un jour absent veut dire « pas indiqué ».
+export type EtatJour = 'libre' | 'reserve'
+export const LIBELLES_JOUR: Record<EtatJour, string> = { libre: 'Libre', reserve: 'Réservé à REVOLia' }
+export const lireMesJours = () => appelerRpc<Record<string, EtatJour>>('suivi_mes_jours')
+export const marquerJour = (jour: string, etat: EtatJour | null) => appelerRpc<void>('suivi_marquer_jour', { p_jour: jour, p_etat: etat })
+// Console : ce que chaque formateur (par identifiant) a indiqué pour le jour d'une séance.
+export type FormateursDuJour = Record<string, { etat: EtatJour | null; occupe: boolean }>
+export const lireFormateursDuJour = (seance: string) => appelerRpc<FormateursDuJour>('suivi_admin_formateurs_du_jour', { p_seance: seance })
+
 export type Alerte = 'organisme_manquant' | 'organisme_a_verifier' | 'contact_manquant' | 'date_manquante' | 'horaire_manquant' | 'lieu_a_confirmer'
 
 export const LIBELLES_ALERTES: Record<Alerte, string> = {

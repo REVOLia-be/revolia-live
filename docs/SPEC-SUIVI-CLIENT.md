@@ -112,3 +112,11 @@ Pont pour l'unification : `sessions.seance_id` (vide par défaut).
 2. Déployer la fonction `suivi-emails` sans vérification JWT (secrets déjà posés : `RESEND_API_KEY`, `SUIVI_EXPEDITEUR`, `SYNCHRO_SECRET`).
 3. Exécuter `supabase/deploiement/planifier_emails_suivi.sql`.
 4. Fusionner la PR, puis dans la console : régler l'adresse de réponse, la copie cachée et la signature ; vérifier le mode de chaque organisme (« Jamais » ou page client éteinte pour ceux qui gèrent tout eux-mêmes).
+
+## Jours libres ou réservés des formateurs (demande de JF du 22/12/2026, migration `suivi_disponibilites`)
+- « Mon planning », vue « Mes jours » (`src/composants/suivi/MesJours.tsx`) : le formateur choisit « Libre » ou « Réservé à REVOLia », puis touche ses jours. Enregistré jour par jour ; un second appui avec la même marque l'efface. D'aujourd'hui à deux ans.
+- Un jour sans marque veut dire « pas indiqué », jamais « pas disponible ».
+- Console, fiche d'une séance, choix du formateur : à côté de chaque nom, ce qu'il a indiqué pour ce jour et s'il donne déjà une autre séance (pré-réservations comprises, annulées exclues). **C'est une aide** : rien n'est attribué ni bloqué.
+- Jamais visible par un client ni par un autre formateur, jamais écrit dans Notion. Effacé 90 jours après la date, ou avec le compte.
+- Mise en production, dans cet ordre : migration ; fusion. Aucune fonction Edge.
+- Tests : `supabase/tests/99h_suivi_disponibilites.sql`.

@@ -7,6 +7,7 @@ import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import CalendrierMois from '../composants/suivi/CalendrierMois'
 import { BlocDate, BOUTON, BOUTON_LEGER, Choix, Ligne, Lignes } from '../composants/suivi/Elements'
 import FenetreAgenda from '../composants/suivi/FenetreAgenda'
+import MesJours from '../composants/suivi/MesJours'
 import { useParametres } from '../composants/suivi/useParametres'
 import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
@@ -24,7 +25,8 @@ import {
   type SeanceFormateur,
 } from '../lib/suivi'
 
-// « Mon planning » : les formations confirmées attribuées au formateur connecté, et la synchronisation avec son agenda.
+// « Mon planning » : les formations confirmées attribuées au formateur connecté, la synchronisation avec son agenda,
+// et les jours qu'il indique libres ou réservés à REVOLia.
 // Le compte est relié à la fiche « Formateurs » de Notion par l'adresse email. Voir docs/SPEC-SUIVI-CLIENT.md.
 
 export default function MonPlanning() {
@@ -67,6 +69,14 @@ const lieu = (s: SeanceFormateur) => (s.en_ligne ? 'En ligne' : s.lieu || 'Lieu 
 const finie = (s: SeanceFormateur, maintenant: number) =>
   s.statut === 'realisee' || (s.statut === 'annulee' && s.debut !== null && Date.parse(s.fin ?? s.debut) < maintenant)
 
+type Vue = 'liste' | 'calendrier' | 'passees' | 'jours'
+const VUES: { cle: Vue; libelle: string }[] = [
+  { cle: 'liste', libelle: 'À venir' },
+  { cle: 'calendrier', libelle: 'Calendrier' },
+  { cle: 'passees', libelle: 'Passées' },
+  { cle: 'jours', libelle: 'Mes jours' },
+]
+
 function Planning() {
   const [page, setPage] = useState<PlanningFormateur | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -108,7 +118,7 @@ function Planning() {
   const maintenant = Date.parse(page.maintenant)
   const aVenir = page.seances.filter((s) => !finie(s, maintenant))
   const passees = page.seances.filter((s) => finie(s, maintenant)).reverse()
-  const vue = lire('vue') === 'calendrier' ? 'calendrier' : lire('vue') === 'passees' ? 'passees' : 'liste'
+  const vue = VUES.find((v) => v.cle === lire('vue'))?.cle ?? 'liste'
   const mois = /^\d{4}-(0[1-9]|1[0-2])$/.test(lire('mois')) ? lire('mois') : cleMois(aVenir.find((s) => s.debut)?.debut ?? maintenant)
   const ouverte = page.seances.find((s) => s.id === lire('seance'))
   const ouvrir = (id: string) => changer({ seance: id }, true)
@@ -141,13 +151,11 @@ function Planning() {
             libelle="Affichage"
             valeur={vue}
             onChange={(v) => changer({ vue: v === 'liste' ? null : v })}
-            options={[
-              { cle: 'liste', libelle: 'À venir' },
-              { cle: 'calendrier', libelle: 'Calendrier' },
-              { cle: 'passees', libelle: 'Passées' },
-            ]}
+            options={VUES}
           />
-          {vue === 'calendrier' ? (
+          {vue === 'jours' ? (
+            <MesJours seances={page.seances} maintenant={maintenant} />
+          ) : vue === 'calendrier' ? (
             <CalendrierMois
               mois={mois}
               onMois={(m) => changer({ mois: m })}
@@ -163,7 +171,7 @@ function Planning() {
               onOuvrir={ouvrir}
             />
           )}
-          {page.mis_a_jour_le && (
+          {page.mis_a_jour_le && vue !== 'jours' && (
             <p className="text-sm text-gris">
               Informations mises à jour le{' '}
               {new Date(page.mis_a_jour_le).toLocaleString('fr-BE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' })}.
