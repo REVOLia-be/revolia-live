@@ -78,6 +78,7 @@ export default function SuiviClient() {
   return (
     <TableauClient
       page={page}
+      connexion={connexion}
       onDeconnexion={() => {
         void seDeconnecter(connexion)
         setPage(null)

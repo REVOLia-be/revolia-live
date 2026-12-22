@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { messageErreur } from '../../../lib/erreurs'
 import {
   ADRESSE_SUIVI,
+  arreterAgendasContact,
   deconnecterContact,
   demanderLien,
   horaire,
@@ -170,6 +171,8 @@ function Personne({ contact: c, occupe, agir }: { contact: ContactAdmin; occupe:
     : [
         c.derniere_visite_le ? `Dernière visite ${dateHeure(c.derniere_visite_le)}` : 'Aucune visite pour l’instant',
         c.connexions_actives > 0 && `${c.connexions_actives} appareil${c.connexions_actives > 1 ? 's' : ''} connecté${c.connexions_actives > 1 ? 's' : ''}`,
+        c.agendas_actifs > 0 &&
+          `${c.agendas_actifs} agenda${c.agendas_actifs > 1 ? 's' : ''} synchronisé${c.agendas_actifs > 1 ? 's' : ''} (${c.agenda_lu_le ? `dernière lecture ${dateHeure(c.agenda_lu_le)}` : 'pas encore lu'})`,
       ]
         .filter(Boolean)
         .join(' · ')
@@ -177,6 +180,7 @@ function Personne({ contact: c, occupe, agir }: { contact: ContactAdmin; occupe:
     { libelle: 'Voir sa page', onChoisir: () => window.open(`/admin/suivi/apercu/${c.id}`, '_blank', 'noopener') },
     ...(c.acces_coupe ? [] : [{ libelle: 'Lui envoyer un lien de connexion', onChoisir: () => void envoyerLien() }]),
     ...(!c.acces_coupe && c.connexions_actives > 0 ? [{ libelle: 'Déconnecter ses appareils', onChoisir: () => void agir(() => deconnecterContact(c.id)) }] : []),
+    ...(c.agendas_actifs > 0 ? [{ libelle: 'Arrêter ses agendas synchronisés', onChoisir: () => void agir(() => arreterAgendasContact(c.id)) }] : []),
     { libelle: c.acces_coupe ? 'Rendre l’accès' : 'Couper l’accès', separee: true, onChoisir: () => void agir(() => reglerContact(c.id, c.acces_coupe)) },
   ]
   return (

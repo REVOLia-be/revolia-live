@@ -64,6 +64,17 @@ Principe : une page montre l'essentiel et ce qui demande une action ; le détail
   - Mise en production : migration, fonction `suivi-emails` (sans vérification JWT), fusion.
 - Tests : `supabase/tests/99d_suivi_formateurs.sql`, `supabase/tests/99e_suivi_formateurs_changements.sql`.
 
+## Abonnement agenda (décision de JF du 22/12/2026, migration `suivi_agenda`, fonction Edge `suivi-agenda`)
+- « Synchroniser mon agenda » sur la page client : la personne choisit Google Agenda, Outlook, Apple ou un autre, et reçoit une adresse `https://suivi.revolia.be/agenda/<jeton>.ics` à ajouter une seule fois. L'export .ics reste une copie du jour.
+- **Exception limitée à la règle « pas de lien permanent »** : un agenda ne sait pas se connecter par email. L'adresse est personnelle, une par agenda (5 au plus), montrée une seule fois (la base ne garde que l'empreinte), et ne donne jamais accès à la page.
+- Contenu : titre, date, horaire, lieu ou « En ligne ». Jamais de bon de commande, de nombre de participants, d'organisme, de montant, de lien de réunion, de nom ni d'email. Mêmes séances que la page (confirmées, ou annulées après confirmation), jusqu'à trois mois en arrière.
+- Une annulation reste visible, titre « Annulée : … », sans bloquer la plage horaire (pas de `STATUS:CANCELLED`, que des agendas font disparaître). Horaire à confirmer : journée entière.
+- Fin : par la personne, par la console (« Arrêter ses agendas synchronisés »), quand l'accès est coupé (définitif), ou après 90 jours sans lecture. L'adresse renvoie alors un planning **vide**, pour que l'agenda efface ses séances ; une panne renvoie une erreur, pour qu'il les garde. Ligne effacée 90 jours après la fin, l'adresse répond alors 404.
+- L'agenda décide de sa fréquence de lecture : Outlook environ 3 heures, parfois plus de 24 ; Google ne publie rien (souvent un jour). La page de suivi et les emails font foi.
+- Trajet : Cloudflare Pages (`functions/_middleware.js`, route `/agenda/*`) met le jeton dans un en-tête, puis la fonction `suivi-agenda` (sans vérification JWT) appelle `suivi_agenda_flux` (service_role).
+- Mise en production, dans cet ordre : migration ; fonction `suivi-agenda` (sans vérification JWT) ; fusion.
+- Tests : `supabase/tests/99f_suivi_agenda.sql`, `node --experimental-strip-types scripts/test-suivi-agenda.mjs`.
+
 ## Notion (créé le 20/12/2026 avec l'accord de JF)
 - Base « Séquences » (titre commun), relation double sens « Séquence » dans « Commandes ».
 - « Contact suivi » : relation de « Commandes » vers « Contacts » (nom + email du destinataire).
