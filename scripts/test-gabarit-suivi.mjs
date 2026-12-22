@@ -93,4 +93,21 @@ for (const type of ['formateur_j7', 'formateur_j2']) {
 }
 assert.ok(construireEmail(base('formateur_j2', { seances: [seance({ en_ligne: true, lieu: null })] })).html.includes('lien de connexion'), 'en ligne : que faire sans lien')
 
+// Changement ou annulation après un rappel : le formateur voit ce qui a changé, au tutoiement.
+const etat = (plus = {}) => ({ annulee: false, debut: '2027-01-14T08:00:00Z', fin: '2027-01-14T11:00:00Z', horaire_a_confirmer: false, lieu: 'Rue Ancienne 1', modalite: 'presentiel', ...plus })
+const formateur = (type, details, plus = {}) => {
+  const e = construireEmail(base(type, { destinataire: { nom: 'Dominique Exemple', email: 'd@exemple.be' }, details, seances: [seance({ debut: '2027-01-21T08:00:00Z', fin: '2027-01-21T11:00:00Z', ...plus })] }))
+  if (dossier) writeFileSync(`${dossier}/${type}${details.avant.annulee ? '_maintenue' : ''}.html`, e.html)
+  for (const t of [e.html, e.text]) assert.ok(!/PO-2027|suivi\.revolia|undefined|\b(vous|votre|vos)\b/i.test(t), `${type} : rien de l’email client`)
+  return e
+}
+const deplacee = formateur('formateur_modification', { avant: etat(), apres: etat({ debut: '2027-01-21T08:00:00Z', fin: '2027-01-21T11:00:00Z' }) })
+assert.match(deplacee.sujet, /^Changement : .*jeudi 21 janvier 2027/)
+assert.match(deplacee.text, /Date et horaire : Jeudi 21 janvier 2027.*\(avant : Jeudi 14 janvier 2027/)
+assert.ok(!deplacee.text.includes('Rue Ancienne'), 'lieu inchangé : pas annoncé comme un changement')
+const annulee = formateur('formateur_annulation', { avant: etat(), apres: etat({ annulee: true }) })
+assert.match(annulee.sujet, /^Annulée : .*jeudi 14 janvier 2027/)
+assert.ok(annulee.text.includes('Rue Ancienne 1') && !annulee.text.includes('21 janvier'), 'annulée : la date et le lieu qu’il connaît')
+assert.match(formateur('formateur_modification', { avant: etat({ annulee: true }), apres: etat() }).sujet, /^Finalement maintenue : /)
+
 console.log('✅ Emails du suivi : tous les tests passent.')

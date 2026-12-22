@@ -48,7 +48,7 @@ export default function ChoixFormateur({ seance: s, formateurs, pilotage }: { se
           {!actuel.email ? (
             <p>Pas d’email dans sa fiche Notion : aucun rappel ne peut partir.</p>
           ) : actuel.rappels ? (
-            <p className="text-gris">Rappels par email 7 jours et 2 jours avant, quand la séance est confirmée.</p>
+            <p className="text-gris">Rappels par email 7 jours et 2 jours avant, quand la séance est confirmée. Prévenu aussi si elle change ou est annulée après un rappel.</p>
           ) : (
             <>
               <p className="text-gris">Ne reçoit pas de rappels par email.</p>

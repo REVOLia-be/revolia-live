@@ -26,4 +26,5 @@ psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99_suivi_client.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99b_suivi_emails.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99c_suivi_contacts.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99d_suivi_formateurs.sql
+psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99e_suivi_formateurs_changements.sql
 echo "✅ Tous les tests SQL sont passés."

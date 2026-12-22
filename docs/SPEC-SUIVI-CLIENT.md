@@ -50,11 +50,18 @@ Principe : une page montre l'essentiel et ce qui demande une action ; le détail
 - Source : champ « Formateurs » de « Commandes » (relation vers la base Notion « Formateurs » : Nom, Prénom, E-mail). Choix possible dans Notion ou sur la fiche d'une séance dans la console ; la console écrit dans ce champ (fonction `suivi-contacts`, action `formateur`) et ne modifie jamais une fiche formateur. Deux formateurs sur une même séance : à changer dans Notion. L'ancien champ à choix « Formateur » n'est ni lu ni écrit.
 - Rappels : un email 7 jours et 2 jours avant (mêmes règles de jours et d'heures que les clients), au tutoiement, pour les séances **confirmées**. Ils partent seuls, quel que soit le mode de l'organisme : « Jamais » ne concerne que le client. Attribué tard, le formateur reçoit quand même son premier rappel tant que le second n'est pas dû.
 - Interrupteur par formateur, **éteint par défaut** (`suivi_formateurs.rappels`) : fiche d'une séance ou « Réglages des emails ».
-- Changement de formateur ou de date, annulation : le rappel pas encore parti est effacé et refait si besoin. Aucun email spécial n'annonce ces changements au formateur. « Rappel envoyé » dans Notion ne concerne que les clients.
+- Changement de formateur ou de date, annulation : le rappel pas encore parti est effacé et refait si besoin. « Rappel envoyé » dans Notion ne concerne que les clients.
 - Copie cachée et adresse de réponse : les mêmes que pour les clients ; pas de copie si le formateur est aussi l'adresse de copie.
 - Le client ne voit jamais le nom du formateur.
 - Mise en production, dans cet ordre : migration ; fonctions `synchro-notion`, `suivi-emails`, `suivi-contacts` (sans vérification JWT) ; fusion ; dans Notion, ajouter la connexion « REVOLia Live suivi » à la base « Formateurs ». Sans cette connexion, tout le reste continue de fonctionner et la console dit quoi faire.
-- Tests : `supabase/tests/99d_suivi_formateurs.sql`.
+- **Annulation ou changement après un rappel** (demande de JF du 22/12/2026, migration `suivi_formateurs_changements`) : si le formateur a déjà reçu un email pour cette séance et qu'elle est ensuite annulée, ou que sa date, son horaire ou son lieu change, il reçoit un email au tutoiement (avant / maintenant). S'il n'a encore rien reçu, rien ne part : le prochain rappel sera juste.
+  - Part seul, 30 minutes après la détection (entre 8 h et 19 h), visible d'ici là dans « Programmés » et écartable. Séance encore modifiée : l'email en attente est remplacé. Remise comme avant : il est effacé.
+  - Annulée puis confirmée à nouveau : « finalement maintenue ».
+  - Un rappel ne répète pas un changement annoncé le jour même ou après sa date d'envoi. Annonce écartée ou en erreur : le rappel de la nouvelle date part normalement.
+  - Chaque envoi garde ce qui a été annoncé (`suivi_emails.details.annonce`) ; la comparaison se fait avec ce dernier état connu.
+  - Pas d'annonce : commande supprimée dans Notion, statut remis en pré-réservation, ou formateur remplacé (l'ancien n'est pas prévenu).
+  - Mise en production : migration, fonction `suivi-emails` (sans vérification JWT), fusion.
+- Tests : `supabase/tests/99d_suivi_formateurs.sql`, `supabase/tests/99e_suivi_formateurs_changements.sql`.
 
 ## Notion (créé le 20/12/2026 avec l'accord de JF)
 - Base « Séquences » (titre commun), relation double sens « Séquence » dans « Commandes ».

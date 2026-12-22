@@ -166,7 +166,9 @@ export const lirePageContactAdmin = (id: string) =>
   appelerRpc<PageSuivi & { peut_se_connecter: boolean }>('suivi_admin_page_contact', { p_contact: id })
 
 // --- Emails aux interlocuteurs (jalon 2) ---
-export type TypeEmail = 'confirmation' | 'rappel_j7' | 'rappel_j2' | 'modification' | 'annulation' | 'formateur_j7' | 'formateur_j2'
+export type TypeEmail =
+  | 'confirmation' | 'rappel_j7' | 'rappel_j2' | 'modification' | 'annulation'
+  | 'formateur_j7' | 'formateur_j2' | 'formateur_modification' | 'formateur_annulation'
 
 export const LIBELLES_EMAIL: Record<TypeEmail, string> = {
   confirmation: 'Confirmation',
@@ -176,6 +178,8 @@ export const LIBELLES_EMAIL: Record<TypeEmail, string> = {
   annulation: 'Annulation',
   formateur_j7: 'Formateur J-7',
   formateur_j2: 'Formateur J-2',
+  formateur_modification: 'Formateur : changement',
+  formateur_annulation: 'Formateur : annulation',
 }
 
 export interface EmailAdmin {

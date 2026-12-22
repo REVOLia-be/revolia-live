@@ -63,7 +63,7 @@ export const aDecider = (e: EmailAdmin) => e.statut === 'a_valider' || e.statut 
 
 // Dans l'ordre où il faut les traiter : une annulation ou une modification d'abord (le client pourrait se déplacer pour rien), puis la date de la séance.
 export function emailsADecider(emails: EmailAdmin[]): EmailAdmin[] {
-  const urgent = (e: EmailAdmin) => (e.type === 'annulation' || e.type === 'modification' ? 0 : 1)
+  const urgent = (e: EmailAdmin) => (/annulation|modification/.test(e.type) ? 0 : 1)
   const jour = (e: EmailAdmin) => e.seances?.[0]?.debut ?? '9'
   return emails.filter(aDecider).sort((a, b) => urgent(a) - urgent(b) || jour(a).localeCompare(jour(b)))
 }
