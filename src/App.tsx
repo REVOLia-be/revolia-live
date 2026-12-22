@@ -20,6 +20,7 @@ import Newsletter from './pages/Newsletter'
 import PageIntrouvable from './pages/PageIntrouvable'
 import SuiviClient, { ApercuSuiviAdmin, ConnexionSuivi } from './pages/SuiviClient'
 import { estSiteSuivi } from './lib/suivi'
+import { TitreSelonAdresse } from './lib/titreOnglet'
 import { HabillageParCode, HabillageParSession } from './composants/HabillageSession'
 
 export default function App() {
@@ -33,6 +34,8 @@ export default function App() {
     )
   }
   return (
+    <>
+    <TitreSelonAdresse />
     <Routes>
       <Route path="/" element={<Accueil />} />
       <Route path="/rejoindre/:code" element={<HabillageParCode><Rejoindre /></HabillageParCode>} />
@@ -59,5 +62,6 @@ export default function App() {
       <Route path="/suivi/connexion" element={<ConnexionSuivi />} />
       <Route path="*" element={<PageIntrouvable />} />
     </Routes>
+    </>
   )
 }

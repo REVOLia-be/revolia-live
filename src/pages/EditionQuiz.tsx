@@ -41,6 +41,8 @@ import { useModeProjection, type ModeProjection } from '../lib/projection'
 import { codeErreur, messageErreur } from '../lib/erreurs'
 import { dupliquerQuiz } from '../lib/quiz'
 import { photosEnregistrees } from '../lib/photos'
+import { useGardeSortie } from '../lib/useGardeSortie'
+import { useTitreOnglet } from '../lib/titreOnglet'
 import { supabase } from '../lib/supabase'
 
 type Onglet = 'questions' | 'apparence' | 'acces'
@@ -207,16 +209,8 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   const modifie = quiz !== null && instantane(quiz) !== reference
   const validation = useMemo(() => (quiz ? validerQuiz(quiz) : null), [quiz])
 
-  // Avertissement si on ferme l'onglet ou recharge la page avec des modifications en attente.
-  useEffect(() => {
-    if (!modifie) return
-    const garde = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    window.addEventListener('beforeunload', garde)
-    return () => window.removeEventListener('beforeunload', garde)
-  }, [modifie])
+  const confirmerSortie = useGardeSortie(modifie)
+  useTitreOnglet('Éditeur', quiz ? quiz.titre.trim() || 'Sans titre' : undefined)
 
   // Fenêtre de lancement ouverte : on l'amène à l'écran (en haut du contenu, sous l'en-tête).
   useEffect(() => {
@@ -449,12 +443,6 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
     }
   }
 
-  function retour(e: React.MouseEvent) {
-    if (modifie && !window.confirm('Tu as des modifications non enregistrées. Quitter quand même ?')) {
-      e.preventDefault()
-    }
-  }
-
   function rechargerVersionAJour() {
     if (modifie && !window.confirm('Recharger le quiz tel qu\'il est enregistré maintenant ? Tes modifications non enregistrées seront perdues.')) return
     setErreurSauvegarde(null)
@@ -553,12 +541,12 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   ) : null
 
   return (
-    <EspaceFormateur rubrique={auteur ? 'admin' : 'quiz'} estAdmin={estAdmin} avantNavigation={retour} pleineLargeur>
+    <EspaceFormateur rubrique={auteur ? 'admin' : 'quiz'} estAdmin={estAdmin} avantDeconnexion={confirmerSortie} pleineLargeur>
       {/* En-tête : fixe sur ordinateur (Enregistrer toujours à portée). Sur téléphone, Enregistrer est dans la barre du bas. */}
       <header className="border-b border-trait bg-blanc px-4 pb-0 pt-2 sm:px-8 sm:pt-4 lg:sticky lg:top-0 lg:z-20">
         <div className="flex items-center justify-between gap-3">
           <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2 text-sm text-gris">
-            <Link to={auteur ? '/admin' : '/formateur'} onClick={retour} className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap font-semibold underline-offset-4 hover:text-vertFonce hover:underline sm:min-h-[32px]">
+            <Link to={auteur ? '/admin' : '/formateur'} className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap font-semibold underline-offset-4 hover:text-vertFonce hover:underline sm:min-h-[32px]">
               {auteur ? '← Administration' : '← Mes quiz'}
             </Link>
             {/* Téléphone : le titre complet est juste en dessous, inutile de le répéter tronqué. */}

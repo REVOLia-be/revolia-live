@@ -15,6 +15,7 @@ import { ConnexionPerdueContext } from '../composants/presentateur/ZonesEcran'
 import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
 import { messageErreur } from '../lib/erreurs'
+import { useTitreOnglet } from '../lib/titreOnglet'
 import { useSecondesRestantes } from '../lib/horloge'
 import { etapeDe } from '../lib/pilotage'
 import { usePilotageSession } from '../lib/pilotageSession'
@@ -66,6 +67,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
   const { etat, participants, decalage, erreur, connexionPerdue, recharger } = useEtatSession(sessionId, {
     presentateur: true,
   })
+  useTitreOnglet('Projection', etat?.titre)
   const question = etat?.etat === 'question' ? etat.question : undefined
   const secondes = useSecondesRestantes(question?.fin_reponses_le, decalage)
   usePrechargement(etat?.question?.image, etat?.question?.images_choix)

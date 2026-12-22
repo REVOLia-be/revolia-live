@@ -28,14 +28,14 @@ export default function EspaceFormateur({
   rubrique,
   estAdmin,
   children,
-  /** Clic sur un lien de navigation : permet à l'éditeur de prévenir s'il reste des modifications. */
-  avantNavigation,
+  /** Demande l'accord avant de se déconnecter s'il reste des modifications (les liens sont retenus par useGardeSortie). */
+  avantDeconnexion,
   pleineLargeur = false,
 }: {
   rubrique: RubriqueFormateur
   estAdmin: boolean
   children: ReactNode
-  avantNavigation?: (e: React.MouseEvent) => void
+  avantDeconnexion?: () => boolean
   pleineLargeur?: boolean
 }) {
   const [menuOuvert, setMenuOuvert] = useState(false)
@@ -46,14 +46,14 @@ export default function EspaceFormateur({
   useEffect(() => setMenuOuvert(false), [pathname])
 
   const liens = (
-    <Navigation rubrique={rubrique} estAdmin={estAdmin} avantNavigation={avantNavigation} />
+    <Navigation rubrique={rubrique} estAdmin={estAdmin} avantDeconnexion={avantDeconnexion} />
   )
 
   return (
     <div className="min-h-dvh bg-brume lg:flex">
       {/* Ordinateur : barre latérale fixe. */}
       <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:gap-8 lg:bg-encre lg:px-4 lg:py-6">
-        <Link to="/formateur" onClick={avantNavigation} className="px-3" aria-label="REVOLia, Mes quiz">
+        <Link to="/formateur" className="px-3" aria-label="REVOLia, Mes quiz">
           <LogoMarque variante="clair" cadre="telephone" className="h-7" />
         </Link>
         {liens}
@@ -62,7 +62,7 @@ export default function EspaceFormateur({
       {/* Téléphone et petite largeur : bandeau + menu. */}
       <header className="sticky top-0 z-30 border-b border-surfaceSombre bg-encre px-4 py-2 lg:hidden">
         <div className="flex items-center justify-between gap-3">
-          <Link to="/formateur" onClick={avantNavigation} aria-label="REVOLia, Mes quiz">
+          <Link to="/formateur" aria-label="REVOLia, Mes quiz">
             <LogoMarque variante="clair" cadre="telephone" className="h-6" />
           </Link>
           <button
@@ -106,20 +106,19 @@ export default function EspaceFormateur({
 function Navigation({
   rubrique,
   estAdmin,
-  avantNavigation,
+  avantDeconnexion,
 }: {
   rubrique: RubriqueFormateur
   estAdmin: boolean
-  avantNavigation?: (e: React.MouseEvent) => void
+  avantDeconnexion?: () => boolean
 }) {
   const navigate = useNavigate()
   // « Suivi clients » : la deuxième porte d'entrée, à côté des quiz (administration seulement).
   const principaux = estAdmin ? [...PRINCIPAUX, { cle: 'suivi' as const, libelle: 'Suivi clients', vers: '/admin/suivi' }] : PRINCIPAUX
   const secondaires = estAdmin ? [...SECONDAIRES, { cle: 'admin' as const, libelle: 'Administration', vers: '/admin' }] : SECONDAIRES
 
-  async function sortir(e: React.MouseEvent) {
-    avantNavigation?.(e)
-    if (e.defaultPrevented) return
+  async function sortir() {
+    if (avantDeconnexion && !avantDeconnexion()) return
     await supabase.auth.signOut()
     navigate('/formateur/connexion')
   }
@@ -130,7 +129,6 @@ function Navigation({
       <li key={l.cle}>
         <Link
           to={l.vers}
-          onClick={avantNavigation}
           aria-current={actif ? 'page' : undefined}
           className={`flex min-h-[44px] items-center rounded-champ px-3 text-base font-semibold transition-colors ${
             actif ? 'bg-lilas text-encre' : 'text-blanc hover:bg-surfaceSombre'
@@ -148,7 +146,7 @@ function Navigation({
       <ul className="flex flex-col gap-1 border-t border-surfaceSombre pt-4">{secondaires.map(lien)}</ul>
       <button
         type="button"
-        onClick={(e) => void sortir(e)}
+        onClick={() => void sortir()}
         className="mt-auto flex min-h-[44px] items-center rounded-champ px-3 text-left text-base text-grisSombre hover:bg-surfaceSombre hover:text-blanc"
       >
         Me déconnecter

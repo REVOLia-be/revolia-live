@@ -9,6 +9,7 @@ import {
   type EtatConfigEnvoi,
   type ParametresRapport,
 } from '../../lib/rapport'
+import { useGardeSortie } from '../../lib/useGardeSortie'
 import Bouton from '../Bouton'
 import Carte from '../Carte'
 import ProchainesEtapes from '../rapport/ProchainesEtapes'
@@ -24,6 +25,7 @@ function texteEtat(v: boolean | null): string {
 // Onglet « Rapport & suivi » : réglages généraux (tout est désactivé par défaut).
 export default function OngletRapport() {
   const [p, setP] = useState<ParametresRapport | null>(null)
+  const [enregistre, setEnregistre] = useState<ParametresRapport | null>(null) // dernier état en base
   const [config, setConfig] = useState<EtatConfigEnvoi | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
@@ -32,13 +34,19 @@ export default function OngletRapport() {
   useEffect(() => {
     let actif = true
     lireParametres()
-      .then((r) => actif && setP(r))
+      .then((r) => {
+        if (!actif) return
+        setP(r)
+        setEnregistre(r)
+      })
       .catch((e) => actif && setErreur(messageErreur(e)))
     void lireConfigEnvoi().then((c) => actif && setConfig(c))
     return () => {
       actif = false
     }
   }, [])
+
+  useGardeSortie(enregistre !== null && JSON.stringify(p) !== JSON.stringify(enregistre))
 
   async function enregistrer() {
     if (!p) return
@@ -59,6 +67,7 @@ export default function OngletRapport() {
       const propre = { ...p, liens_suivi: nettoyerLiens(p.liens_suivi) }
       await enregistrerParametres(propre)
       setP(propre)
+      setEnregistre(propre)
       setInfo('Réglages enregistrés.')
     } catch (e) {
       setErreur(messageErreur(e))

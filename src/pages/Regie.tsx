@@ -8,6 +8,7 @@ import { appelerRpc } from '../lib/api'
 import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
 import { messageErreur } from '../lib/erreurs'
+import { useTitreOnglet } from '../lib/titreOnglet'
 import { exporterSession } from '../lib/exporter'
 import { dureeEffective, useSecondesRestantes } from '../lib/horloge'
 import HorlogeRonde from '../composants/HorlogeRonde'
@@ -102,6 +103,7 @@ const NOM_FENETRE = (id: string) => `revolia-projection-${id}`
 
 function RegieConnectee({ sessionId }: { sessionId: string }) {
   const { etat, participants, decalage, erreur, connexionPerdue, recharger } = useEtatSession(sessionId, { presentateur: true })
+  useTitreOnglet('Régie', etat?.titre)
   const question = etat?.etat === 'question' ? etat.question : undefined
   const secondes = useSecondesRestantes(question?.fin_reponses_le, decalage)
 
