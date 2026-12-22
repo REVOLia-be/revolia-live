@@ -1,5 +1,5 @@
 // Petit Notion en mémoire pour les tests : même forme que l'API (version 2025-09-03), données fictives.
-// Il refuse toute écriture autre que « nouvelle fiche Contacts » et « champ Contact suivi ».
+// Il refuse toute écriture autre que « nouvelle fiche Contacts », « champ Contact suivi » et « champ Formateurs ».
 import { randomUUID } from 'node:crypto'
 
 export const COMMANDES = '11111111-1111-4111-8111-111111111111'
@@ -67,11 +67,12 @@ export function fauxNotion() {
     if (!page || enPanne.has(id)) throw new Error('indisponible')
     if (methode === 'PATCH') {
       const champs = Object.keys(corps.properties)
-      if (Object.keys(corps).join() !== 'properties' || champs.join() !== 'Contact suivi' || page.parent.data_source_id !== COMMANDES) {
+      if (Object.keys(corps).join() !== 'properties' || !['Contact suivi', 'Formateurs'].includes(champs.join()) || page.parent.data_source_id !== COMMANDES) {
         throw new Error('écriture interdite : autre champ')
       }
-      page.properties['Contact suivi'].relation = corps.properties['Contact suivi'].relation
-      ecritures.push({ type: 'relation', id })
+      const [champ] = champs
+      page.properties[champ].relation = corps.properties[champ].relation
+      ecritures.push({ type: champ === 'Formateurs' ? 'formateur' : 'relation', id })
     }
     return structuredClone(page)
   }

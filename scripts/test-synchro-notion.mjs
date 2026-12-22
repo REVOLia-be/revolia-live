@@ -1,7 +1,7 @@
 // Tests de la conversion Notion → suivi client (supabase/functions/synchro-notion/notion.ts).
 // Lancer : node --experimental-strip-types scripts/test-synchro-notion.mjs
 import assert from 'node:assert/strict'
-import { convertirCommande, debutFenetre, emailPage, heure, inscriptions, modalite, nomContact, titrePage } from '../supabase/functions/synchro-notion/notion.ts'
+import { convertirCommande, debutFenetre, emailPage, heure, inscriptions, modalite, nomContact, nomFormateur, titrePage } from '../supabase/functions/synchro-notion/notion.ts'
 
 const riche = (t) => [{ plain_text: t }]
 
@@ -25,6 +25,7 @@ const page = {
     'Rappel envoyé': { type: 'checkbox', checkbox: true },
     'Email de confirmation': { type: 'url', url: 'https://mail.exemple/fil-prive' },
     Séquence: { type: 'relation', relation: [{ id: 'sq-1' }] },
+    Formateurs: { type: 'relation', relation: [{ id: 'f-1' }] },
     'Inscriptions gérées par': { type: 'select', select: { name: 'Client' } },
     'Participants remplis?': { type: 'checkbox', checkbox: true },
     // Jamais copiés :
@@ -50,6 +51,9 @@ assert.equal(l.rappel_envoye, true)
 assert.equal(l.confirmation_envoyee, true)
 assert.ok(!JSON.stringify(l).includes('fil-prive'), 'lien Gmail jamais copié')
 assert.equal(l.sequence, 'sq-1')
+assert.deepEqual(l.formateurs, ['f-1'])
+assert.equal(convertirCommande({ id: 'p0', properties: {} }).formateurs, null, 'base « Formateurs » pas partagée : null, pas une liste vide')
+assert.equal(nomFormateur({ id: 'f', properties: { Nom: { type: 'title', title: riche('Exemple') }, Prénom: { type: 'rich_text', rich_text: riche('Dominique') } } }), 'Dominique Exemple')
 assert.ok(!JSON.stringify(l).includes('1200'), 'montant jamais copié')
 assert.ok(!JSON.stringify(l).includes('zoom'), 'lien Zoom jamais copié')
 

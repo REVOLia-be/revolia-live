@@ -1,7 +1,7 @@
 // Tests des contacts suivi écrits dans Notion (supabase/functions/suivi-contacts/logique.ts).
 // Lancer : node --experimental-strip-types scripts/test-suivi-contacts.mjs
 import assert from 'node:assert/strict'
-import { changerSeances, chercher, creerFiche, lireFiche, sourceContacts, verifierPersonne } from '../supabase/functions/suivi-contacts/logique.ts'
+import { changerFormateur, changerSeances, chercher, creerFiche, lireFiche, sourceContacts, verifierPersonne } from '../supabase/functions/suivi-contacts/logique.ts'
 import { COMMANDES, CONTACTS, fauxNotion } from './faux-notion.mjs'
 
 const n = fauxNotion()
@@ -63,5 +63,24 @@ assert.deepEqual(await changerSeances(n.appel, seances, camille, true), { reussi
 n.pages.get(b).properties['Contact suivi'].has_more = true
 assert.equal((await changerSeances(n.appel, [seances[1]], lou.notion_id, true)).echecs.length, 1)
 assert.deepEqual(n.contactsDe(b), [sam, camille])
+
+// Formateur : un seul remplacé, rien d'autre touché, une équipe jamais écrasée.
+const rel = (...ids) => ({ type: 'relation', relation: ids.map((id) => ({ id })), has_more: false })
+const formateursDe = (id) => n.pages.get(id).properties.Formateurs.relation.map((r) => r.id)
+const F1 = '33333333-3333-4333-8333-333333333333'
+const F2 = '44444444-4444-4444-8444-444444444444'
+const c = n.commande([sam], { Formateurs: rel(F1) })
+await changerFormateur(n.appel, c, F2)
+assert.deepEqual(formateursDe(c), [F2])
+assert.deepEqual(n.contactsDe(c), [sam])
+const nb = n.ecritures.length
+await changerFormateur(n.appel, c, F2.replace(/-/g, ''))
+assert.equal(n.ecritures.length, nb, 'déjà ce formateur : aucune écriture')
+await changerFormateur(n.appel, c, null)
+assert.deepEqual(formateursDe(c), [])
+const equipe = n.commande([], { Formateurs: rel(F1, F2) })
+await assert.rejects(changerFormateur(n.appel, equipe, F1), /plusieurs formateurs/)
+assert.deepEqual(formateursDe(equipe), [F1, F2])
+await assert.rejects(changerFormateur(n.appel, n.commande(), F1), /ajoute la connexion/)
 
 console.log('✅ Contacts suivi : tous les tests sont passés.')

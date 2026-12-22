@@ -81,4 +81,16 @@ for (const { html } of [acces, ...Object.values(cas).map(construireEmail)]) {
   for (const [, fichier] of html.matchAll(/https:\/\/quiz\.revolia\.be(\/[\w./-]+)/g))
     assert.ok(existsSync(new URL(`../public${fichier}`, import.meta.url)), `fichier manquant : ${fichier}`)
 }
+// Rappels aux formateurs : tutoiement, sans bon de commande ni espace client, nombre inconnu jamais inventé.
+for (const type of ['formateur_j7', 'formateur_j2']) {
+  const e = construireEmail(base(type, { destinataire: { nom: 'Dominique Exemple', email: 'd@exemple.be' }, seances: [seance({ participants_prevus: null })] }))
+  if (dossier) writeFileSync(`${dossier}/${type}.html`, e.html)
+  for (const t of [e.html, e.text]) {
+    assert.ok(t.includes('Bonjour Dominique,') && t.includes('Organisme Exemple') && t.includes('Rue de l') && t.includes('09h00'), `${type} : l’essentiel`)
+    assert.ok(!/PO-2027|suivi\.revolia|15 participants|\b(vous|votre|vos)\b/i.test(t), `${type} : rien de l’email client`)
+  }
+  assert.match(e.sujet, /jeudi 14 janvier 2027/)
+}
+assert.ok(construireEmail(base('formateur_j2', { seances: [seance({ en_ligne: true, lieu: null })] })).html.includes('lien de connexion'), 'en ligne : que faire sans lien')
+
 console.log('✅ Emails du suivi : tous les tests passent.')

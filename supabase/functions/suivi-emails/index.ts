@@ -38,6 +38,10 @@ type Donnees = DonneesEmail & {
   reglages: { signature: string | null; repondre_a: string | null; copie_cachee: string | null }
 }
 
+// Pas de copie quand l'administration est elle-même destinataire (JF est aussi formateur).
+const copieCachee = (d: Donnees) =>
+  d.reglages.copie_cachee?.toLowerCase() === d.destinataire?.email?.toLowerCase() ? null : d.reglages.copie_cachee
+
 async function lire(serveur: SupabaseClient, id: string): Promise<Donnees | null> {
   const { data, error } = await serveur.rpc('suivi_email_donnees', { p_email: id })
   if (error) throw new Error(error.message)
@@ -59,7 +63,8 @@ async function envoyerUn(serveur: SupabaseClient, id: string, cle: string, exped
   const { sujet, html, text } = construireEmail({ ...d, site })
   const corps: Record<string, unknown> = { from: expediteur, to: [d.destinataire.email], subject: sujet, html, text }
   if (d.reglages.repondre_a) corps.reply_to = d.reglages.repondre_a
-  if (d.reglages.copie_cachee) corps.bcc = [d.reglages.copie_cachee]
+  const copie = copieCachee(d)
+  if (copie) corps.bcc = [copie]
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -121,7 +126,7 @@ Deno.serve(async (req) => {
       if (!d) return erreur(404, 'Cet email n’existe plus. Recharge la page.')
       const { sujet, html } = construireEmail({ ...d, site })
       return repondre(200, {
-        sujet, html, a: d.destinataire?.email ?? null, repondre_a: d.reglages.repondre_a, copie_cachee: d.reglages.copie_cachee, bloque: d.bloque,
+        sujet, html, a: d.destinataire?.email ?? null, repondre_a: d.reglages.repondre_a, copie_cachee: copieCachee(d), bloque: d.bloque,
       })
     }
 

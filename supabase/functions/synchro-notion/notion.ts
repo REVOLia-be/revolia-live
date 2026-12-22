@@ -16,6 +16,7 @@ export const PROPRIETES = {
   organismes: 'Organismes de formation',
   contact: 'Contact suivi',
   sequence: 'Séquence',
+  formateurs: 'Formateurs',
   inscriptions: 'Inscriptions gérées par',
   participantsRemplis: 'Participants remplis?',
   // Rappels et confirmations déjà faits à la main (Gmail) : on n'envoie pas de doublon.
@@ -53,6 +54,8 @@ export interface LigneSeance {
   // Tous les « Contact suivi » (chacun reçoit les emails) ; `contact` = le premier.
   contacts: string[]
   sequence: string | null
+  // null : champ illisible (base « Formateurs » pas partagée), l'application garde ce qu'elle sait.
+  formateurs: string[] | null
   rappel_envoye: boolean
   // Vrai si le champ « Email de confirmation » (lien Gmail) est rempli. Le lien lui-même ne sort pas.
   confirmation_envoyee: boolean
@@ -109,7 +112,12 @@ export function nomContact(page: PageNotion): string {
   return nom || titrePage(page).replace(/^nom\s*:\s*/i, '')
 }
 
-// Premier email trouvé sur une page « Contacts ».
+// Dans la base « Formateurs », « Nom » est le titre de la page et « Prénom » un champ texte.
+export function nomFormateur(page: PageNotion): string {
+  return `${texte(page.properties?.['Prénom'])} ${titrePage(page)}`.trim()
+}
+
+// Premier email trouvé sur une page « Contacts » ou « Formateurs ».
 export function emailPage(page: PageNotion): string | null {
   const p = Object.values(page.properties ?? {}).find((x: Propriete) => x?.type === 'email')
   const e = texte(p)
@@ -169,6 +177,7 @@ export function convertirCommande(page: PageNotion): LigneSeance {
     contact: contact[0] ?? null,
     contacts: contact,
     sequence: sequence[0] ?? null,
+    formateurs: pr[P.formateurs]?.type === 'relation' ? relations(pr[P.formateurs]) : null,
     rappel_envoye: pr[P.rappelEnvoye]?.type === 'checkbox' ? Boolean(pr[P.rappelEnvoye].checkbox) : false,
     confirmation_envoyee: texte(pr[P.confirmationEnvoyee]) !== '',
     modifie_le: page.last_edited_time ?? null,

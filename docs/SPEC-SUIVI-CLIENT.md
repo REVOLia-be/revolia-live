@@ -3,7 +3,7 @@
 Validé par JF le 20/12/2026 (plan « Suivi client — plan du jalon 1 »). Première porte d'entrée « suivi », à côté de la porte « quiz » ; les deux seront unifiées plus tard.
 
 ## Principe
-- JF encode toujours dans Notion « Commandes » (une ligne = une séance). L'application en lit une **copie** toutes les 15 minutes (fonction Edge `synchro-notion`, qui ne fait que lire). Seule écriture dans Notion : les contacts suivi (jalon 3, plus bas).
+- JF encode toujours dans Notion « Commandes » (une ligne = une séance). L'application en lit une **copie** toutes les 15 minutes (fonction Edge `synchro-notion`, qui ne fait que lire). Seules écritures dans Notion : les contacts suivi (jalon 3) et le formateur d'une séance, plus bas.
 - **Accès par email validé** (décision de JF du 20/12/2026, remplace le lien permanent par organisme, jugé trop facile à transférer) : l'interlocuteur tape son adresse sur `https://suivi.revolia.be` (aussi `quiz.revolia.be/suivi`). Si elle est validée, il reçoit de suivi@revolia.be un lien `…/connexion#<jeton>` valable **15 minutes, une seule fois**, qui ouvre une connexion de **30 jours** sur l'appareil (gardée dans le navigateur ; le serveur n'en garde que l'empreinte SHA-256). Réponse identique que l'adresse soit connue ou non. Limites : 3 demandes par adresse et par heure, 60 en tout. Le lien n'est consommé qu'au clic sur « Ouvrir mon suivi » (les antivirus de messagerie qui visitent les liens ne le grillent pas). Pas de mot de passe, pas de compte Supabase.
 - **Validé** = personne mise en « Contact suivi » d'une commande, avec un email dans Notion « Contacts », dont l'accès n'est pas coupé dans la console, pour un organisme avec page client. Elle voit toutes les séances confirmées de ses organismes. Toujours aux couleurs REVOLia, vouvoiement.
 - Côté formateur, la console **« Suivi clients »** est une entrée du menu principal (`/admin/suivi`, administrateurs seulement) : voir « Tableaux de bord » plus bas.
@@ -40,11 +40,21 @@ Principe : une page montre l'essentiel et ce qui demande une action ; le détail
 
 ## Contacts suivi depuis la console (jalon 3, fonction Edge `suivi-contacts`)
 - Bloc d'un organisme, « Ajouter un contact » : chercher une fiche « Contacts » par nom ou email, ou en créer une (prénom, nom, email), puis cocher les séances (celles sans contact sont précochées). Ouvert depuis une séance, seule cette séance est cochée. « Mettre X » sous une séance sans contact : remet une personne déjà connue de l'organisme en un clic, jamais automatiquement. « Retirer X » : enlève la personne de cette séance, sa fiche reste.
-- La fonction n'écrit que deux choses : une **nouvelle** fiche « Contacts » et le champ « Contact suivi ». Jamais de modification ni de suppression d'une fiche, ni d'un autre champ d'une commande. Les contacts déjà présents restent.
+- Pour les contacts, la fonction n'écrit que deux choses : une **nouvelle** fiche « Contacts » et le champ « Contact suivi ». Jamais de modification ni de suppression d'une fiche, ni d'un autre champ d'une commande. Les contacts déjà présents restent.
 - Même email déjà dans « Contacts » : la fiche existante est proposée, pas de doublon. Une création n'est jamais rejouée après une panne de Notion.
 - La base décide des commandes modifiables (`suivi_admin_contact_cibles`, jeton de l'administrateur, sans clé de service) : organisme avec page client, séances de cet organisme, pas d'ajout sur une séance annulée.
 - Après l'écriture, la console lance la synchronisation et la préparation des emails. Réglage : l'intégration Notion « REVOLia Live suivi » doit avoir « Read », « Insert » et « Update content ». La base « Contacts » est trouvée à partir du champ « Contact suivi », sans secret de plus.
 - Tests : `scripts/test-suivi-contacts.mjs` (faux Notion : `scripts/faux-notion.mjs`), `supabase/tests/99c_suivi_contacts.sql`.
+
+## Formateur de chaque séance et ses rappels (demande de JF du 22/12/2026, migration `suivi_formateurs`)
+- Source : champ « Formateurs » de « Commandes » (relation vers la base Notion « Formateurs » : Nom, Prénom, E-mail). Choix possible dans Notion ou sur la fiche d'une séance dans la console ; la console écrit dans ce champ (fonction `suivi-contacts`, action `formateur`) et ne modifie jamais une fiche formateur. Deux formateurs sur une même séance : à changer dans Notion. L'ancien champ à choix « Formateur » n'est ni lu ni écrit.
+- Rappels : un email 7 jours et 2 jours avant (mêmes règles de jours et d'heures que les clients), au tutoiement, pour les séances **confirmées**. Ils partent seuls, quel que soit le mode de l'organisme : « Jamais » ne concerne que le client. Attribué tard, le formateur reçoit quand même son premier rappel tant que le second n'est pas dû.
+- Interrupteur par formateur, **éteint par défaut** (`suivi_formateurs.rappels`) : fiche d'une séance ou « Réglages des emails ».
+- Changement de formateur ou de date, annulation : le rappel pas encore parti est effacé et refait si besoin. Aucun email spécial n'annonce ces changements au formateur. « Rappel envoyé » dans Notion ne concerne que les clients.
+- Copie cachée et adresse de réponse : les mêmes que pour les clients ; pas de copie si le formateur est aussi l'adresse de copie.
+- Le client ne voit jamais le nom du formateur.
+- Mise en production, dans cet ordre : migration ; fonctions `synchro-notion`, `suivi-emails`, `suivi-contacts` (sans vérification JWT) ; fusion ; dans Notion, ajouter la connexion « REVOLia Live suivi » à la base « Formateurs ». Sans cette connexion, tout le reste continue de fonctionner et la console dit quoi faire.
+- Tests : `supabase/tests/99d_suivi_formateurs.sql`.
 
 ## Notion (créé le 20/12/2026 avec l'accord de JF)
 - Base « Séquences » (titre commun), relation double sens « Séquence » dans « Commandes ».

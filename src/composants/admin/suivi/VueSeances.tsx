@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { cleMois, correspond, horaire, jourCourt, participantsPrevus, type OrganismeAdmin } from '../../../lib/suivi'
+import { cleMois, correspond, horaire, jourCourt, participantsPrevus, type FormateurAdmin, type OrganismeAdmin } from '../../../lib/suivi'
 import CalendrierMois from '../../suivi/CalendrierMois'
 import { BlocDate, Choix, LIEN, Recherche } from '../../suivi/Elements'
 import { dansLesJours, nomOrganisme, type LigneSeance, type Pilotage } from './commun'
@@ -23,6 +23,7 @@ const lieu = (s: LigneSeance) => (s.en_ligne ? 'En ligne' : (s.lieu ?? 'Lieu à 
 export default function VueSeances({
   seances,
   organismes,
+  formateurs,
   maintenant,
   lire,
   changer,
@@ -30,6 +31,7 @@ export default function VueSeances({
 }: {
   seances: LigneSeance[]
   organismes: OrganismeAdmin[]
+  formateurs: FormateurAdmin[]
   maintenant: number
   lire: (cle: string) => string
   changer: (valeurs: Record<string, string | null>) => void
@@ -38,17 +40,19 @@ export default function VueSeances({
   const [recherche, setRecherche] = useState('')
   const filtre = FILTRES.find((f) => f.cle === lire('filtre')) ?? FILTRES[0]
   const chez = lire('chez')
+  const donnePar = lire('formateur')
   const calendrier = lire('affichage') === 'calendrier'
 
   const base = seances.filter(
     (s) =>
       (!chez || s.organisme?.id === chez) &&
+      (!donnePar || (donnePar === 'aucun' ? s.formateurs.length === 0 : s.formateurs.some((f) => f.id === donnePar))) &&
       (!recherche.trim() ||
-        correspond([s.titre, s.sequence, nomOrganisme(s.organisme), lieu(s), s.numero_po, s.statut_notion, ...s.contacts.map((c) => c.nom)].filter(Boolean).join(' '), recherche)),
+        correspond([s.titre, s.sequence, nomOrganisme(s.organisme), lieu(s), s.numero_po, s.statut_notion, ...s.contacts.map((c) => c.nom), ...s.formateurs.map((f) => f.nom)].filter(Boolean).join(' '), recherche)),
   )
   const visibles = base.filter((s) => filtre.garde(s, maintenant))
   const mois = /^\d{4}-(0[1-9]|1[0-2])$/.test(lire('mois')) ? lire('mois') : cleMois(visibles.find((s) => s.debut)?.debut ?? maintenant)
-  const filtree = Boolean(recherche.trim() || chez || filtre.cle !== 'toutes')
+  const filtree = Boolean(recherche.trim() || chez || donnePar || filtre.cle !== 'toutes')
 
   return (
     <section aria-label="Séances" className="flex flex-col gap-4">
@@ -67,6 +71,22 @@ export default function VueSeances({
             </option>
           ))}
         </select>
+        {formateurs.length > 0 && (
+          <select
+            aria-label="Formateur"
+            value={donnePar}
+            onChange={(e) => changer({ formateur: e.target.value || null })}
+            className="min-h-[48px] rounded-champ border border-trait bg-blanc px-3 text-base sm:max-w-[16rem]"
+          >
+            <option value="">Tous les formateurs</option>
+            {formateurs.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.nom}
+              </option>
+            ))}
+            <option value="aucun">Sans formateur</option>
+          </select>
+        )}
         <Choix
           libelle="Affichage"
           valeur={calendrier ? 'calendrier' : 'liste'}
@@ -101,7 +121,7 @@ export default function VueSeances({
               className={LIEN}
               onClick={() => {
                 setRecherche('')
-                changer({ filtre: null, chez: null })
+                changer({ filtre: null, chez: null, formateur: null })
               }}
             >
               Tout afficher
@@ -117,6 +137,7 @@ export default function VueSeances({
                   <th scope="col" className="px-5 py-3 font-semibold">Date</th>
                   <th scope="col" className="px-3 py-3 font-semibold">Séance</th>
                   <th scope="col" className="px-3 py-3 font-semibold">Lieu</th>
+                  <th scope="col" className="px-3 py-3 font-semibold">Formateur</th>
                   <th scope="col" className="px-3 py-3 font-semibold">Contact</th>
                   <th scope="col" className="px-5 py-3 font-semibold">Statut Notion</th>
                 </tr>
@@ -149,6 +170,7 @@ export default function VueSeances({
                     <td className="px-3 py-2.5" title={lieu(s)}>
                       {lieu(s).split(',')[0]}
                     </td>
+                    <td className="px-3 py-2.5">{s.formateurs.length > 0 ? s.formateurs.map((f) => f.nom).join(', ') : <span className="text-gris">—</span>}</td>
                     <td className="px-3 py-2.5">{s.contacts.length > 0 ? s.contacts.map((c) => c.nom).join(', ') : <span className="text-gris">—</span>}</td>
                     <td className="px-5 py-2.5">
                       <PastilleStatut seance={s} />
@@ -169,6 +191,7 @@ export default function VueSeances({
                     <span className="block text-sm text-gris">
                       {horaire(s)} · {participantsPrevus(s.participants_prevus)}
                     </span>
+                    {s.formateurs.length > 0 && <span className="block text-sm text-gris">Formateur : {s.formateurs.map((f) => f.nom).join(', ')}</span>}
                     <span className="mt-1.5 flex flex-wrap gap-1.5">
                       <PastilleStatut seance={s} />
                       {s.aCompleter && <Manques alertes={s.manques} />}

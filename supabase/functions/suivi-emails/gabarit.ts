@@ -2,6 +2,7 @@
 // scripts/test-gabarit-suivi.mjs. HTML en tableaux + styles en ligne (Gmail / Outlook),
 // largeur 560, vouvoiement, couleurs REVOLia. Tout texte inséré est échappé.
 // Jamais de lien Zoom, de montant ni de nom de formateur : les données reçues n'en contiennent pas.
+// Les rappels aux formateurs (formateur_j7, formateur_j2) sont à part : tutoiement, voir rappelFormateur.
 
 const POLICE = "'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif"
 const POLICE_TITRE = "Figtree,'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif"
@@ -17,7 +18,7 @@ const FICHIERS = 'https://quiz.revolia.be'
 const FUSEAU = 'Europe/Brussels'
 export const SITE_SUIVI = 'https://suivi.revolia.be'
 
-export type TypeEmail = 'confirmation' | 'rappel_j7' | 'rappel_j2' | 'modification' | 'annulation'
+export type TypeEmail = 'confirmation' | 'rappel_j7' | 'rappel_j2' | 'modification' | 'annulation' | 'formateur_j7' | 'formateur_j2'
 
 export interface SeanceEmail {
   titre: string
@@ -67,10 +68,10 @@ export function tete(titre: string): string {
 <!--[if mso]><style>td,p,a{font-family:Arial,sans-serif !important;}</style><![endif]--></head>`
 }
 
-export function entete(titre: string): string {
+export function entete(titre: string, surtitre = 'Suivi de vos formations'): string {
   return `<tr><td bgcolor="${VERT}" style="background:${VERT};border-radius:16px 16px 0 0;padding:24px 28px 28px;">
 <img src="${FICHIERS}/marque/logo-email.png" width="140" height="50" alt="REVOLia" style="display:block;border:0;width:140px;height:50px;font-family:${POLICE_TITRE};font-size:22px;font-weight:800;color:#ffffff;">
-<p style="margin:24px 0 6px;font-family:${POLICE};font-size:12px;line-height:1.4;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#ffffff;">Suivi de vos formations</p>
+<p style="margin:24px 0 6px;font-family:${POLICE};font-size:12px;line-height:1.4;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#ffffff;">${echapper(surtitre)}</p>
 <p style="margin:0;font-family:${POLICE_TITRE};font-size:28px;line-height:1.15;font-weight:800;color:#ffffff;">${echapper(titre)}</p>
 </td></tr>`
 }
@@ -125,6 +126,10 @@ export function sujet(d: DonneesEmail): string {
       return `Modification de votre formation : ${nom}`
     case 'annulation':
       return `Annulation de votre formation : ${nom}, ${jourLong(s?.debut)}`
+    case 'formateur_j7':
+      return `Rappel : tu donnes « ${nom} » ${jourLong(s?.debut)}`
+    case 'formateur_j2':
+      return `C’est bientôt : « ${nom} », ${jourLong(s?.debut)}`
   }
 }
 
@@ -141,18 +146,30 @@ export function titreEntete(d: DonneesEmail): string {
       return 'Votre formation a été modifiée'
     case 'annulation':
       return 'Votre formation est annulée'
+    case 'formateur_j7':
+      return 'Une formation à donner'
+    case 'formateur_j2':
+      return 'Ta formation approche'
   }
 }
 
 // --- Blocs ---
 function carteSeance(s: SeanceEmail, avecParticipants: boolean): string {
-  const lignes: [string, string][] = [
+  const lignes = lignesDate(s)
+  if (avecParticipants) lignes.push(['Participants', participantsPrevus(s.participants_prevus)])
+  if (s.numero_po) lignes.push(['Bon de commande', s.numero_po])
+  return carte(s.titre, lignes)
+}
+
+function lignesDate(s: SeanceEmail): [string, string][] {
+  return [
     ['Date', majuscule(jourLong(s.debut))],
     ['Horaire', majuscule(horaire(s))],
     ['Lieu', lieuTexte(s)],
   ]
-  if (avecParticipants) lignes.push(['Participants', participantsPrevus(s.participants_prevus)])
-  if (s.numero_po) lignes.push(['Bon de commande', s.numero_po])
+}
+
+function carte(titre: string, lignes: [string, string][]): string {
   const contenu = lignes
     .map(
       ([t, v]) =>
@@ -162,7 +179,7 @@ function carteSeance(s: SeanceEmail, avecParticipants: boolean): string {
     .join('')
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FOND};border:1px solid ${FILET};border-radius:14px;border-collapse:separate;margin:0 0 16px;">
 <tr><td style="padding:16px 18px;font-family:${POLICE};">
-<p style="margin:0 0 8px;font-family:${POLICE_TITRE};font-size:18px;line-height:1.3;font-weight:800;color:${ENCRE};">${echapper(s.titre)}</p>
+<p style="margin:0 0 8px;font-family:${POLICE_TITRE};font-size:18px;line-height:1.3;font-weight:800;color:${ENCRE};">${echapper(titre)}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="font-family:${POLICE};">${contenu}</table>
 </td></tr></table>`
 }
@@ -186,25 +203,55 @@ function bouton(lien: string, texte: string): string {
 
 function enveloppe(titre: string, corps: string, d: DonneesEmail): string {
   const organisme = d.organisme ? ` (${echapper(d.organisme)})` : ''
+  const formateur = estRappelFormateur(d)
+  const pied = formateur
+    ? `Tu reçois cet email parce que cette formation t’est attribuée chez REVOLia. Un changement ou une question ? Réponds simplement à cet email.`
+    : `Vous recevez cet email en tant que personne de contact pour cette formation${organisme}. Pour toute question, répondez simplement à cet email.
+Vos coordonnées servent uniquement au suivi de vos formations et sont conservées 5&nbsp;ans.`
   return `<!doctype html>
 <html lang="fr">${tete(titre)}
 <body style="margin:0;padding:0;background:${FOND};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FOND};"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:16px;">
-${entete(titreEntete(d))}
+${formateur ? entete(titreEntete(d), 'Rappel aux formateurs') : entete(titreEntete(d))}
 <tr><td style="padding:28px;font-family:${POLICE};font-size:16px;line-height:1.55;color:${ENCRE};">
 ${corps}
-<p style="margin:8px 0 0;">Bien cordialement,<br>${echapper(d.reglages.signature || 'REVOLia')}</p>
+<p style="margin:8px 0 0;">${formateur ? 'À bientôt' : 'Bien cordialement'},<br>${echapper(d.reglages.signature || 'REVOLia')}</p>
 </td></tr>
 <tr><td style="padding:0 28px 28px;font-family:${POLICE};font-size:12px;line-height:1.5;color:${GRIS};">
 <div style="border-top:1px solid ${FILET};font-size:0;line-height:0;height:20px;">&nbsp;</div>
 ${signatureMarque()}
-Vous recevez cet email en tant que personne de contact pour cette formation${organisme}. Pour toute question, répondez simplement à cet email.
-Vos coordonnées servent uniquement au suivi de vos formations et sont conservées 5&nbsp;ans.
+${pied}
 </td></tr>
 </table>
 </td></tr></table>
 </body></html>`
+}
+
+const estRappelFormateur = (d: DonneesEmail) => d.type === 'formateur_j7' || d.type === 'formateur_j2'
+
+// Rappel au formateur : ce qu'il doit savoir pour s'y rendre. Pas de bon de commande ni d'espace client.
+function rappelFormateur(d: DonneesEmail, bonjour: string): { sujet: string; html: string; text: string } {
+  const s = d.seances[0]
+  const intro = `Petit rappel : tu donnes cette formation ${jourLong(s?.debut)}.`
+  const html = [paragraphe(echapper(bonjour)), paragraphe(echapper(intro))]
+  const text = [bonjour, '', intro, '']
+  for (const x of d.seances) {
+    const lignes = lignesDate(x)
+    if (d.organisme) lignes.unshift(['Organisme', d.organisme])
+    // Nombre inconnu : on ne l'invente pas.
+    if (x.participants_prevus !== null) lignes.push(['Participants', participantsPrevus(x.participants_prevus)])
+    html.push(carte(x.titre, lignes))
+    text.push(`• ${x.titre}`, ...lignes.map(([t, v]) => `  ${t} : ${v}`))
+  }
+  if (d.seances.some((x) => x.en_ligne)) {
+    const p = 'Il te manque le lien de connexion ? Réponds à cet email.'
+    html.push(paragraphe(p))
+    text.push('', p)
+  }
+  text.push('', 'À bientôt,', d.reglages.signature || 'REVOLia', '', 'Un changement ou une question ? Réponds simplement à cet email.')
+  const titre = sujet(d)
+  return { sujet: titre, html: enveloppe(titre, html.join('\n'), d), text: text.join('\n') }
 }
 
 // --- Email complet ---
@@ -214,6 +261,7 @@ export function construireEmail(d: DonneesEmail): { sujet: string; html: string;
   const mot = String(d.destinataire.nom ?? '').trim().split(/\s+/)[0] ?? ''
   const prenom = mot.includes(':') || /^\p{Lu}{2,}$/u.test(mot.replace(/[^\p{L}]/gu, '')) ? '' : mot
   const bonjour = prenom ? `Bonjour ${prenom},` : 'Bonjour,'
+  if (estRappelFormateur(d)) return rappelFormateur(d, bonjour)
   const titre = sujet(d)
   const html: string[] = [paragraphe(echapper(bonjour))]
   const text: string[] = [bonjour, '']
