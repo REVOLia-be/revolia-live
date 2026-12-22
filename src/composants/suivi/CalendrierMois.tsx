@@ -17,9 +17,9 @@ const TONS = {
   plein: 'bg-vert text-surVert print:border print:border-vert print:bg-blanc print:text-encre',
   contour: 'border border-dashed border-vert bg-blanc text-vertFonce',
   passe: 'bg-neutre text-gris',
-  barre: 'border border-trait bg-blanc text-gris line-through',
+  barre: 'border border-annulation bg-blanc text-gris',
 }
-const POINTS = { plein: 'bg-vert', contour: 'border-2 border-vert bg-blanc', passe: 'bg-gris', barre: 'border-2 border-gris bg-blanc' }
+const POINTS = { plein: 'bg-vert', contour: 'border-2 border-vert bg-blanc', passe: 'bg-gris', barre: 'border-2 border-annulation bg-blanc' }
 
 // Calendrier d'un mois. Ordinateur : les séances dans les cases. Téléphone : des points, et la liste du mois dessous.
 export default function CalendrierMois({
@@ -106,11 +106,12 @@ export default function CalendrierMois({
                           key={e.id}
                           type="button"
                           onClick={() => onOuvrir(e.id)}
-                          title={[horaire(e), e.titre, e.sousTitre].filter(Boolean).join(' · ')}
+                          title={[e.ton === 'barre' && 'Annulée', horaire(e), e.titre, e.sousTitre].filter(Boolean).join(' · ')}
                           className={`hidden w-full rounded-lg px-2 py-1 text-left text-xs font-semibold leading-tight md:block ${TONS[e.ton]}`}
                         >
+                          {e.ton === 'barre' && <span className="block text-annulation">Annulée</span>}
                           <span className="block tabular-nums">{heure(e)}</span>
-                          <span className="line-clamp-2">{e.sousTitre ?? e.titre}</span>
+                          <span className={`line-clamp-2 ${e.ton === 'barre' ? 'line-through' : ''}`}>{e.sousTitre ?? e.titre}</span>
                         </button>
                       ))}
                     </div>
@@ -133,6 +134,7 @@ export default function CalendrierMois({
                 <span className="min-w-0">
                   <span className={`block font-semibold leading-snug [overflow-wrap:anywhere] ${e.ton === 'barre' ? 'line-through' : ''}`}>{e.titre}</span>
                   <span className="block text-sm text-gris">
+                    {e.ton === 'barre' && <strong className="text-annulation">Annulée · </strong>}
                     {jourCourt(e.debut)} · {horaire(e)}
                     {e.sousTitre && ` · ${e.sousTitre}`}
                   </span>

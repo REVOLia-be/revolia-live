@@ -61,7 +61,7 @@ Direction : scène projetée sur fond encre, interfaces claires sur téléphone 
 
 Mascotte : composant `src/composants/Mascotte.tsx` (état + taille), fichiers `public/mascotte/` — **ASSETS PROVISOIRES** (voir `public/mascotte/LISEZMOI.md`). Jamais affichée sous une charte partenaire (CEFORA…), jamais pendant le temps de réponse d'une question projetée, toujours `aria-hidden`.
 
-Suivi client, emails et pages (`.habillage-suivi` dans `src/theme.css`) : en-tête et bouton en vert REVOLia `#00824d` (texte blanc, logo blanc `public/marque/logo-email.png`), sans violet ni lilas (demande de JF, 21/12/2026).
+Suivi client, emails et pages (`.habillage-suivi` dans `src/theme.css`) : en-tête et bouton en vert REVOLia `#00824d` (texte blanc, logo blanc `public/marque/logo-email.png`), sans violet ni lilas (demande de JF, 21/12/2026). Mention « Annulée » en rouge `#b3261e` (emails d'annulation, pastilles, calendrier ; demande de JF, 22/12/2026) : seul rouge de l'application, toujours avec le mot écrit.
 
 Téléphone : fond blanc, texte encre, gros boutons violets ; bonne réponse en vert réussite, sélection en violet doux, jamais de rouge.
 

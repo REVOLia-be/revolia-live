@@ -63,6 +63,7 @@
   --couleur-soleil: #f5d76e;
   --couleur-corail: #ffb38a;
   --couleur-revolia: #00824d; /* vert REVOLia (charte de marque) : suivi client et ses emails, texte blanc 4,9:1 */
+  --couleur-annulation: #b3261e; /* mention « Annulée » du suivi clients, et rien d'autre : texte blanc 6,5:1 */
   --couleur-mascotte: #008c46; /* vert du fichier maître de la mascotte (jamais sous du texte) */
 
   /* Les quatre couleurs qu'une charte remplace (voir l'en-tête). */
