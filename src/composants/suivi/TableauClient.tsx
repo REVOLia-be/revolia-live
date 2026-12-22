@@ -8,6 +8,7 @@ import {
   correspond,
   delai,
   horaire,
+  jourCourt,
   jourLong,
   LIBELLES_STATUT,
   libelleMois,
@@ -30,7 +31,7 @@ import { useParametres } from './useParametres'
 // Adresse de contact (facultative, réglée au déploiement).
 const CONTACT = import.meta.env.VITE_SUIVI_CONTACT as string | undefined
 
-type Filtre = 'a_venir' | 'a_confirmer' | 'realisees' | 'toutes'
+type Filtre = 'a_venir' | 'a_confirmer' | 'realisees'
 interface Seance extends SeanceClient {
   organisme: string
   /** Terminée ou annulée, et derrière nous. */
@@ -85,10 +86,10 @@ export default function TableauClient({
   const confirmees = seances.filter((s) => s.statut === 'confirmee')
   const prochaine = confirmees.find((s) => s.debut)
   const nombres = {
-    a_venir: seances.filter((s) => !s.passee).length,
+    // Une séance annulée reste visible dans la liste, mais ne compte pas comme une séance à venir.
+    a_venir: confirmees.length,
     a_confirmer: seances.filter((s) => s.aConfirmer).length,
     realisees: seances.filter((s) => s.passee).length,
-    toutes: seances.length,
   }
 
   const filtreDemande = lire('filtre') as Filtre
@@ -99,15 +100,19 @@ export default function TableauClient({
   const trouvees = seances.filter(
     (s) => !recherche.trim() || correspond([s.titre, s.sequence, s.organisme, lieu(s), s.numero_po, jourLong(s.debut)].filter(Boolean).join(' '), recherche),
   )
-  const visibles = trouvees.filter((s) =>
-    filtre === 'a_venir' ? !s.passee : filtre === 'a_confirmer' ? s.aConfirmer : filtre === 'realisees' ? s.passee : true,
-  )
+  // Une recherche porte sur toutes les séances, passées comprises.
+  const cherche = recherche.trim() !== ''
+  const visibles = trouvees.filter((s) => cherche || (filtre === 'a_venir' ? !s.passee : filtre === 'a_confirmer' ? s.aConfirmer : s.passee))
   // Le passé se lit du plus récent au plus ancien.
-  if (filtre === 'realisees') visibles.reverse()
+  if (filtre === 'realisees' && !cherche) visibles.reverse()
 
   const ouverte = toutes.find((s) => s.id === lire('seance')) ?? null
   const ouvrir = (id: string) => changer({ seance: id }, true)
-  const montrer = (f: Filtre) => changer({ filtre: f === 'a_venir' ? null : f, vue: null })
+  const montrer = (f: Filtre) => {
+    setRecherche('')
+    changer({ filtre: f === 'a_venir' ? null : f, vue: null })
+  }
+  const choisi = (f: Filtre) => !calendrier && !cherche && filtre === f
 
   const aExporter = calendrier ? trouvees : visibles
   const exporterAgenda = (liste: SeanceClient[], nom: string) =>
@@ -123,7 +128,7 @@ export default function TableauClient({
         </p>
       )}
       <header className="bg-vert text-blanc print:bg-blanc print:text-encre">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-4 sm:px-6 sm:pb-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 py-3 sm:px-6 sm:pb-5">
           <div className="flex min-h-[44px] items-center justify-between gap-3 print:hidden">
             <LogoMarque variante="clair" className="h-7" />
             {onDeconnexion && (
@@ -135,9 +140,12 @@ export default function TableauClient({
               </div>
             )}
           </div>
+          <div className="hidden print:block">
+            <LogoMarque variante="vif" className="h-7" />
+          </div>
           <div>
             <p className="text-base font-semibold">Suivi de vos formations</p>
-            <h1 className="text-3xl leading-tight [overflow-wrap:anywhere] md:text-4xl">
+            <h1 className="text-3xl leading-tight [overflow-wrap:anywhere]">
               {organisme || (plusieurs ? 'Vos formations avec REVOLia' : page.organismes[0]?.nom) || 'Vos formations avec REVOLia'}
             </h1>
           </div>
@@ -163,7 +171,7 @@ export default function TableauClient({
           </label>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] print:hidden">
+        <div className="flex flex-col gap-3 print:hidden">
           <Prochaine
             seance={prochaine ?? null}
             maintenant={maintenant}
@@ -171,18 +179,18 @@ export default function TableauClient({
             onOuvrir={ouvrir}
             onAgenda={(s) => exporterAgenda([s], `formation-${cleJour(s.debut as string)}`)}
           />
-          <section aria-label="En bref" className="grid grid-cols-3 gap-2 sm:gap-4 lg:grid-cols-1 lg:gap-3">
-            <Compteur enLigne valeur={nombres.a_venir} libelle="À venir" actif={!calendrier && filtre === 'a_venir'} onClick={() => montrer('a_venir')} detail="séances au planning" />
+          <section aria-label="En bref" className="grid grid-cols-3 gap-2 sm:gap-3">
+            <Compteur enLigne valeur={nombres.a_venir} libelle="À venir" actif={choisi('a_venir')} onClick={() => montrer('a_venir')} detail="séances confirmées" />
             <Compteur
               enLigne
               valeur={nombres.a_confirmer}
               libelle="À confirmer"
               attention
-              actif={!calendrier && filtre === 'a_confirmer'}
+              actif={choisi('a_confirmer')}
               onClick={() => montrer('a_confirmer')}
               detail="horaire ou lieu"
             />
-            <Compteur enLigne valeur={nombres.realisees} libelle="Passées" actif={!calendrier && filtre === 'realisees'} onClick={() => montrer('realisees')} detail="réalisées ou annulées" />
+            <Compteur enLigne valeur={nombres.realisees} libelle="Passées" actif={choisi('realisees')} onClick={() => montrer('realisees')} detail="réalisées ou annulées" />
           </section>
         </div>
 
@@ -191,7 +199,12 @@ export default function TableauClient({
             <h2 id="t-planning" className="text-2xl">
               Planning
             </h2>
-            <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <div className="flex flex-wrap items-center gap-2 print:hidden md:flex-1 md:justify-end">
+              {toutes.length > 5 && (
+                <div className="flex w-full md:w-80">
+                  <Recherche valeur={recherche} onChange={setRecherche} exemple="Titre, lieu, bon de commande…" />
+                </div>
+              )}
               <Choix
                 libelle="Affichage"
                 valeur={calendrier ? 'calendrier' : 'liste'}
@@ -221,23 +234,6 @@ export default function TableauClient({
                 ]}
               />
             </div>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center print:hidden">
-            {!calendrier && (
-              <Choix
-                libelle="Séances affichées"
-                valeur={filtre}
-                onChange={montrer}
-                options={[
-                  { cle: 'a_venir', libelle: 'À venir', nombre: nombres.a_venir },
-                  ...(filtre === 'a_confirmer' ? [{ cle: 'a_confirmer' as const, libelle: 'À confirmer', nombre: nombres.a_confirmer }] : []),
-                  { cle: 'realisees', libelle: 'Passées', nombre: nombres.realisees },
-                  { cle: 'toutes', libelle: 'Toutes', nombre: nombres.toutes },
-                ]}
-              />
-            )}
-            {toutes.length > 5 && <Recherche valeur={recherche} onChange={setRecherche} exemple="Titre, lieu, bon de commande…" />}
           </div>
 
           {calendrier ? (
@@ -319,7 +315,7 @@ function Prochaine({
     )
   }
   return (
-    <section aria-labelledby="t-prochaine" className="flex flex-col gap-4 rounded-carte border border-trait bg-blanc p-4 sm:p-5">
+    <section aria-labelledby="t-prochaine" className="grid gap-4 rounded-carte border border-trait bg-blanc p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto]">
       <div className="flex flex-col gap-1">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
           <span className="font-semibold text-vert">Prochaine formation</span>
@@ -330,7 +326,7 @@ function Prochaine({
         </h2>
         {(s.sequence || avecOrganisme) && <p className="text-base text-gris">{[avecOrganisme && s.organisme, s.sequence].filter(Boolean).join(' · ')}</p>}
       </div>
-      <dl className="grid gap-x-6 gap-y-3 text-base sm:grid-cols-3">
+      <dl className="grid gap-x-6 gap-y-3 text-base sm:grid-cols-3 lg:col-span-2 lg:row-start-2">
         <Info terme="Quand">
           {jourLong(s.debut)}
           <br />
@@ -339,7 +335,7 @@ function Prochaine({
         <Info terme="Où">{lieu(s)}</Info>
         <Info terme="Qui">{participantsPrevus(s.participants_prevus)}</Info>
       </dl>
-      <div className="mt-auto flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 lg:col-start-2 lg:row-start-1 lg:self-start">
         <button type="button" className={`${BOUTON} max-sm:flex-1`} onClick={() => onOuvrir(s.id)}>
           Voir le détail
         </button>
@@ -417,15 +413,15 @@ function Planning({
   return (
     <>
       <div className="hidden overflow-hidden rounded-carte border border-trait bg-blanc md:block print:block print:border-0">
-        <table className="w-full text-left text-base print:text-xs">
-          <thead className="text-sm text-gris">
+        <table className="w-full text-left text-base print:table-fixed print:text-xs">
+          <thead className="text-sm text-gris print:text-xs">
             <tr>
-              <th scope="col" className="px-5 py-3 print:px-1.5 print:py-1.5 font-semibold">Date</th>
-              <th scope="col" className="px-3 py-3 print:px-1.5 print:py-1.5 font-semibold">Formation</th>
-              <th scope="col" className="px-3 py-3 print:px-1.5 print:py-1.5 font-semibold">Lieu</th>
+              <th scope="col" className="px-5 py-3 print:px-1.5 print:w-[17%] print:py-1.5 font-semibold">Date</th>
+              <th scope="col" className="px-3 py-3 print:px-1.5 print:w-[27%] print:py-1.5 font-semibold">Formation</th>
+              <th scope="col" className="px-3 py-3 print:px-1.5 print:w-[20%] print:py-1.5 font-semibold">Lieu</th>
               <th scope="col" className="hidden px-3 py-3 print:px-1.5 print:py-1.5 font-semibold lg:table-cell print:table-cell">Participants</th>
               <th scope="col" className="hidden whitespace-nowrap px-3 print:whitespace-normal py-3 print:px-1.5 print:py-1.5 font-semibold lg:table-cell print:table-cell">Bon de commande</th>
-              <th scope="col" className="px-5 py-3 print:px-1.5 print:py-1.5 font-semibold">Statut</th>
+              <th scope="col" className="px-5 py-3 print:px-1.5 print:w-[13%] print:py-1.5 font-semibold">Statut</th>
             </tr>
           </thead>
           {groupes.map((g) => (
@@ -437,11 +433,14 @@ function Planning({
               </tr>
               {g.seances.map((s) => (
                 <tr key={s.id} onClick={() => onOuvrir(s.id)} className="cursor-pointer border-t border-trait align-middle transition-colors hover:bg-selectionDoux print:break-inside-avoid">
-                  <td className="whitespace-nowrap px-5 py-3 print:px-1.5 print:py-1.5">
+                  <td className="whitespace-nowrap print:whitespace-normal px-5 py-3 print:px-1.5 print:py-1.5">
                     <span className="flex items-center gap-3">
-                      <BlocDate iso={s.debut} attenue={s.statut !== 'confirmee'} />
+                      <span className="print:hidden">
+                        <BlocDate iso={s.debut} attenue={s.statut !== 'confirmee'} />
+                      </span>
                       <span>
-                        <span className="block font-semibold">{s.debut ? jourLong(s.debut).split(' ')[0] : 'Date à confirmer'}</span>
+                        <span className="block font-semibold print:hidden">{s.debut ? jourLong(s.debut).split(' ')[0] : 'Date à confirmer'}</span>
+                        <span className="hidden font-semibold print:block">{jourCourt(s.debut)}</span>
                         <span className="block text-sm text-gris print:text-xs">{horaire(s)}</span>
                       </span>
                     </span>

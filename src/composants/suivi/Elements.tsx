@@ -74,7 +74,7 @@ export function Choix<T extends string>({
   onChange: (v: T) => void
 }) {
   return (
-    <div role="group" aria-label={libelle} className="flex w-fit max-w-full shrink-0 self-start overflow-x-auto rounded-champ bg-blanc p-1 ring-1 ring-inset ring-trait">
+    <div role="group" aria-label={libelle} className="flex w-fit max-w-full shrink-0 flex-wrap self-start rounded-champ bg-blanc p-1 ring-1 ring-inset ring-trait">
       {options.map((o) => (
         <button
           key={o.cle}

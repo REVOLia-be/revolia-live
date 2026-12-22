@@ -1,6 +1,6 @@
 import type { EmailAdmin } from '../../../lib/suivi'
 import { BOUTON_LEGER, Choix } from '../../suivi/Elements'
-import { aDecider, dateHeure, type Pilotage } from './commun'
+import { emailsADecider, dateHeure, type Pilotage } from './commun'
 import { PastilleEmail } from './Pastilles'
 import { resumeSeances } from './VueEnsemble'
 
@@ -37,7 +37,7 @@ export default function VueEmails({
   onReglages: () => void
 }) {
   const listes: Record<Liste, EmailAdmin[]> = {
-    a_valider: emails.filter(aDecider),
+    a_valider: emailsADecider(emails),
     programmes: emails.filter((e) => e.statut === 'programme' || e.statut === 'en_cours'),
     historique: emails.filter((e) => e.statut === 'envoye' || e.statut === 'ecarte'),
   }

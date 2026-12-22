@@ -166,21 +166,29 @@ export default function FicheEmail({
           </dd>
           <dt className="text-gris">Organisme</dt>
           <dd className="[overflow-wrap:anywhere]">{e.organisme ?? 'Inconnu'}</dd>
-          {apercu && (
-            <>
-              <dt className="text-gris">Réponses</dt>
-              <dd className="[overflow-wrap:anywhere]">
-                {apercu.repondre_a ?? 'adresse d’envoi'}
-                {apercu.copie_cachee && ` · copie cachée : ${apercu.copie_cachee}`}
-              </dd>
-            </>
-          )}
         </dl>
         {apercu ? (
-          // Aperçu isolé : aucun script, aucun lien actif.
-          <iframe title={`Aperçu : ${apercu.sujet}`} srcDoc={apercu.html} sandbox="" className="min-h-[24rem] w-full flex-1 rounded-champ border border-trait bg-blanc" />
+          // Aperçu isolé : aucun script, aucun lien actif. « allow-same-origin » sert seulement à lire sa hauteur,
+          // pour que l'email défile avec la fenêtre au lieu d'avoir sa propre barre.
+          <iframe
+            title={`Aperçu : ${apercu.sujet}`}
+            srcDoc={apercu.html}
+            sandbox="allow-same-origin"
+            tabIndex={-1}
+            onLoad={(ev) => {
+              const cadre = ev.currentTarget
+              const haut = cadre.contentDocument?.documentElement.scrollHeight
+              if (haut) cadre.style.height = `${haut + 2}px`
+            }}
+            className="pointer-events-none min-h-[24rem] w-full shrink-0 rounded-champ border border-trait bg-blanc"
+          />
         ) : (
           !erreur && <p className="flex min-h-[24rem] flex-1 items-center justify-center rounded-champ border border-trait text-base text-gris">Préparation de l’aperçu…</p>
+        )}
+        {apercu && (
+          <p className="text-sm text-gris [overflow-wrap:anywhere]">
+            Les réponses arrivent à {apercu.repondre_a ?? 'l’adresse d’envoi'}.{apercu.copie_cachee && ` Copie cachée à ${apercu.copie_cachee}.`}
+          </p>
         )}
       </div>
     </Fenetre>

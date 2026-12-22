@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { delai, horaire, jourCourt, type EmailAdmin, type OrganismeAdmin } from '../../../lib/suivi'
+import { delai, horaire, jourCourt, seanceAnnulee, type EmailAdmin, type OrganismeAdmin } from '../../../lib/suivi'
 import { BlocDate, LIEN } from '../../suivi/Elements'
 import { modeCourt, nomOrganisme, type LigneSeance, type Pilotage } from './commun'
 import { Manques, PastilleEmail, PastilleStatut } from './Pastilles'
@@ -94,20 +94,23 @@ export default function VueEnsemble({
         </Bloc>
 
         <Bloc titre="Organismes" reste={organismes.length - 6} onTout={() => onVue('organismes')} vide="Aucun organisme pour l’instant.">
-          {organismes.slice(0, 6).map((o) => (
+          {organismes.slice(0, 6).map((o) => {
+            const aVenir = o.seances.filter((s) => !seanceAnnulee(s)).length
+            return (
             <li key={o.id}>
               <button type="button" className={`${LIGNE} items-center justify-between`} onClick={() => pilotage.ouvrir({ organisme: o.id })}>
                 <span className="min-w-0">
                   <span className="block font-semibold leading-snug [overflow-wrap:anywhere]">{nomOrganisme(o)}</span>
                   <span className="block text-sm text-gris">
-                    {o.seances.length} séance{o.seances.length > 1 ? 's' : ''} à venir
+                    {aVenir} séance{aVenir > 1 ? 's' : ''} à venir
                     {o.suivi_client && ` · ${o.contacts.length === 0 ? 'aucun contact' : `${o.contacts.length} contact${o.contacts.length > 1 ? 's' : ''}`}`}
                   </span>
                 </span>
                 <span className="shrink-0 text-right text-sm text-gris">{o.suivi_client ? <>Emails : {modeCourt(o).toLowerCase()}</> : 'Pas de page client'}</span>
               </button>
             </li>
-          ))}
+            )
+          })}
         </Bloc>
       </div>
     </div>

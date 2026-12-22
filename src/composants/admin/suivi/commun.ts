@@ -61,6 +61,13 @@ export const modeCourt = (o: OrganismeAdmin) => (o.suivi_client ? (MODES.find((m
 // Emails qui attendent une décision : à valider, ou refusés à l'envoi.
 export const aDecider = (e: EmailAdmin) => e.statut === 'a_valider' || e.statut === 'erreur'
 
+// Dans l'ordre où il faut les traiter : une annulation ou une modification d'abord (le client pourrait se déplacer pour rien), puis la date de la séance.
+export function emailsADecider(emails: EmailAdmin[]): EmailAdmin[] {
+  const urgent = (e: EmailAdmin) => (e.type === 'annulation' || e.type === 'modification' ? 0 : 1)
+  const jour = (e: EmailAdmin) => e.seances?.[0]?.debut ?? '9'
+  return emails.filter(aDecider).sort((a, b) => urgent(a) - urgent(b) || jour(a).localeCompare(jour(b)))
+}
+
 export function dateHeure(iso: string | null | undefined): string {
   if (!iso) return '—'
   return new Date(iso).toLocaleString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' })

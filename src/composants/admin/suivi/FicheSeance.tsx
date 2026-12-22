@@ -19,6 +19,25 @@ export default function FicheSeance({ seance: s, pilotage }: { seance: LigneSean
   const { occupe, erreur, info, agir } = useAction(pilotage.recharger)
   const o = s.organisme
   const conseils = s.manques.map((a) => CONSEILS[a]).filter(Boolean)
+  // Sans contact, la solution se trouve dans l'encadré qui signale le manque.
+  const dansEncadre = !s.annulee && s.manques.includes('contact_manquant') && s.contacts.length === 0
+  const actions = o && (
+    <div className="flex flex-col gap-1">
+      <ActionsContact
+        organisme={o}
+        seance={s}
+        occupe={occupe}
+        changer={async (action, ajout) => {
+          await agir(async () => pilotage.apresContact(await action(), ajout))
+        }}
+      />
+      {!s.annulee && (
+        <button type="button" className={`${LIEN} self-start`} disabled={occupe} onClick={() => pilotage.ouvrir({ organisme: o.id, ajout: s.id })}>
+          {s.contacts.length === 0 ? 'Choisir une autre personne' : 'Ajouter une personne'}
+        </button>
+      )}
+    </div>
+  )
   return (
     <Fenetre
       variante="volet"
@@ -49,6 +68,7 @@ export default function FicheSeance({ seance: s, pilotage }: { seance: LigneSean
           <section aria-label="À compléter" className="flex flex-col gap-2 rounded-champ border-2 border-soleil p-4">
             <h3 className="text-lg">À compléter</h3>
             <Manques alertes={s.manques} />
+            {dansEncadre && actions}
             {conseils.map((c) => (
               <p key={c} className="text-base">
                 {c}
@@ -87,19 +107,7 @@ export default function FicheSeance({ seance: s, pilotage }: { seance: LigneSean
                     ))}
                   </ul>
                 )}
-                <ActionsContact
-                  organisme={o}
-                  seance={s}
-                  occupe={occupe}
-                  changer={async (action, ajout) => {
-                    await agir(async () => pilotage.apresContact(await action(), ajout))
-                  }}
-                />
-                {!s.annulee && (
-                  <button type="button" className={`${LIEN} self-start`} disabled={occupe} onClick={() => pilotage.ouvrir({ organisme: o.id, ajout: s.id })}>
-                    {s.contacts.length === 0 ? 'Choisir une autre personne' : 'Ajouter une personne'}
-                  </button>
-                )}
+                {!dansEncadre && actions}
               </>
             )}
           </section>

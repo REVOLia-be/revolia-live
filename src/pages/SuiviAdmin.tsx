@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { phraseBilan } from '../composants/admin/ContactsSuivi'
 import GardeAdmin from '../composants/admin/GardeAdmin'
-import { aDecider, dansLesJours, dateHeure, lignesSeances, type Pilotage } from '../composants/admin/suivi/commun'
+import { emailsADecider, dansLesJours, dateHeure, lignesSeances, type Pilotage } from '../composants/admin/suivi/commun'
 import FicheEmail from '../composants/admin/suivi/FicheEmail'
 import FicheOrganisme from '../composants/admin/suivi/FicheOrganisme'
 import FicheSeance from '../composants/admin/suivi/FicheSeance'
@@ -125,7 +125,7 @@ function Console() {
 
   const seances = useMemo(() => (tableau ? lignesSeances(tableau) : []), [tableau])
   const tousEmails = useMemo(() => (emails ? [...emails.a_envoyer, ...emails.envoyes] : []), [emails])
-  const pile = tousEmails.filter(aDecider)
+  const pile = emailsADecider(tousEmails)
 
   if (!tableau) {
     return erreur ? (
@@ -142,7 +142,6 @@ function Console() {
   }
 
   const vue: Vue = VUES.find((v) => v.cle === lire('vue'))?.cle ?? 'ensemble'
-  const filtre = lire('filtre')
   // Changer de vue repart d'une liste sans filtre : jamais un filtre oublié d'une autre vue.
   const allerA = (v: string, f?: string) => {
     setInfo(null)
@@ -175,34 +174,32 @@ function Console() {
       {erreur && <Avis erreur>{erreur}</Avis>}
       {info && <Avis>{info}</Avis>}
 
-      <section aria-label="En bref" className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
-        <Compteur valeur={emails ? pile.length : null} libelle="Emails à valider" detail="confirmations, rappels, changements" attention actif={vue === 'emails' && !lire('liste')} onClick={() => allerA('emails')} />
-        <Compteur
-          valeur={seances.filter((s) => s.aCompleter).length}
-          libelle="Séances à compléter"
-          detail="horaire, lieu ou contact manquant"
-          attention
-          actif={vue === 'seances' && filtre === 'a_completer'}
-          onClick={() => allerA('seances', 'a_completer')}
-        />
-        <Compteur
-          valeur={seances.filter((s) => dansLesJours(s, 7, maintenant)).length}
-          libelle="Dans les 7 jours"
-          detail="séances à donner"
-          actif={vue === 'seances' && filtre === 'semaine'}
-          onClick={() => allerA('seances', 'semaine')}
-        />
-        <Compteur
-          valeur={seances.filter((s) => !s.annulee).length}
-          libelle="Séances à venir"
-          detail={`dont ${confirmees} confirmée${confirmees > 1 ? 's' : ''}`}
-          actif={vue === 'seances' && !filtre}
-          onClick={() => allerA('seances')}
-        />
-      </section>
+      <Choix libelle="Vue" valeur={vue} onChange={(v) => allerA(v)} options={VUES.map((v) => ({ cle: v.cle, libelle: v.libelle, nombre: v.cle === 'emails' && pile.length > 0 ? pile.length : undefined }))} />
 
-      <Choix libelle="Vue" valeur={vue} onChange={(v) => allerA(v)} options={VUES.map((v) => ({ cle: v.cle, libelle: v.libelle }))} />
-
+      {vue === 'ensemble' && (
+        <section aria-label="En bref" className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
+          <Compteur valeur={emails ? pile.length : null} libelle="Emails à valider" detail="confirmations, rappels, changements" attention onClick={() => allerA('emails')} />
+          <Compteur
+            valeur={seances.filter((s) => s.aCompleter).length}
+            libelle="Séances à compléter"
+            detail="horaire, lieu ou contact manquant"
+            attention
+            onClick={() => allerA('seances', 'a_completer')}
+          />
+          <Compteur
+            valeur={seances.filter((s) => dansLesJours(s, 7, maintenant)).length}
+            libelle="Dans les 7 jours"
+            detail="séances à donner"
+            onClick={() => allerA('seances', 'semaine')}
+          />
+          <Compteur
+            valeur={seances.filter((s) => !s.annulee).length}
+            libelle="Séances à venir"
+            detail={`dont ${confirmees} confirmée${confirmees > 1 ? 's' : ''}`}
+            onClick={() => allerA('seances')}
+          />
+        </section>
+      )}
       {vue === 'ensemble' && (
         <VueEnsemble emails={emails ? pile : null} seances={seances} organismes={tableau.organismes} maintenant={maintenant} pilotage={pilotage} onVue={allerA} />
       )}
