@@ -165,7 +165,7 @@ select test.doit_echouer('select public.suivi_mon_suivi(current_setting(''test.c
 reset role;
 
 -- Accès coupé par l'administration : connexions fermées, plus de lien
-delete from public.suivi_demandes_lien;
+delete from public.suivi_demandes_lien where true;
 select set_config('test.lien3', public.suivi_demander_lien('alex@exemple.be')->>'jeton', false);
 set role anon;
 select set_config('test.cnx3', public.suivi_ouvrir_lien(current_setting('test.lien3')), false);
@@ -195,7 +195,7 @@ select test.verifier((select mode_email = 'jamais' from public.suivi_organismes 
 set role anon;
 select test.doit_echouer('select public.suivi_ouvrir_lien(current_setting(''test.lien4''))', 'plus valable');
 reset role;
-delete from public.suivi_demandes_lien;
+delete from public.suivi_demandes_lien where true;
 select test.verifier(public.suivi_demander_lien('alex@exemple.be') is null, 'organisme sans suivi : pas de lien');
 
 -- ===== 6. Pont avec les sessions de quiz =====

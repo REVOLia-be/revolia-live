@@ -57,9 +57,9 @@ select test.doit_echouer($$insert into public.questions (quiz_id, ordre, type, e
   values ('10000000-0000-0000-0000-000000000001', 10, 'qcm_multiple', 'X', '{A,B,C}', 0, '{1,2}')$$, 'qcm_coherent');
 select test.doit_echouer($$insert into public.questions (quiz_id, ordre, type, enonce, bonnes_reponses)
   values ('10000000-0000-0000-0000-000000000001', 10, 'nuage', 'X', '{1,2}')$$, 'qcm_coherent');
-update public.quiz set celebrations = '[{"apres_question": 1, "message": "Premier pas, bravo la salle !"}]';
-select test.doit_echouer($$update public.quiz set celebrations = '[{"apres_question": 1, "message": "a"}, {"apres_question": 1, "message": "b"}]'$$, 'quiz_celebrations_valides');
-select test.doit_echouer($$update public.quiz set celebrations = '[{"apres_question": 0, "message": "a"}]'$$, 'quiz_celebrations_valides');
+update public.quiz set celebrations = '[{"apres_question": 1, "message": "Premier pas, bravo la salle !"}]' where true;
+select test.doit_echouer($$update public.quiz set celebrations = '[{"apres_question": 1, "message": "a"}, {"apres_question": 1, "message": "b"}]' where true$$, 'quiz_celebrations_valides');
+select test.doit_echouer($$update public.quiz set celebrations = '[{"apres_question": 0, "message": "a"}]' where true$$, 'quiz_celebrations_valides');
 select test.doit_echouer($$insert into public.questions (quiz_id, ordre, type, enonce, choix, bonne_reponse)
   values ('10000000-0000-0000-0000-000000000001', 8, 'qcm', 'X', '{A,B}', 5)$$, 'qcm_coherent');
 select set_config('test.session', (public.lancer_session('10000000-0000-0000-0000-000000000001', true, '{Table 1,Table 2}')->>'session_id'), false);
@@ -138,11 +138,11 @@ select test.verifier((select est_correcte is null from public.reponses), 'est_co
 select test.doit_echouer(format('select public.resultats_question(%L)', current_setting('test.q1')), 'fin de la question');
 select test.doit_echouer(format($$insert into public.reponses (session_id, question_id, participant_id, valeur, temps_ms)
   values (%L, %L, (select id from public.participants), '2', 0)$$, current_setting('test.session'), current_setting('test.q1')), 'permission denied');
-select test.doit_echouer($$update public.sessions set etat = 'bilan'$$, 'permission denied');
+select test.doit_echouer($$update public.sessions set etat = 'bilan' where true$$, 'permission denied');
 select test.verifier((select etat from public.sessions) = 'question', 'participant ne peut pas modifier la session');
 reset role;
 -- B répond trop tard
-update public.sessions set fin_reponses_le = now() - interval '5 seconds';
+update public.sessions set fin_reponses_le = now() - interval '5 seconds' where true;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
 set role authenticated;
 select test.doit_echouer(format('select public.repondre(%L, %L)', current_setting('test.q1'), '0'), 'temps est écoulé');
@@ -258,8 +258,8 @@ select test.verifier((select count(*) from public.sessions) = 0, 'C ne voit aucu
 reset role;
 
 -- ===== RGPD =====
-update public.sessions set cree_le = now() - interval '91 days';
-update auth.users set created_at = now() - interval '2 days';
+update public.sessions set cree_le = now() - interval '91 days' where true;
+update auth.users set created_at = now() - interval '2 days' where true;
 select test.verifier((public.purger_donnees_expirees()->>'sessions_supprimees')::int = 1, 'purge : session expirée supprimée');
 select test.verifier((select count(*) from public.reponses) = 0 and (select count(*) from public.participants) = 0, 'purge : cascade');
 select test.verifier((select count(*) from auth.users where is_anonymous) = 0, 'purge : identités anonymes supprimées');
