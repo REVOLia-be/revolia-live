@@ -25,6 +25,8 @@ export default {
         menthe: 'var(--couleur-menthe)',
         soleil: 'var(--couleur-soleil)',
         corail: 'var(--couleur-corail)',
+        // Seul rouge de l'application : une formation annulée (suivi clients). Jamais dans le quiz.
+        annulation: 'var(--couleur-annulation)',
         // Sémantique : réussite (bonne réponse révélée) et sélection (choix de la personne) ne se confondent jamais.
         reussite: 'var(--couleur-reussite)',
         surReussite: 'var(--couleur-sur-reussite)',

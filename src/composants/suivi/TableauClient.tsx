@@ -377,10 +377,10 @@ function Vide({ recherche, filtre, onEffacer }: { recherche: string; filtre: Fil
   )
 }
 
-// Pas de rouge : une annulation est montrée en gris neutre, une information manquante en jaune.
+// Rouge réservé à une annulation (demande de JF, 22/12/2026) ; une information manquante est en jaune.
 function Pastille({ seance: s }: { seance: Seance }) {
   const style =
-    s.statut === 'annulee' ? 'border border-trait bg-blanc text-gris' : s.statut === 'realisee' ? 'bg-neutre text-encre' : s.aConfirmer ? 'bg-soleil text-encre' : 'bg-reussite text-surReussite'
+    s.statut === 'annulee' ? 'bg-annulation text-blanc' : s.statut === 'realisee' ? 'bg-neutre text-encre' : s.aConfirmer ? 'bg-soleil text-encre' : 'bg-reussite text-surReussite'
   return (
     <span className={`inline-block whitespace-nowrap rounded-pilule px-3 py-1 text-sm font-semibold print:px-0 print:text-xs print:text-encre ${style}`}>
       {s.aConfirmer ? 'À confirmer' : LIBELLES_STATUT[s.statut]}
