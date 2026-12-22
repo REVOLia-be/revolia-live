@@ -42,6 +42,7 @@ import { codeErreur, messageErreur } from '../lib/erreurs'
 import { dupliquerQuiz } from '../lib/quiz'
 import { photosEnregistrees } from '../lib/photos'
 import { useGardeSortie } from '../lib/useGardeSortie'
+import { useTitreOnglet } from '../lib/titreOnglet'
 import { supabase } from '../lib/supabase'
 
 type Onglet = 'questions' | 'apparence' | 'acces'
@@ -209,6 +210,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   const validation = useMemo(() => (quiz ? validerQuiz(quiz) : null), [quiz])
 
   const confirmerSortie = useGardeSortie(modifie)
+  useTitreOnglet('Éditeur', quiz ? quiz.titre.trim() || 'Sans titre' : undefined)
 
   // Fenêtre de lancement ouverte : on l'amène à l'écran (en haut du contenu, sous l'en-tête).
   useEffect(() => {

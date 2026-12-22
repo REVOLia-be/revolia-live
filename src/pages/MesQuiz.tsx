@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import BandeauReprise from '../composants/BandeauReprise'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import CarteQuiz, { GrilleQuiz, MenuActions, resumerQuestions, type DonneesCarteQuiz } from '../composants/CarteQuiz'
@@ -249,6 +250,8 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
           + Nouveau quiz
         </Bouton>
       </div>
+
+      <BandeauReprise />
 
       {quiz && quiz.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
