@@ -22,6 +22,11 @@ const plusTard = construireFlux([s({ modifie_le: '2026-12-22T11:00:00Z' })], 'x'
 assert.ok(Number(plusTard.match(/SEQUENCE:(\d+)/)[1]) > Number(un.match(/SEQUENCE:(\d+)/)[1]))
 assert.equal(construireFlux([], 'x').includes('VEVENT'), false, 'abonnement arrêté : planning vide mais valide')
 
+// Agenda d'un formateur : l'organisme en plus, et la bonne page.
+const pourFormateur = deplie(construireFlux([s({ formateur: true, organisme: 'Centre Exemple, Namur' })], 'https://exemple.be/planning'))
+assert.ok(pourFormateur.includes('DESCRIPTION:Organisme : Centre Exemple\\, Namur\\nInformations à jour : https://exemple.be/planning'))
+assert.ok(!un.includes('Organisme'))
+
 // Relais : le jeton passe dans un en-tête, jamais dans l'adresse appelée.
 const jeton = 'a1'.repeat(32)
 const appels = []

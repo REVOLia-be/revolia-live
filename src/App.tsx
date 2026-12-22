@@ -5,6 +5,7 @@ import Jouer from './pages/Jouer'
 import ConnexionFormateur from './pages/ConnexionFormateur'
 import MesQuiz from './pages/MesQuiz'
 import MesSessions from './pages/MesSessions'
+import MonPlanning from './pages/MonPlanning'
 import Utilisation from './pages/Utilisation'
 import Connexions from './pages/Connexions'
 import ConsentementOAuth from './pages/ConsentementOAuth'
@@ -43,6 +44,7 @@ export default function App() {
       <Route path="/formateur/connexion" element={<ConnexionFormateur />} />
       <Route path="/formateur" element={<MesQuiz />} />
       <Route path="/formateur/sessions" element={<MesSessions />} />
+      <Route path="/formateur/planning" element={<MonPlanning />} />
       <Route path="/formateur/utilisation" element={<Utilisation />} />
       <Route path="/formateur/connexions" element={<Connexions />} />
       <Route path="/oauth/consent" element={<ConsentementOAuth />} />

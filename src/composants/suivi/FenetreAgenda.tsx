@@ -1,34 +1,36 @@
 import { useEffect, useRef, useState } from 'react'
 import { messageErreur } from '../../lib/erreurs'
-import { arreterAgenda, creerAgenda, LIBELLES_AGENDA, lireAgendas, type AgendaAbonne, type TypeAgenda } from '../../lib/suivi'
+import { LIBELLES_AGENDA, type AccesAgendas, type AgendaAbonne, type TypeAgenda } from '../../lib/suivi'
 import Fenetre from '../Fenetre'
 import { Avis, BOUTON, BOUTON_LEGER, Choix, LIEN } from './Elements'
 
 // « Synchroniser mon agenda » : une adresse secrète que l'agenda de la personne relit tout seul.
+// Page de suivi : vouvoiement. « Mon planning » du formateur : tutoiement (prop tu).
 // L'adresse n'est montrée qu'une fois (la base n'en garde que l'empreinte). Voir docs/SPEC-SUIVI-CLIENT.md.
 
 const ETAPES: Record<TypeAgenda, string[]> = {
   google: [
-    'Sur un ordinateur, ouvrez Google Agenda (l’application du téléphone ne permet pas cet ajout).',
-    'À gauche, à côté de « Autres agendas », cliquez sur +, puis sur « À partir de l’URL ».',
-    'Collez l’adresse, puis cliquez sur « Ajouter l’agenda ».',
+    'Sur un ordinateur, ouvrir Google Agenda (l’application du téléphone ne permet pas cet ajout).',
+    'À gauche, à côté de « Autres agendas », cliquer sur +, puis sur « À partir de l’URL ».',
+    'Coller l’adresse, puis cliquer sur « Ajouter l’agenda ».',
   ],
   outlook: [
-    'Ouvrez Outlook sur le web, puis le calendrier.',
-    'Cliquez sur « Ajouter un calendrier », puis sur « S’abonner à partir du web ».',
-    'Collez l’adresse, puis cliquez sur « Importer ».',
+    'Ouvrir Outlook sur le web, puis le calendrier.',
+    'Cliquer sur « Ajouter un calendrier », puis sur « S’abonner à partir du web ».',
+    'Coller l’adresse, puis cliquer sur « Importer ».',
   ],
   apple: [
-    'Sur cet iPhone, cet iPad ou ce Mac, touchez « Ouvrir dans Calendrier », puis confirmez.',
-    'Si rien ne s’ouvre sur Mac : dans Calendrier, choisissez « Fichier », « Nouvel abonnement à un calendrier », puis collez l’adresse.',
-    'Choisissez iCloud comme compte pour voir les formations sur tous vos appareils Apple.',
+    'Sur cet iPhone, cet iPad ou ce Mac, toucher « Ouvrir dans Calendrier », puis confirmer.',
+    'Si rien ne s’ouvre sur Mac : dans Calendrier, choisir « Fichier », « Nouvel abonnement à un calendrier », puis coller l’adresse.',
+    'Choisir iCloud comme compte pour voir les formations sur tous les appareils Apple.',
   ],
-  autre: ['Dans votre agenda, cherchez « S’abonner à un calendrier » ou « Ajouter par URL ».', 'Collez l’adresse. N’utilisez pas « Importer un fichier » : ce serait une copie, sans mise à jour.'],
+  autre: ['Dans l’agenda, chercher « S’abonner à un calendrier » ou « Ajouter par URL ».', 'Coller l’adresse. Ne pas utiliser « Importer un fichier » : ce serait une copie, sans mise à jour.'],
 }
 const TYPES = Object.keys(LIBELLES_AGENDA) as TypeAgenda[]
 const date = (iso: string) => new Date(iso).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', timeZone: 'Europe/Brussels' })
 
-export default function FenetreAgenda({ connexion, onFermer }: { connexion: string; onFermer: () => void }) {
+export default function FenetreAgenda({ acces, tu = false, onFermer }: { acces: AccesAgendas; tu?: boolean; onFermer: () => void }) {
+  const dire = (vous: string, toi: string) => (tu ? toi : vous)
   const [type, setType] = useState<TypeAgenda>('google')
   const [agendas, setAgendas] = useState<AgendaAbonne[]>([])
   const [adresse, setAdresse] = useState<string | null>(null)
@@ -39,20 +41,21 @@ export default function FenetreAgenda({ connexion, onFermer }: { connexion: stri
 
   useEffect(() => {
     let actif = true
-    lireAgendas(connexion)
+    acces
+      .lire()
       .then((a) => actif && setAgendas(a))
       .catch((e) => actif && setErreur(messageErreur(e)))
     return () => {
       actif = false
     }
-  }, [connexion])
+  }, [acces])
 
   async function agir(action: () => Promise<void>) {
     setOccupe(true)
     setErreur(null)
     try {
       await action()
-      setAgendas(await lireAgendas(connexion))
+      setAgendas(await acces.lire())
     } catch (e) {
       setErreur(messageErreur(e))
     } finally {
@@ -77,12 +80,12 @@ export default function FenetreAgenda({ connexion, onFermer }: { connexion: stri
 
         {!adresse ? (
           <>
-            <p>Vos formations REVOLia s’ajoutent à votre agenda, et les changements de date, d’horaire ou de lieu s’y reportent ensuite tout seuls.</p>
+            <p>{dire('Vos formations REVOLia s’ajoutent à votre agenda', 'Tes formations REVOLia s’ajoutent à ton agenda')}, et les changements de date, d’horaire ou de lieu s’y reportent ensuite tout seuls.</p>
             <div className="flex flex-col gap-2">
-              <p className="font-semibold">Quel agenda utilisez-vous ?</p>
-              <Choix libelle="Votre agenda" valeur={type} onChange={setType} options={TYPES.map((t) => ({ cle: t, libelle: LIBELLES_AGENDA[t] }))} />
+              <p className="font-semibold">{dire('Quel agenda utilisez-vous ?', 'Quel agenda utilises-tu ?')}</p>
+              <Choix libelle={dire('Votre agenda', 'Ton agenda')} valeur={type} onChange={setType} options={TYPES.map((t) => ({ cle: t, libelle: LIBELLES_AGENDA[t] }))} />
             </div>
-            <button type="button" disabled={occupe} className={`${BOUTON} sm:self-start`} onClick={() => void agir(async () => setAdresse(await creerAgenda(connexion, type)))}>
+            <button type="button" disabled={occupe} className={`${BOUTON} sm:self-start`} onClick={() => void agir(async () => setAdresse(await acces.creer(type)))}>
               {occupe ? 'Un instant…' : 'Obtenir mon adresse'}
             </button>
           </>
@@ -90,7 +93,7 @@ export default function FenetreAgenda({ connexion, onFermer }: { connexion: stri
           <>
             <div className="flex flex-col gap-2">
               <label htmlFor="adresse-agenda" className="font-semibold">
-                Votre adresse pour {type === 'autre' ? 'votre agenda' : LIBELLES_AGENDA[type]}
+                {dire('Votre', 'Ton')} adresse pour {type === 'autre' ? dire('votre agenda', 'ton agenda') : LIBELLES_AGENDA[type]}
               </label>
               <div className="flex flex-wrap gap-2">
                 <input
@@ -106,7 +109,10 @@ export default function FenetreAgenda({ connexion, onFermer }: { connexion: stri
                 </button>
               </div>
               <p className="text-sm text-gris">
-                Copiez-la maintenant : elle ne sera plus affichée. Ne la transmettez pas, car elle montre votre planning à toute personne qui la possède.
+                {dire(
+                  'Copiez-la maintenant : elle ne sera plus affichée. Ne la transmettez pas, car elle montre votre planning à toute personne qui la possède.',
+                  'Copie-la maintenant : elle ne sera plus affichée. Ne la transmets pas, car elle montre ton planning à toute personne qui la possède.',
+                )}
               </p>
             </div>
             {type === 'apple' && (
@@ -127,14 +133,14 @@ export default function FenetreAgenda({ connexion, onFermer }: { connexion: stri
             ? 'Google Agenda se met à jour à son rythme, souvent une fois par jour.'
             : type === 'outlook'
               ? 'Outlook se met à jour environ toutes les 3 heures, parfois après plus d’un jour.'
-              : 'Votre agenda se met à jour à son rythme : comptez de quelques heures à un jour.'}{' '}
+              : dire('Votre agenda se met à jour à son rythme : comptez de quelques heures à un jour.', 'Ton agenda se met à jour à son rythme : compte de quelques heures à un jour.')}{' '}
           En cas de doute, cette page fait foi.
         </p>
 
         {agendas.length > 0 && (
           <section aria-labelledby="t-agendas" className="flex flex-col gap-2">
             <h3 id="t-agendas" className="text-lg">
-              Vos agendas synchronisés
+              {dire('Vos', 'Tes')} agendas synchronisés
             </h3>
             <ul className="flex flex-col divide-y divide-trait rounded-champ border border-trait">
               {agendas.map((a) => (
@@ -142,7 +148,7 @@ export default function FenetreAgenda({ connexion, onFermer }: { connexion: stri
                   <span>
                     <span className="block font-semibold">{a.type === 'autre' ? 'Autre agenda' : LIBELLES_AGENDA[a.type]}</span>
                     <span className="block text-sm text-gris">
-                      Créé le {date(a.cree_le)} · {a.derniere_lecture_le ? `dernière lecture le ${date(a.derniere_lecture_le)}` : 'pas encore lu par votre agenda'}
+                      Créé le {date(a.cree_le)} · {a.derniere_lecture_le ? `dernière lecture le ${date(a.derniere_lecture_le)}` : 'pas encore lu'}
                     </span>
                   </span>
                   <button
@@ -152,7 +158,7 @@ export default function FenetreAgenda({ connexion, onFermer }: { connexion: stri
                     aria-label={`Arrêter la synchronisation ${LIBELLES_AGENDA[a.type]} créée le ${date(a.cree_le)}`}
                     onClick={() => {
                       setAdresse(null)
-                      void agir(() => arreterAgenda(connexion, a.id))
+                      void agir(() => acces.arreter(a.id))
                     }}
                   >
                     Arrêter
@@ -160,7 +166,7 @@ export default function FenetreAgenda({ connexion, onFermer }: { connexion: stri
                 </li>
               ))}
             </ul>
-            <p className="text-sm text-gris">Après un arrêt, les formations disparaissent de l’agenda à sa prochaine mise à jour. Vous pouvez aussi supprimer l’agenda chez vous.</p>
+            <p className="text-sm text-gris">Après un arrêt, les formations disparaissent de l’agenda à sa prochaine mise à jour. {dire('Vous pouvez aussi supprimer l’agenda chez vous.', 'Tu peux aussi supprimer l’agenda chez toi.')}</p>
           </section>
         )}
       </div>

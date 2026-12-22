@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   ADRESSE_SUIVI,
+  agendasClient,
   cleJour,
   cleMois,
   construireCsvSuivi,
@@ -64,6 +65,7 @@ export default function TableauClient({
   const [recherche, setRecherche] = useState('')
   const [donnees, setDonnees] = useState(false)
   const [synchro, setSynchro] = useState(false)
+  const agendas = useMemo(() => (connexion ? agendasClient(connexion) : null), [connexion])
 
   const toutes = useMemo<Seance[]>(
     () =>
@@ -219,7 +221,7 @@ export default function TableauClient({
                   { cle: 'calendrier', libelle: 'Calendrier' },
                 ]}
               />
-              {connexion && (
+              {agendas && (
                 <button type="button" className={BOUTON_LEGER} onClick={() => setSynchro(true)}>
                   Synchroniser mon agenda
                 </button>
@@ -296,7 +298,7 @@ export default function TableauClient({
           onAgenda={() => exporterAgenda([ouverte], `formation-${cleJour(ouverte.debut as string)}`)}
         />
       )}
-      {synchro && connexion && <FenetreAgenda connexion={connexion} onFermer={() => setSynchro(false)} />}
+      {synchro && agendas && <FenetreAgenda acces={agendas} onFermer={() => setSynchro(false)} />}
       {donnees && <VosDonnees email={page.email} onFermer={() => setDonnees(false)} />}
     </div>
   )

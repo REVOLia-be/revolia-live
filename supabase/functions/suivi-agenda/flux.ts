@@ -11,6 +11,9 @@ export interface SeanceFlux {
   en_ligne: boolean
   lieu: string | null
   modifie_le: string
+  /** Présents seulement dans l'agenda d'un formateur. */
+  formateur?: boolean
+  organisme?: string | null
 }
 
 // Une ligne fait 75 octets au plus : la suite va sur une ligne qui commence par une espace.
@@ -53,7 +56,7 @@ export function construireFlux(seances: SeanceFlux[], adresse: string): string {
       : [`DTSTART:${instant(s.debut)}`, ...(s.fin ? [`DTEND:${instant(s.fin)}`] : [])]),
     `SUMMARY:${texte(s.annulee ? `Annulée : ${s.titre}` : s.titre)}`,
     `LOCATION:${texte(s.en_ligne ? 'En ligne' : s.lieu || 'Lieu à confirmer')}`,
-    `DESCRIPTION:${texte([s.horaire_a_confirmer ? 'Horaire à confirmer.' : '', `Informations à jour : ${adresse}`].filter(Boolean).join('\n'))}`,
+    `DESCRIPTION:${texte([s.organisme ? `Organisme : ${s.organisme}` : '', s.horaire_a_confirmer ? 'Horaire à confirmer.' : '', `Informations à jour : ${adresse}`].filter(Boolean).join('\n'))}`,
     // Pas de STATUS:CANCELLED : des agendas feraient disparaître la séance sans rien dire.
     // Elle reste visible, titre « Annulée », et ne bloque plus la plage horaire.
     'STATUS:CONFIRMED',
