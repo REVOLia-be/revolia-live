@@ -108,13 +108,12 @@ assert.ok(!deplacee.text.includes('Rue Ancienne'), 'lieu inchangé : pas annonc�
 const annulee = formateur('formateur_annulation', { avant: etat(), apres: etat({ annulee: true }) })
 assert.match(annulee.sujet, /^Annulée : .*jeudi 14 janvier 2027/)
 assert.ok(annulee.text.includes('Rue Ancienne 1') && !annulee.text.includes('21 janvier'), 'annulée : la date et le lieu qu’il connaît')
-// Mention rouge « FORMATION ANNULÉE » : sur les deux emails d'annulation, et sur aucun autre.
+// « annulée » en rouge sur étiquette blanche dans le titre : sur les deux emails d'annulation, et sur aucun autre.
 for (const e of [annulee, construireEmail(cas.annulation)]) {
-  assert.ok(e.html.includes('#b3261e') && e.html.includes('FORMATION ANNULÉE'), 'annulation : bande rouge')
-  assert.ok(e.text.startsWith('FORMATION ANNULÉE'), 'annulation : mention en tête du texte brut')
+  assert.ok(/est <span style="background:#ffffff;color:#b3261e;[^"]*">annulée<\/span><\/p>/.test(e.html), 'annulation : mot en rouge')
 }
 const autres = Object.entries(cas).filter(([type]) => type !== 'annulation').map(([, d]) => construireEmail(d))
-for (const e of [...autres, deplacee]) assert.ok(!/#b3261e|FORMATION ANNULÉE/.test(e.html + e.text), 'pas de rouge ailleurs')
+for (const e of [...autres, deplacee]) assert.ok(!e.html.includes('#b3261e'), 'pas de rouge ailleurs')
 assert.match(formateur('formateur_modification', { avant: etat({ annulee: true }), apres: etat() }).sujet, /^Finalement maintenue : /)
 
 console.log('✅ Emails du suivi : tous les tests passent.')

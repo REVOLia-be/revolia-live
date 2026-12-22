@@ -9,7 +9,7 @@ const POLICE_TITRE = "Figtree,'Instrument Sans',Poppins,'Trebuchet MS',Arial,Hel
 const ENCRE = '#111114'
 // Vert REVOLia (demande de JF, 21/12/2026) : seule couleur de marque des emails, texte blanc dessus (4,9:1).
 const VERT = '#00824d'
-// Mention « annulée » (demande de JF, 22/12/2026) : seul rouge des emails, texte blanc dessus (6,5:1).
+// Mention « annulée » (demande de JF, 22/12/2026) : seul rouge des emails, sur fond blanc (6,5:1).
 const ROUGE = '#b3261e'
 const GRIS = '#55605a'
 const FOND = '#f3f6f4'
@@ -232,10 +232,10 @@ ${rangees}</table></td></tr></table>`
   return { html: [html], text: lignes.map(([t, a, n]) => `${t} : ${n} (avant : ${a})`) }
 }
 
-// Bande rouge juste sous l'en-tête : une annulation se repère avant même de lire. Le mot est écrit,
-// la couleur ne porte donc jamais seule l'information.
-function bandeAnnulee(): string {
-  return `<tr><td bgcolor="${ROUGE}" style="background:${ROUGE};padding:12px 28px;font-family:${POLICE_TITRE};font-size:18px;line-height:1.3;font-weight:800;letter-spacing:1px;color:#ffffff;">FORMATION ANNULÉE</td></tr>`
+// Annulation : « annulée » ressort en rouge sur une étiquette blanche, dans le titre du bandeau.
+// Pas de rouge directement sur le vert : contraste de 1,3:1, illisible, surtout pour un daltonien.
+function enteteAnnulation(html: string): string {
+  return html.replace('annulée</p>', `<span style="background:#ffffff;color:${ROUGE};border-radius:8px;padding:0 10px 2px;white-space:nowrap;">annulée</span></p>`)
 }
 
 function paragraphe(t: string): string {
@@ -255,12 +255,13 @@ function enveloppe(titre: string, corps: string, d: DonneesEmail): string {
     ? `Tu reçois cet email parce que cette formation t’est attribuée chez REVOLia. Un changement ou une question ? Réponds simplement à cet email.`
     : `Vous recevez cet email en tant que personne de contact pour cette formation${organisme}. Pour toute question, répondez simplement à cet email.
 Vos coordonnées servent uniquement au suivi de vos formations et sont conservées 5&nbsp;ans.`
+  const bandeau = formateur ? entete(titreEntete(d), estChangement(d) ? 'Info aux formateurs' : 'Rappel aux formateurs') : entete(titreEntete(d))
   return `<!doctype html>
 <html lang="fr">${tete(titre)}
 <body style="margin:0;padding:0;background:${FOND};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FOND};"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:16px;">
-${formateur ? entete(titreEntete(d), estChangement(d) ? 'Info aux formateurs' : 'Rappel aux formateurs') : entete(titreEntete(d))}${estAnnulation(d) ? `\n${bandeAnnulee()}` : ''}
+${estAnnulation(d) ? enteteAnnulation(bandeau) : bandeau}
 <tr><td style="padding:28px;font-family:${POLICE};font-size:16px;line-height:1.55;color:${ENCRE};">
 ${corps}
 <p style="margin:8px 0 0;">${formateur ? 'À bientôt' : 'Bien cordialement'},<br>${echapper(d.reglages.signature || 'REVOLia')}</p>
@@ -294,7 +295,7 @@ function emailFormateur(d: DonneesEmail, bonjour: string): { sujet: string; html
         ? 'Une formation que tu donnes a changé depuis notre dernier email.'
         : `Petit rappel : tu donnes cette formation ${jourLong(s?.debut)}.`
   const html = [paragraphe(echapper(bonjour)), paragraphe(echapper(intro))]
-  const text = [...(annulation ? ['FORMATION ANNULÉE', ''] : []), bonjour, '', intro, '']
+  const text = [bonjour, '', intro, '']
   if (d.type === 'formateur_modification' && !maintenue(d)) {
     const c = changements(avant, d.details?.apres ?? {})
     html.push(...c.html)
@@ -334,7 +335,7 @@ export function construireEmail(d: DonneesEmail): { sujet: string; html: string;
   if (pourFormateur(d)) return emailFormateur(d, bonjour)
   const titre = sujet(d)
   const html: string[] = [paragraphe(echapper(bonjour))]
-  const text: string[] = [...(estAnnulation(d) ? ['FORMATION ANNULÉE', ''] : []), bonjour, '']
+  const text: string[] = [bonjour, '']
   const plusieurs = d.seances.length > 1
   const lienSuivi = () => {
     html.push(paragraphe(`Retrouvez à tout moment vos formations, leurs dates et leurs lieux sur votre espace de suivi, avec votre adresse email.`))
