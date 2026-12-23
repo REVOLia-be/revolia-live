@@ -43,6 +43,7 @@ select test.verifier(jsonb_array_length(public.admin_accueil()->'invitations') =
 select test.verifier(not public.admin_accueil()->'fiches' @> '[{"nom":"Noa Nouveau"}]', 'fiche invitée retirée du choix');
 select public.admin_inviter_formateur(null, 'Pas Vérifié', 'Pas.Verifie@exemple.be', null);
 select public.admin_inviter_formateur(null, 'Curieux', 'curieux@exemple.be', null);
+select test.verifier((select string_agg(x->>'email' || '=' || (x->>'relie'), ',' order by x->>'email') from jsonb_array_elements(public.admin_accueil()->'invitations') x) = 'curieux@exemple.be=false,noa.nouveau@exemple.be=true,pas.verifie@exemple.be=false', 'invitation sans fiche signalée');
 select public.admin_annuler_invitation((select (x->>'id')::uuid from jsonb_array_elements(public.admin_accueil()->'invitations') x where x->>'email' = 'curieux@exemple.be'));
 reset role;
 select test.verifier((select rappels from public.suivi_formateurs where notion_id = 'ac-1'), 'rappels activés');
@@ -99,6 +100,14 @@ select test.verifier(test.ac_etapes() = 'agenda,essai,jours,profil,quiz', 'une �
 -- ===== 5. Suivi par l'administration, compte désactivé =====
 select test.pf_qui('b0');
 select test.verifier((public.admin_accueil()->'parcours'->'00000000-0000-0000-0000-0000000000b1'->>'essai')::boolean, 'avancement visible');
+select test.verifier(public.admin_accueil()->'sans_fiche' = '[]', 'invitée avec fiche : rien à signaler');
+reset role;
+update public.suivi_formateurs set absent_de_notion = true where notion_id = 'ac-1';
+set role authenticated;
+select test.verifier(public.admin_accueil()->'sans_fiche' = '["00000000-0000-0000-0000-0000000000b1"]', 'invitée sans fiche : signalée, elle seule');
+reset role;
+update public.suivi_formateurs set absent_de_notion = false where notion_id = 'ac-1';
+set role authenticated;
 select test.verifier(not (public.formateur_accueil()->>'invite')::boolean, 'compte ancien : pas de rappel');
 select public.admin_modifier_formateur('00000000-0000-0000-0000-0000000000b1', false, false);
 select test.doit_echouer('select public.admin_inviter_formateur(test.ac_fiche(''ac-1''), null, null, false)', 'Réactive');

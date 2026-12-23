@@ -24,6 +24,7 @@ export default function InviterFormateur({ accueil, recharger }: { accueil: Accu
   const [aCopier, setACopier] = useState<string | null>(null) // copie refusée par le navigateur : lien montré, à copier à la main
 
   const fiche = accueil.fiches.find((f) => f.id === choix)
+  const ficheExistante = accueil.fiches.find((f) => f.email && f.email === email.trim().toLowerCase())
   const pret = fiche ? Boolean(fiche.email) : choix === AUTRE && Boolean(nom.trim() && email.trim())
 
   async function agir(action: () => Promise<void>, message: string) {
@@ -114,7 +115,18 @@ export default function InviterFormateur({ accueil, recharger }: { accueil: Accu
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="prenom@exemple.be" className={CHAMP} />
               </label>
             </div>
-            <p className="text-sm text-gris">Sans fiche dans Notion à cette adresse, « Mon planning » restera vide.</p>
+            {ficheExistante ? (
+              <p className="text-base">
+                Cette adresse est celle de la fiche de {ficheExistante.nom}.{' '}
+                <button type="button" className={LIEN} onClick={() => setChoix(ficheExistante.id)}>
+                  Choisir cette fiche
+                </button>
+              </p>
+            ) : /@.+\../.test(email) && (
+              <p className="rounded-champ bg-selectionDoux px-4 py-3 text-base">
+                <b className="font-semibold">Pas de fiche « Formateurs » à cette adresse.</b> Cette personne pourra créer et animer des quiz, mais pas relier son agenda ni indiquer ses jours. Pour tout ouvrir, crée sa fiche dans Notion avec cette adresse.
+              </p>
+            )}
           </div>
         )}
         <Bouton type="submit" className="sm:w-auto sm:self-start" disabled={!pret || occupe}>
@@ -152,6 +164,7 @@ export default function InviterFormateur({ accueil, recharger }: { accueil: Accu
                   <span className="block text-sm text-gris [overflow-wrap:anywhere]">
                     {i.email} · invité le {date(i.cree_le)}
                   </span>
+                  {i.relie === false && <span className="block text-sm">Pas de fiche « Formateurs » à cette adresse dans Notion.</span>}
                 </span>
                 <button type="button" className={LIEN} disabled={occupe} aria-label={`Copier le lien pour ${i.nom ?? i.email}`} onClick={() => void copier(i.email)}>
                   Copier le lien
