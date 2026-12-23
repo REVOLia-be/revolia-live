@@ -4,6 +4,7 @@ import Bouton from '../Bouton'
 import { appelerRpc } from '../../lib/api'
 import { messageErreur } from '../../lib/erreurs'
 import { lireModeAnimation, memoriserModeAnimation, type ModeAnimation } from '../../lib/modeAnimation'
+import { preparerOnglet, type NouvelOnglet } from '../../lib/nouvelOnglet'
 import { supabase } from '../../lib/supabase'
 
 const formatLancee = new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -14,11 +15,14 @@ export default function PanneauLancement({
   libelle = 'Lancer',
   desactive = false,
   raisonDesactive,
+  onNouvelOnglet,
 }: {
   quizId: string
   libelle?: string
   desactive?: boolean
   raisonDesactive?: string
+  /** Si présent : la session s'ouvre dans un nouvel onglet, et cette fonction est appelée ensuite. */
+  onNouvelOnglet?: () => void
 }) {
   const navigate = useNavigate()
   const [parTable, setParTable] = useState(false)
@@ -30,6 +34,7 @@ export default function PanneauLancement({
 
   // Avant de lancer : y a-t-il déjà une session non terminée pour ce quiz ? La relancer l'archiverait.
   async function verifierPuisLancer() {
+    const onglet = onNouvelOnglet && preparerOnglet()
     setLancement(true)
     setErreur(null)
     try {
@@ -42,6 +47,7 @@ export default function PanneauLancement({
         .limit(1)
       const existante = data?.[0] as { cree_le: string } | undefined
       if (existante) {
+        onglet?.fermer()
         const d = new Date(existante.cree_le)
         setEnCours(Number.isNaN(d.getTime()) ? 'une date inconnue' : formatLancee.format(d))
         setLancement(false)
@@ -50,10 +56,10 @@ export default function PanneauLancement({
     } catch {
       // la vérification est une aide : si elle échoue, le lancement continue
     }
-    await lancer()
+    await lancer(onglet)
   }
 
-  async function lancer() {
+  async function lancer(onglet: NouvelOnglet | undefined = onNouvelOnglet && preparerOnglet()) {
     setLancement(true)
     setErreur(null)
     setEnCours(null)
@@ -69,8 +75,13 @@ export default function PanneauLancement({
       })
       memoriserModeAnimation(mode)
       // Un écran : directement la projection (avec sa barre de commandes). Deux écrans : la régie, qui ouvre la projection.
-      navigate(mode === 'un_ecran' ? `/presenter/${resultat.session_id}` : `/formateur/regie/${resultat.session_id}`)
+      const adresse = mode === 'un_ecran' ? `/presenter/${resultat.session_id}` : `/formateur/regie/${resultat.session_id}`
+      if (onglet?.aller(adresse)) {
+        setLancement(false)
+        onNouvelOnglet?.()
+      } else navigate(adresse)
     } catch (e) {
+      onglet?.fermer()
       setErreur(messageErreur(e))
       setLancement(false)
     }
