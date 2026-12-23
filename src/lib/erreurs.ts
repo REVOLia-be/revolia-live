@@ -3,6 +3,10 @@
 
 const MOTIFS_RESEAU = /failed to fetch|networkerror|network request failed|load failed|fetch failed|network error/i
 
+// Codes que nos fonctions Postgres donnent à leurs messages en français. Tout autre code Postgres
+// (5 caractères) vient de la base elle-même : son message est technique et en anglais.
+const CODES_MAISON = new Set(['22023', '23505', '28000', '42501', '53400', '55000', 'P0001', 'P0002'])
+
 export const MESSAGE_RESEAU = 'Connexion perdue. On réessaie…'
 
 function lireChamp(erreur: unknown, champ: string): unknown {
@@ -41,6 +45,7 @@ export function messageErreur(erreur: unknown): string {
   // Message technique brut de la base ou de l'API (anglais, code PGRST…) : jamais montré.
   const technique =
     (code?.startsWith('PGRST') ?? false) ||
+    (code !== undefined && /^[0-9A-Z]{5}$/.test(code) && !CODES_MAISON.has(code)) ||
     /^(jwt|permission denied|new row|duplicate key|invalid input|could not|relation|function|column|null value|violates)/i.test(
       typeof message === 'string' ? message : '',
     )

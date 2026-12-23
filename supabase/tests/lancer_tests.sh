@@ -10,6 +10,12 @@ for f in ../migrations/*.sql; do
   # pg_cron n'existe pas en local : on saute la planification
   sed -e '/pg_cron/d' -e '/cron.schedule/d' "$f" | psql -q -v ON_ERROR_STOP=1 -d "$BASE"
 done
+# Même protection qu'en ligne, si l'extension pg-safeupdate est installée sur cet ordinateur.
+if [ -e "$(pg_config --pkglibdir 2>/dev/null)/safeupdate.so" ]; then
+  psql -q -d "$BASE" -c "alter database $BASE set session_preload_libraries = 'safeupdate'"
+  echo "Protection « where obligatoire » active, comme en ligne."
+fi
+psql -v ON_ERROR_STOP=1 -d "$BASE" -f 05_where_obligatoire.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 10_scenario.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 20_vue_participant.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 30_admin.sql

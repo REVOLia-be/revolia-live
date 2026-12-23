@@ -140,7 +140,7 @@ select test.doit_echouer(format('select public.atelier_resolu(%L)', current_sett
 select test.doit_echouer(format('select public.atelier_en_route(%L)', current_setting('test.pb')), 'n''animes pas');
 select test.doit_echouer(format('select public.projeter_rendu(%L, null)', current_setting('test.s5')), 'n''animes pas');
 select test.doit_echouer($$insert into public.progression_atelier (session_id, question_id, participant_id) values (current_setting('test.s5')::uuid, current_setting('test.qat')::uuid, current_setting('test.pb')::uuid)$$, 'permission denied');
-select test.doit_echouer($$update public.rendus_atelier set texte = 'triche'$$, 'permission denied');
+select test.doit_echouer($$update public.rendus_atelier set texte = 'triche' where true$$, 'permission denied');
 reset role;
 
 -- Un intrus connecté (non participant) ne peut rien faire

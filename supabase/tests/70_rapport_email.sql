@@ -111,7 +111,7 @@ select test.doit_echouer($$select public.admin_modifier_reglages_quiz('70000000-
 select test.doit_echouer($$select public.admin_autoriser_rapport_formateur('00000000-0000-0000-0000-0000000000f3', false)$$, 'Réservé à l''administration');
 select test.doit_echouer($$select public.admin_nommer_formateur('00000000-0000-0000-0000-0000000000f3', 'Pirate')$$, 'Réservé à l''administration');
 select test.verifier((select count(*) from public.parametres_generaux) = 0, 'un formateur ne lit pas parametres_generaux');
-update public.parametres_generaux set rapport_actif = true;
+update public.parametres_generaux set rapport_actif = true where true;
 select test.verifier((select count(*) from public.reglages_quiz) = 0, 'un formateur ne lit pas reglages_quiz');
 select test.doit_echouer($$insert into public.reglages_quiz (quiz_id, rapport) values ('70000000-0000-0000-0000-000000000001', 'actif')$$, 'row-level security');
 select test.doit_echouer($$select * from public.demandes_rapport$$, 'permission denied');
