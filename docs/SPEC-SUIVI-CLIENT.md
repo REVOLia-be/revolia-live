@@ -71,6 +71,7 @@ Principe : une page montre l'essentiel et ce qui demande une action ; le détail
 - Une annulation reste visible, titre « Annulée : … », sans bloquer la plage horaire (pas de `STATUS:CANCELLED`, que des agendas font disparaître). Horaire à confirmer : journée entière.
 - Fin : par la personne, par la console (« Arrêter ses agendas synchronisés »), quand l'accès est coupé (définitif), ou après 90 jours sans lecture. L'adresse renvoie alors un planning **vide**, pour que l'agenda efface ses séances ; une panne renvoie une erreur, pour qu'il les garde. Ligne effacée 90 jours après la fin, l'adresse répond alors 404.
 - L'agenda décide de sa fréquence de lecture : Outlook environ 3 heures, parfois plus de 24 ; Google ne publie rien (souvent un jour). La page de suivi et les emails font foi.
+- Nom de l'agenda : le flux envoie « Formations REVOLia » (`NAME` et `X-WR-CALNAME`). Google affiche d'abord l'adresse, puis ce nom une fois le flux lu (nom relevé dans un vrai compte Google le 23/12/2026) ; il faut sans doute recharger la page. Les étapes affichées le disent, et expliquent comment renommer l'agenda à la main.
 - Trajet : Cloudflare Pages (`functions/_middleware.js`, route `/agenda/*`) met le jeton dans un en-tête, puis la fonction `suivi-agenda` (sans vérification JWT) appelle `suivi_agenda_flux` (service_role).
 - Mise en production, dans cet ordre : migration ; fonction `suivi-agenda` (sans vérification JWT) ; fusion.
 - Tests : `supabase/tests/99f_suivi_agenda.sql`, `node --experimental-strip-types scripts/test-suivi-agenda.mjs`.

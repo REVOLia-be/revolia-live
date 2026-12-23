@@ -8,21 +8,27 @@ import { Avis, BOUTON, BOUTON_LEGER, Choix, LIEN } from './Elements'
 // Page de suivi : vouvoiement. « Mon planning » du formateur : tutoiement (prop tu).
 // L'adresse n'est montrée qu'une fois (la base n'en garde que l'empreinte). Voir docs/SPEC-SUIVI-CLIENT.md.
 
+// Nom envoyé par le flux (supabase/functions/suivi-agenda/flux.ts). Chaque agenda décide quand il l'affiche.
+const NOM_AGENDA = 'Formations REVOLia'
+
 const ETAPES: Record<TypeAgenda, string[]> = {
   google: [
     'Sur un ordinateur, ouvrir Google Agenda (l’application du téléphone ne permet pas cet ajout).',
     'À gauche, à côté de « Autres agendas », cliquer sur +, puis sur « À partir de l’URL ».',
     'Coller l’adresse, puis cliquer sur « Ajouter l’agenda ».',
+    `Google affiche d’abord l’adresse à la place du nom. Recharger la page après quelques minutes : l’agenda s’appelle alors « ${NOM_AGENDA} ».`,
+    'Si l’adresse reste affichée : passer la souris sur l’agenda, cliquer sur ⋮, puis sur « Paramètres », et changer le nom.',
   ],
   outlook: [
     'Ouvrir Outlook sur le web, puis le calendrier.',
     'Cliquer sur « Ajouter un calendrier », puis sur « S’abonner à partir du web ».',
-    'Coller l’adresse, puis cliquer sur « Importer ».',
+    `Coller l’adresse, écrire « ${NOM_AGENDA} » si Outlook demande un nom, puis cliquer sur « Importer ».`,
   ],
   apple: [
     'Sur cet iPhone, cet iPad ou ce Mac, toucher « Ouvrir dans Calendrier », puis confirmer.',
     'Si rien ne s’ouvre sur Mac : dans Calendrier, choisir « Fichier », « Nouvel abonnement à un calendrier », puis coller l’adresse.',
     'Choisir iCloud comme compte pour voir les formations sur tous les appareils Apple.',
+    `Si Apple propose l’adresse comme nom, la remplacer par « ${NOM_AGENDA} ».`,
   ],
   autre: ['Dans l’agenda, chercher « S’abonner à un calendrier » ou « Ajouter par URL ».', 'Coller l’adresse. Ne pas utiliser « Importer un fichier » : ce serait une copie, sans mise à jour.'],
 }
