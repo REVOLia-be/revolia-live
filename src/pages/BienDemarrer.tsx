@@ -11,11 +11,12 @@ import FenetreAgenda from '../composants/suivi/FenetreAgenda'
 import { afficherAccueil, lireAccueil, NOMBRE_ETAPES, nombreFaites, type Accueil, type EtapeAccueil } from '../lib/accueil'
 import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
+import { preparerOnglet } from '../lib/nouvelOnglet'
 import { creerQuizDemo, creerQuizVide, trouverQuizDemo } from '../lib/quiz'
 import { AGENDAS_FORMATEUR } from '../lib/suivi'
 
 // « Bien démarrer » : cinq étapes pour prendre l'outil en main, cochées d'après ce que la personne a vraiment fait.
-// Aucun ordre imposé, aucune note. Voir docs/SPEC-ACCUEIL-FORMATEURS.md.
+// Aucun ordre imposé, aucune note. Ce qui mène ailleurs s'ouvre dans un nouvel onglet : cette page reste ouverte. Voir docs/SPEC-ACCUEIL-FORMATEURS.md.
 
 export default function BienDemarrer() {
   const formateur = useFormateur()
@@ -52,6 +53,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
   const [occupe, setOccupe] = useState(false)
   const [profil, setProfil] = useState(false)
   const [demo, setDemo] = useState<string | null>(null)
+  const [premierQuiz, setPremierQuiz] = useState<string | null>(null) // créé depuis cette page : on y retourne, sans en créer un autre
   const [agenda, setAgenda] = useState(false)
 
   const charger = useCallback(async () => {
@@ -67,8 +69,24 @@ function Etapes({ formateurId }: { formateurId: string }) {
     // Retour sur l'onglet (après l'agenda, ou le quiz sur le téléphone) : les étapes faites entre-temps se cochent.
     const auRetour = () => document.visibilityState === 'visible' && void charger()
     document.addEventListener('visibilitychange', auRetour)
-    return () => document.removeEventListener('visibilitychange', auRetour)
+    window.addEventListener('focus', auRetour) // fenêtres côte à côte : la page n'a jamais été cachée
+    return () => {
+      document.removeEventListener('visibilitychange', auRetour)
+      window.removeEventListener('focus', auRetour)
+    }
   }, [charger])
+
+  async function creerPremierQuiz() {
+    const onglet = preparerOnglet()
+    try {
+      const id = await creerQuizVide(formateurId)
+      setPremierQuiz(id)
+      if (!onglet.aller(`/formateur/quiz/${id}`)) navigate(`/formateur/quiz/${id}`)
+    } catch (e) {
+      onglet.fermer()
+      throw e
+    }
+  }
 
   async function agir(action: () => Promise<void>) {
     setOccupe(true)
@@ -104,7 +122,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
   const faites = nombreFaites(etapes)
   const prenom = accueil.nom?.split(' ')[0]
 
-  const lignes: { cle: EtapeAccueil; titre: string; aide: string; action: string; faire: () => void; bloquee?: boolean }[] = [
+  const lignes: { cle: EtapeAccueil; titre: string; aide: string; action: string; faire?: () => void; vers?: string; bloquee?: boolean }[] = [
     {
       cle: 'profil',
       titre: 'Vérifier ton profil',
@@ -123,8 +141,9 @@ function Etapes({ formateurId }: { formateurId: string }) {
       cle: 'quiz',
       titre: 'Créer ton premier quiz',
       aide: 'Trois questions sur ton sujet suffisent. Pense à enregistrer.',
-      action: etapes.quiz ? 'Voir mes quiz' : 'Créer',
-      faire: () => (etapes.quiz ? navigate('/formateur') : void agir(async () => navigate(`/formateur/quiz/${await creerQuizVide(formateurId)}`))),
+      action: etapes.quiz ? 'Voir mes quiz' : premierQuiz ? 'Continuer' : 'Créer',
+      vers: etapes.quiz ? '/formateur' : premierQuiz ? `/formateur/quiz/${premierQuiz}` : undefined,
+      faire: () => void agir(creerPremierQuiz),
     },
     {
       cle: 'agenda',
@@ -143,7 +162,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
       titre: 'Indiquer tes jours',
       aide: relie || etapes.jours ? 'Libres ou réservés à REVOLia, pour qu’on te propose les bonnes dates.' : 'Cette étape s’ouvrira en même temps que l’agenda.',
       action: etapes.jours ? 'Modifier' : 'Choisir',
-      faire: () => navigate('/formateur/planning?vue=jours'),
+      vers: '/formateur/planning?vue=jours',
       bloquee: !relie,
     },
   ]
@@ -192,18 +211,23 @@ function Etapes({ formateurId }: { formateurId: string }) {
               <h2 className="font-texte text-lg font-semibold leading-snug tracking-normal">{l.titre}</h2>
               <p className="text-base text-gris">{l.aide}</p>
             </div>
-            {!l.bloquee && (
-              <button type="button" disabled={occupe} aria-label={`${l.action} : ${l.titre}`} onClick={l.faire} className={`${l.cle === suivante ? BOUTON : BOUTON_LEGER} max-sm:ml-[3.25rem]`}>
-                {l.action}
-              </button>
-            )}
+            {!l.bloquee &&
+              (l.vers ? (
+                <Link to={l.vers} target="_blank" aria-label={`${l.action} : ${l.titre} (nouvel onglet)`} className={`${l.cle === suivante ? BOUTON : BOUTON_LEGER} max-sm:ml-[3.25rem]`}>
+                  {l.action}
+                </Link>
+              ) : (
+                <button type="button" disabled={occupe} aria-label={`${l.action} : ${l.titre}`} onClick={l.faire} className={`${l.cle === suivante ? BOUTON : BOUTON_LEGER} max-sm:ml-[3.25rem]`}>
+                  {l.action}
+                </button>
+              ))}
           </li>
         ))}
       </ol>
 
       <p className="text-base text-gris">
         Un souci technique ? Écris à Victorien. Pour tout le reste, passe par JF.{' '}
-        <Link to="/formateur" className="inline-flex min-h-[44px] items-center font-semibold text-vertFonce underline underline-offset-4">
+        <Link to="/formateur" target="_blank" className="inline-flex min-h-[44px] items-center font-semibold text-vertFonce underline underline-offset-4">
           Aller à mes quiz
         </Link>
       </p>
@@ -226,7 +250,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
               <li>Scanne le QR code avec ton téléphone et choisis un pseudo.</li>
               <li>Réponds aux trois questions, puis va jusqu’à « Terminer le quiz ».</li>
             </ol>
-            <PanneauLancement quizId={demo} libelle="Lancer l’essai" />
+            <PanneauLancement quizId={demo} libelle="Lancer l’essai" onNouvelOnglet={() => setDemo(null)} />
           </div>
         </Fenetre>
       )}

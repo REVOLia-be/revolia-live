@@ -23,7 +23,7 @@ Cinq étapes, dans l'ordre voulu, aucune obligatoire. Elles se cochent d'après 
 | Agenda | l'agenda a lu l'adresse d'abonnement au moins une fois |
 | Jours | au moins un jour est indiqué dans « Mes jours » |
 
-« Mes jours » fait foi pour les disponibilités. Contact affiché : Victorien pour la technique, JF pour le reste.
+« Mes jours » fait foi pour les disponibilités. Ce qui mène à une autre page s'ouvre dans un nouvel onglet ; au retour sur « Bien démarrer », les étapes faites se cochent sans recharger. Contact affiché : Victorien pour la technique, JF pour le reste.
 
 Un formateur invité arrive sur cette page à sa première connexion. Tant que tout n'est pas fait, le lien est en tête du menu et un rappel d'une ligne figure dans « Mes quiz ». Ensuite le lien passe en bas du menu. Les formateurs plus anciens ont la page, sans rappel.
 
