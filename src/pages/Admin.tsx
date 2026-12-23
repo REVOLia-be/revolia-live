@@ -488,6 +488,9 @@ function OngletFormateurs({
                 session : {dateCourte(f.derniere_session)}
               </p>
               {accueil?.parcours[f.id] && <Parcours etapes={accueil.parcours[f.id]} />}
+              {accueil?.sans_fiche?.includes(f.id) && (
+                <p className="text-base">Agenda et jours pas encore ouverts : crée sa fiche « Formateurs » dans Notion avec cette adresse.</p>
+              )}
             </div>
             {f.nom !== undefined && (
               <label className="flex flex-col gap-1 text-base font-semibold">

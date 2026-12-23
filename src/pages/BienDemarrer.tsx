@@ -102,7 +102,6 @@ function Etapes({ formateurId }: { formateurId: string }) {
   const { etapes, relie } = accueil
   const faites = nombreFaites(etapes)
   const prenom = accueil.nom?.split(' ')[0]
-  const pasRelie = 'Ton compte n’est pas encore relié à ta fiche de formateur. Demande à JF de vérifier ton adresse email.'
 
   const lignes: { cle: EtapeAccueil; titre: string; aide: string; action: string; faire: () => void; bloquee?: boolean }[] = [
     {
@@ -130,7 +129,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
       cle: 'agenda',
       titre: 'Relier ton agenda',
       aide: !relie
-        ? pasRelie
+        ? 'Cette étape s’ouvrira quand JF aura préparé ta fiche de formateur. Tu n’as rien à faire.'
         : accueil.agenda_en_attente
           ? 'Adresse créée. L’étape se cochera quand ton agenda l’aura lue.'
           : 'Tes formations REVOLia apparaissent dans Google, Outlook ou Apple.',
@@ -141,7 +140,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
     {
       cle: 'jours',
       titre: 'Indiquer tes jours',
-      aide: relie ? 'Libres ou réservés à REVOLia, pour qu’on te propose les bonnes dates.' : pasRelie,
+      aide: relie ? 'Libres ou réservés à REVOLia, pour qu’on te propose les bonnes dates.' : 'Cette étape s’ouvrira en même temps que l’agenda.',
       action: etapes.jours ? 'Modifier' : 'Choisir',
       faire: () => navigate('/formateur/planning?vue=jours'),
       bloquee: !relie,

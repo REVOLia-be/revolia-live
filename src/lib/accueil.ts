@@ -66,12 +66,16 @@ export interface Invitation {
   nom: string | null
   email: string
   cree_le: string
+  /** Une fiche « Formateurs » de Notion porte cette adresse. */
+  relie?: boolean
 }
 export interface AccueilAdmin {
   fiches: FicheAInviter[]
   invitations: Invitation[]
   /** Par identifiant de compte, seulement pour les personnes invitées. */
   parcours: Record<string, EtapesAccueil>
+  /** Comptes invités dont l'adresse n'est sur aucune fiche Notion. */
+  sans_fiche?: string[]
 }
 export const lireAccueilAdmin = () => appelerRpc<AccueilAdmin>('admin_accueil')
 export const inviterFiche = (fiche: string, rappels: boolean) =>
