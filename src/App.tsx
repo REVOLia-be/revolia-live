@@ -9,6 +9,7 @@ import MesSessions from './pages/MesSessions'
 import MonPlanning from './pages/MonPlanning'
 import Utilisation from './pages/Utilisation'
 import Connexions from './pages/Connexions'
+import Preferences from './pages/Preferences'
 import ConsentementOAuth from './pages/ConsentementOAuth'
 import EditionQuiz from './pages/EditionQuiz'
 import Apercu from './pages/Apercu'
@@ -49,6 +50,7 @@ export default function App() {
       <Route path="/formateur/planning" element={<MonPlanning />} />
       <Route path="/formateur/utilisation" element={<Utilisation />} />
       <Route path="/formateur/connexions" element={<Connexions />} />
+      <Route path="/formateur/preferences" element={<Preferences />} />
       <Route path="/oauth/consent" element={<ConsentementOAuth />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/admin/suivi" element={<SuiviAdmin />} />

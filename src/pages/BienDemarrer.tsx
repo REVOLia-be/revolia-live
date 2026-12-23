@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import EspaceFormateur from '../composants/EspaceFormateur'
 import Fenetre from '../composants/Fenetre'
+import FormulaireProfil from '../composants/FormulaireProfil'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import PanneauLancement from '../composants/edition/PanneauLancement'
 import { Avis, BOUTON, BOUTON_LEGER } from '../composants/suivi/Elements'
 import FenetreAgenda from '../composants/suivi/FenetreAgenda'
-import { confirmerProfil, lireAccueil, NOMBRE_ETAPES, nombreFaites, type Accueil, type EtapeAccueil } from '../lib/accueil'
+import { afficherAccueil, lireAccueil, NOMBRE_ETAPES, nombreFaites, type Accueil, type EtapeAccueil } from '../lib/accueil'
 import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
 import { creerQuizDemo, creerQuizVide, trouverQuizDemo } from '../lib/quiz'
@@ -128,7 +129,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
     {
       cle: 'agenda',
       titre: 'Relier ton agenda',
-      aide: !relie
+      aide: !relie && !etapes.agenda
         ? 'Cette étape s’ouvrira quand JF aura préparé ta fiche de formateur. Tu n’as rien à faire.'
         : accueil.agenda_en_attente
           ? 'Adresse créée. L’étape se cochera quand ton agenda l’aura lue.'
@@ -140,7 +141,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
     {
       cle: 'jours',
       titre: 'Indiquer tes jours',
-      aide: relie ? 'Libres ou réservés à REVOLia, pour qu’on te propose les bonnes dates.' : 'Cette étape s’ouvrira en même temps que l’agenda.',
+      aide: relie || etapes.jours ? 'Libres ou réservés à REVOLia, pour qu’on te propose les bonnes dates.' : 'Cette étape s’ouvrira en même temps que l’agenda.',
       action: etapes.jours ? 'Modifier' : 'Choisir',
       faire: () => navigate('/formateur/planning?vue=jours'),
       bloquee: !relie,
@@ -153,7 +154,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
       <div>
         <h1 className="text-3xl [overflow-wrap:anywhere]">{prenom ? `Bienvenue, ${prenom}` : 'Bien démarrer'}</h1>
         <p className="mt-1 text-base text-gris">
-          {faites === NOMBRE_ETAPES ? 'Tu as tout parcouru. Cette page reste ici si tu veux y revenir.' : 'Cinq étapes pour prendre REVOLia Live en main. Avance à ton rythme, dans l’ordre que tu veux.'}
+          {faites === NOMBRE_ETAPES ? 'Tu as tout parcouru.' : 'Cinq étapes pour prendre REVOLia Live en main. Avance à ton rythme, dans l’ordre que tu veux.'}
         </p>
         <div aria-hidden className="mt-4 h-2 max-w-xs overflow-hidden rounded-pilule bg-filet">
           <div className="h-full rounded-pilule bg-vert transition-[width]" style={{ width: `${(faites / NOMBRE_ETAPES) * 100}%` }} />
@@ -161,6 +162,24 @@ function Etapes({ formateurId }: { formateurId: string }) {
         <p className="mt-2 text-sm text-gris">
           {faites} étape{faites > 1 ? 's' : ''} sur {NOMBRE_ETAPES}
         </p>
+        {faites === NOMBRE_ETAPES && !accueil.masque && (
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button
+              type="button"
+              className={BOUTON}
+              disabled={occupe}
+              onClick={() =>
+                void agir(async () => {
+                  await afficherAccueil(false)
+                  navigate('/formateur')
+                })
+              }
+            >
+              Ne plus afficher
+            </button>
+            <p className="text-base text-gris">Tu pourras remettre cette page depuis « Préférences ».</p>
+          </div>
+        )}
       </div>
 
       {erreur && <Avis erreur>{erreur}</Avis>}
@@ -241,40 +260,9 @@ function Pastille({ faite, children }: { faite: boolean; children: ReactNode }) 
 }
 
 function FenetreProfil({ accueil, onFermer, onFait }: { accueil: Accueil; onFermer: () => void; onFait: () => void }) {
-  const [nom, setNom] = useState(accueil.nom ?? '')
-  const [envoi, setEnvoi] = useState(false)
-  const [erreur, setErreur] = useState<string | null>(null)
-
-  async function valider(e: FormEvent) {
-    e.preventDefault()
-    if (envoi || !nom.trim()) return
-    setEnvoi(true)
-    setErreur(null)
-    try {
-      await confirmerProfil(nom)
-      onFait()
-    } catch (err) {
-      setErreur(messageErreur(err))
-      setEnvoi(false)
-    }
-  }
-
   return (
     <Fenetre titre="Ton profil" onFermer={onFermer} fermerDehors={false}>
-      <form onSubmit={(e) => void valider(e)} className="flex flex-col gap-4 text-base">
-        <label className="flex flex-col gap-1 font-semibold">
-          Prénom et nom
-          <input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={80} autoComplete="name" className="min-h-[48px] rounded-champ border border-trait bg-blanc px-4 font-normal" />
-          <span className="text-sm font-normal text-gris">Affiché dans le rapport des participants : « Animé par … ».</span>
-        </label>
-        <p>
-          Ton adresse : <b className="font-semibold [overflow-wrap:anywhere]">{accueil.email}</b>. Elle sert à te connecter et à relier ton planning. Pour la changer, demande à JF.
-        </p>
-        {erreur && <Avis erreur>{erreur}</Avis>}
-        <button type="submit" className={`${BOUTON} sm:self-start`} disabled={envoi || !nom.trim()}>
-          {envoi ? 'Un instant…' : 'C’est correct'}
-        </button>
-      </form>
+      <FormulaireProfil accueil={accueil} bouton="C’est correct" onFait={onFait} />
     </Fenetre>
   )
 }

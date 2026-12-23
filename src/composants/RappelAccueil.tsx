@@ -10,7 +10,7 @@ export default function RappelAccueil() {
   useEffect(() => {
     let actif = true
     lireAccueil()
-      .then((a) => actif && a.invite && setFaites(nombreFaites(a.etapes)))
+      .then((a) => actif && a.invite && !a.masque && setFaites(nombreFaites(a.etapes)))
       .catch(() => undefined)
     return () => {
       actif = false

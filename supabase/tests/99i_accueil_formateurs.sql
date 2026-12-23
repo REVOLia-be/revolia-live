@@ -18,6 +18,7 @@ create function test.ac_etapes() returns text language sql as $$
 set role anon;
 select test.doit_echouer('select public.formateur_accepter_invitation()', 'permission');
 select test.doit_echouer('select public.admin_accueil()', 'permission');
+select test.doit_echouer('select public.formateur_afficher_accueil(false)', 'permission');
 reset role;
 select test.pf_qui('b2');
 set role authenticated;
@@ -26,6 +27,7 @@ select test.doit_echouer('select public.admin_inviter_formateur(null, ''Moi'', '
 select test.doit_echouer('select public.admin_annuler_invitation(gen_random_uuid())', 'administrateurs');
 select test.doit_echouer('select public.formateur_accueil()', 'formateurs');
 select test.doit_echouer('select public.formateur_confirmer_profil(''X'')', 'formateurs');
+select test.doit_echouer('select public.formateur_afficher_accueil(false)', 'formateurs');
 select test.doit_echouer('select * from public.formateurs_invitations', 'permission');
 select test.doit_echouer('select * from public.formateurs_accueil', 'permission');
 select test.doit_echouer('select public.accueil_etapes(auth.uid())', 'permission');
@@ -96,6 +98,16 @@ reset role;
 delete from public.sessions where id = (select id from ac_s);
 set role authenticated;
 select test.verifier(test.ac_etapes() = 'agenda,essai,jours,profil,quiz', 'une étape faite le reste après effacement');
+
+-- « Ne plus afficher », puis remettre : les étapes ne bougent pas.
+select test.verifier(not (public.formateur_accueil()->>'masque')::boolean, 'affichée par défaut');
+select public.formateur_afficher_accueil(false);
+select test.verifier((public.formateur_accueil()->>'masque')::boolean and test.ac_etapes() = 'agenda,essai,jours,profil,quiz', 'masquée, étapes gardées');
+select test.pf_qui('b0');
+select test.verifier(not (public.formateur_accueil()->>'masque')::boolean, 'masquée pour elle seule');
+select test.pf_qui('b1');
+select public.formateur_afficher_accueil(true);
+select test.verifier(not (public.formateur_accueil()->>'masque')::boolean, 'remise');
 
 -- ===== 5. Suivi par l'administration, compte désactivé =====
 select test.pf_qui('b0');

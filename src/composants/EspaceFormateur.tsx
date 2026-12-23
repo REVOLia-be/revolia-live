@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import LogoMarque from './LogoMarque'
-import { useParcoursEnCours } from '../lib/accueil'
+import { usePlaceAccueil } from '../lib/accueil'
 import { supabase } from '../lib/supabase'
 
 // Mise en page commune de l'espace formateur : navigation persistante (barre latérale encre sur ordinateur,
 // menu repliable en haut sur téléphone) + zone de travail claire.
 // Les liens visibles dépendent des droits existants (Administration seulement pour un admin).
 
-export type RubriqueFormateur = 'accueil' | 'quiz' | 'sessions' | 'planning' | 'utilisation' | 'connexions' | 'suivi' | 'admin'
+export type RubriqueFormateur = 'accueil' | 'quiz' | 'sessions' | 'planning' | 'utilisation' | 'connexions' | 'preferences' | 'suivi' | 'admin'
 
 interface Lien {
   cle: RubriqueFormateur
@@ -16,7 +16,7 @@ interface Lien {
   vers: string
 }
 
-// Premiers pas : en tête du menu tant que le parcours est en cours, en bas ensuite.
+// Premiers pas : en tête du menu tant que le parcours est en cours, en bas ensuite, absent si la personne l'a masqué.
 const ACCUEIL: Lien = { cle: 'accueil', libelle: 'Bien démarrer', vers: '/formateur/bien-demarrer' }
 const PRINCIPAUX: Lien[] = [
   { cle: 'quiz', libelle: 'Mes quiz', vers: '/formateur' },
@@ -26,6 +26,7 @@ const PRINCIPAUX: Lien[] = [
 const SECONDAIRES: Lien[] = [
   { cle: 'utilisation', libelle: 'Utilisation', vers: '/formateur/utilisation' },
   { cle: 'connexions', libelle: 'Applications connectées', vers: '/formateur/connexions' },
+  { cle: 'preferences', libelle: 'Préférences', vers: '/formateur/preferences' },
 ]
 
 export default function EspaceFormateur({
@@ -118,9 +119,9 @@ function Navigation({
 }) {
   const navigate = useNavigate()
   // « Suivi clients » : la deuxième porte d'entrée, à côté des quiz (administration seulement).
-  const enCours = useParcoursEnCours()
-  const principaux: Lien[] = [...(enCours ? [ACCUEIL] : []), ...PRINCIPAUX, ...(estAdmin ? [{ cle: 'suivi' as const, libelle: 'Suivi clients', vers: '/admin/suivi' }] : [])]
-  const secondaires: Lien[] = [...SECONDAIRES, ...(enCours ? [] : [ACCUEIL]), ...(estAdmin ? [{ cle: 'admin' as const, libelle: 'Administration', vers: '/admin' }] : [])]
+  const place = usePlaceAccueil()
+  const principaux: Lien[] = [...(place === 'tete' ? [ACCUEIL] : []), ...PRINCIPAUX, ...(estAdmin ? [{ cle: 'suivi' as const, libelle: 'Suivi clients', vers: '/admin/suivi' }] : [])]
+  const secondaires: Lien[] = [...SECONDAIRES, ...(place === 'bas' ? [ACCUEIL] : []), ...(estAdmin ? [{ cle: 'admin' as const, libelle: 'Administration', vers: '/admin' }] : [])]
 
   async function sortir() {
     if (avantDeconnexion && !avantDeconnexion()) return
