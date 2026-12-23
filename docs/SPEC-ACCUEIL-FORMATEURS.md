@@ -27,8 +27,10 @@ Cinq étapes, dans l'ordre voulu, aucune obligatoire. Elles se cochent d'après 
 
 Un formateur invité arrive sur cette page à sa première connexion. Tant que tout n'est pas fait, le lien est en tête du menu et un rappel d'une ligne figure dans « Mes quiz ». Ensuite le lien passe en bas du menu. Les formateurs plus anciens ont la page, sans rappel.
 
+Une fois les cinq étapes faites, « Ne plus afficher » retire la page du menu et ramène à « Mes quiz ». Le choix est propre à chaque formateur et le suit d'un appareil à l'autre. « Préférences » (`/formateur/preferences`, bas du menu) permet de la remettre, ou de la masquer avant la fin (le rappel disparaît aussi). On y change aussi son nom. La page reste ouvrable par son adresse.
+
 ## 3. Technique
 
-- Migration `20261223100000_accueil_formateurs.sql` : tables `formateurs_invitations` et `formateurs_accueil`, lues et écrites seulement par fonctions. `20261223120000_accueil_sans_fiche.sql` ajoute le signalement. Tests : `supabase/tests/99i_accueil_formateurs.sql`.
+- Migration `20261223100000_accueil_formateurs.sql` : tables `formateurs_invitations` et `formateurs_accueil`, lues et écrites seulement par fonctions. `20261223120000_accueil_sans_fiche.sql` ajoute le signalement, `20261223140000_accueil_masquer.sql` « Ne plus afficher ». Tests : `supabase/tests/99i_accueil_formateurs.sql`.
 - Les énoncés du quiz de démonstration (`QUIZ_DEMO`, `src/lib/quiz.ts`) sont recopiés dans `accueil_etapes` : les changer aux deux endroits.
 - Mise en ligne : la migration **avant** le site.

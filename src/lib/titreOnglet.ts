@@ -11,6 +11,7 @@ const TITRES: [RegExp, string][] = [
   [/^\/formateur\/sessions/, 'Sessions'],
   [/^\/formateur\/planning/, 'Mon planning'],
   [/^\/formateur\/utilisation/, 'Utilisation'],
+  [/^\/formateur\/preferences/, 'Préférences'],
   [/^\/formateur\/connexions/, 'Connexions'],
   [/^\/formateur\/connexion/, 'Connexion'],
   [/^\/formateur\/quiz\//, 'Éditeur'],

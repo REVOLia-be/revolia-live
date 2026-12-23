@@ -15,6 +15,8 @@ export interface Accueil {
   /** Une fiche « Formateurs » de Notion porte l'adresse du compte. */
   relie: boolean
   agenda_en_attente: boolean
+  /** « Ne plus afficher » : ni lien dans le menu, ni rappel. Choix gardé avec le compte. */
+  masque?: boolean
   etapes: EtapesAccueil
 }
 
@@ -23,35 +25,41 @@ export const NOMBRE_ETAPES = 5
 
 export async function lireAccueil(): Promise<Accueil> {
   const a = await appelerRpc<Accueil>('formateur_accueil')
-  memoriserParcours(a.invite && nombreFaites(a.etapes) < NOMBRE_ETAPES)
+  memoriserPlace(a.masque ? 'masque' : a.invite && nombreFaites(a.etapes) < NOMBRE_ETAPES ? 'tete' : 'bas')
   return a
 }
 export const confirmerProfil = (nom: string) => appelerRpc<void>('formateur_confirmer_profil', { p_nom: nom })
+export async function afficherAccueil(afficher: boolean): Promise<void> {
+  await appelerRpc<void>('formateur_afficher_accueil', { p_afficher: afficher })
+  await lireAccueil() // le menu suit tout de suite
+}
 
-// Le menu met « Bien démarrer » en tête tant que le parcours n'est pas fini, sans relire le serveur à chaque page.
-const CLE = 'revolia-live:accueil-en-cours'
+// Place de « Bien démarrer » dans le menu : en tête tant que le parcours est en cours, en bas ensuite, ou masqué.
+// Copie gardée dans le navigateur, pour ne pas relire le serveur à chaque page ; « Mes quiz » la remet à jour.
+export type PlaceAccueil = 'tete' | 'bas' | 'masque'
+const CLE = 'revolia-live:accueil-menu'
 const abonnes = new Set<() => void>()
-function memoriserParcours(enCours: boolean) {
+function memoriserPlace(place: PlaceAccueil) {
   try {
-    if (enCours) localStorage.setItem(CLE, '1')
-    else localStorage.removeItem(CLE)
+    localStorage.setItem(CLE, place)
   } catch {
     // Mémoire du navigateur refusée : le lien reste simplement en bas du menu.
   }
   abonnes.forEach((prevenir) => prevenir())
 }
-function parcoursEnCours(): boolean {
+function placeMemorisee(): PlaceAccueil {
   try {
-    return localStorage.getItem(CLE) === '1'
+    const place = localStorage.getItem(CLE)
+    return place === 'tete' || place === 'masque' ? place : 'bas'
   } catch {
-    return false
+    return 'bas'
   }
 }
 function abonner(prevenir: () => void) {
   abonnes.add(prevenir)
   return () => void abonnes.delete(prevenir)
 }
-export const useParcoursEnCours = () => useSyncExternalStore(abonner, parcoursEnCours)
+export const usePlaceAccueil = () => useSyncExternalStore(abonner, placeMemorisee)
 
 // --- Administration -----------------------------------------------------------------------
 
