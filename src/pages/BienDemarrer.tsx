@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import EspaceFormateur from '../composants/EspaceFormateur'
 import Fenetre from '../composants/Fenetre'
+import LienAide from '../composants/LienAide'
 import FormulaireProfil from '../composants/FormulaireProfil'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import PanneauLancement from '../composants/edition/PanneauLancement'
@@ -10,6 +11,7 @@ import { Avis, BOUTON, BOUTON_LEGER } from '../composants/suivi/Elements'
 import FenetreAgenda from '../composants/suivi/FenetreAgenda'
 import { afficherAccueil, lireAccueil, NOMBRE_ETAPES, nombreFaites, type Accueil, type EtapeAccueil } from '../lib/accueil'
 import { useFormateur } from '../lib/auth'
+import type { PageGuide } from '../lib/guide'
 import { messageErreur } from '../lib/erreurs'
 import { preparerOnglet } from '../lib/nouvelOnglet'
 import { creerQuizDemo, creerQuizVide, trouverQuizDemo } from '../lib/quiz'
@@ -122,7 +124,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
   const faites = nombreFaites(etapes)
   const prenom = accueil.nom?.split(' ')[0]
 
-  const lignes: { cle: EtapeAccueil; titre: string; aide: string; action: string; faire?: () => void; vers?: string; bloquee?: boolean }[] = [
+  const lignes: { cle: EtapeAccueil; titre: string; aide: string; action: string; faire?: () => void; vers?: string; bloquee?: boolean; guide?: PageGuide }[] = [
     {
       cle: 'profil',
       titre: 'Vérifier ton profil',
@@ -133,6 +135,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
     {
       cle: 'essai',
       titre: 'Essayer un quiz',
+      guide: 'animer',
       aide: 'Lance le quiz de démonstration, rejoins-le avec ton téléphone et va jusqu’au bilan.',
       action: etapes.essai ? 'Recommencer' : 'Essayer',
       faire: () => void agir(async () => setDemo((await trouverQuizDemo(formateurId)) ?? (await creerQuizDemo(formateurId)))),
@@ -140,6 +143,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
     {
       cle: 'quiz',
       titre: 'Créer ton premier quiz',
+      guide: 'quiz',
       aide: 'Trois questions sur ton sujet suffisent. Pense à enregistrer.',
       action: etapes.quiz ? 'Voir mes quiz' : premierQuiz ? 'Continuer' : 'Créer',
       vers: etapes.quiz ? '/formateur' : premierQuiz ? `/formateur/quiz/${premierQuiz}` : undefined,
@@ -148,6 +152,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
     {
       cle: 'agenda',
       titre: 'Relier ton agenda',
+      guide: 'planning',
       aide: !relie && !etapes.agenda
         ? 'Cette étape s’ouvrira quand JF aura préparé ta fiche de formateur. Tu n’as rien à faire.'
         : accueil.agenda_en_attente
@@ -160,6 +165,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
     {
       cle: 'jours',
       titre: 'Indiquer tes jours',
+      guide: 'planning',
       aide: relie || etapes.jours ? 'Libres ou réservés à REVOLia, pour qu’on te propose les bonnes dates.' : 'Cette étape s’ouvrira en même temps que l’agenda.',
       action: etapes.jours ? 'Modifier' : 'Choisir',
       vers: '/formateur/planning?vue=jours',
@@ -211,6 +217,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
               <h2 className="font-texte text-lg font-semibold leading-snug tracking-normal">{l.titre}</h2>
               <p className="text-base text-gris">{l.aide}</p>
             </div>
+            {!l.bloquee && l.guide && <LienAide page={l.guide} sujet={l.titre} className="max-sm:order-last" />}
             {!l.bloquee &&
               (l.vers ? (
                 <Link to={l.vers} target="_blank" aria-label={`${l.action} : ${l.titre} (nouvel onglet)`} className={`${l.cle === suivante ? BOUTON : BOUTON_LEGER} max-sm:ml-[3.25rem]`}>

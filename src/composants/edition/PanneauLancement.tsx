@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import LienAide from '../LienAide'
 import Bouton from '../Bouton'
 import { appelerRpc } from '../../lib/api'
 import { messageErreur } from '../../lib/erreurs'
@@ -162,6 +163,7 @@ export default function PanneauLancement({
           ? "Sur l'écran projeté, la touche F (ou le bouton « Plein écran ») passe en plein écran. La modération des réponses reste dans la régie (« Ouvrir la régie » dans la barre)."
           : "Ouvre la régie pour piloter la session. Utilise ensuite « Ouvrir la projection » pour afficher le quiz aux participants. Sur l'écran projeté, la touche F (ou le bouton « Plein écran ») passe en plein écran."}
       </p>
+      <LienAide page="animer" sujet="lancer et animer une session" className="self-start" />
     </div>
   )
 }

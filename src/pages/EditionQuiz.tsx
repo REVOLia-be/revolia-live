@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import LienAide from '../composants/LienAide'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import EspaceFormateur from '../composants/EspaceFormateur'
@@ -568,6 +569,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:mt-1 lg:flex-nowrap">
           <h1 className="min-w-0 flex-1 basis-full break-words text-xl leading-tight sm:basis-auto sm:text-3xl">{titreAffiche}</h1>
+          <LienAide page="quiz" sujet="créer un quiz" className="!hidden sm:!inline-flex" />
           <div className="hidden shrink-0 lg:block">{statut}</div>
           <Bouton
             id="bouton-lancer"

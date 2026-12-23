@@ -2,6 +2,7 @@
 // Claude propose des questions, le formateur choisit celles qu'il ajoute à l'éditeur.
 // Rien n'est écrit en base ici : les questions ajoutées restent à relire puis à enregistrer.
 import { useEffect, useRef, useState } from 'react'
+import LienAide from '../LienAide'
 import Bouton from '../Bouton'
 import Carte from '../Carte'
 import { messageErreur } from '../../lib/erreurs'
@@ -212,9 +213,12 @@ export default function PanneauPropositions({ onAjouter, onFermer }: Props) {
     <Carte className="flex flex-col gap-5">
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-2xl">Proposer des questions</h2>
-        <button type="button" onClick={onFermer} className="text-lg font-semibold text-vert underline">
-          Fermer
-        </button>
+        <div className="flex items-center gap-5">
+          <LienAide page="ia" sujet="proposer des questions avec l'IA" />
+          <button type="button" onClick={onFermer} className="text-lg font-semibold text-vert underline">
+            Fermer
+          </button>
+        </div>
       </div>
 
       {/* Étape 1 : réglages */}
