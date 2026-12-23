@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import Bouton from '../composants/Bouton'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
+import { adresseInvitee } from '../lib/accueil'
 import { messageErreur } from '../lib/erreurs'
 import { supabase } from '../lib/supabase'
 
 export default function ConnexionFormateur() {
-  const [email, setEmail] = useState('')
+  // Lien d'invitation : l'adresse invitée est déjà remplie (voir lienInvitation).
+  const [invitee] = useState(() => adresseInvitee(window.location.hash))
+  const [email, setEmail] = useState(invitee)
   const [envoye, setEnvoye] = useState(false)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -38,9 +41,11 @@ export default function ConnexionFormateur() {
 
   return (
     <MiseEnPageParticipant>
-      <h1 className="text-4xl">Espace formateur</h1>
+      <h1 className="text-4xl">{invitee ? 'Bienvenue' : 'Espace formateur'}</h1>
       <p className="text-lg">
-        Entre ton email : on t'envoie un lien pour te connecter, sans mot de passe.
+        {invitee
+          ? "Voici l'adresse de ton invitation, garde-la telle quelle. On t'y envoie un lien pour te connecter, sans mot de passe."
+          : "Entre ton email : on t'envoie un lien pour te connecter, sans mot de passe."}
       </p>
       <form onSubmit={valider} className="flex flex-col gap-4">
         <input

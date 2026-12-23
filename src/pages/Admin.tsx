@@ -5,11 +5,13 @@ import Carte from '../composants/Carte'
 import CarteQuiz, { GrilleQuiz, resumerQuestions, type DonneesCarteQuiz } from '../composants/CarteQuiz'
 import EspaceFormateur from '../composants/EspaceFormateur'
 import GardeAdmin from '../composants/admin/GardeAdmin'
+import InviterFormateur from '../composants/admin/InviterFormateur'
 import Interrupteur from '../composants/admin/Interrupteur'
 import OngletChartes from '../composants/admin/chartes/OngletChartes'
 import OngletRapport from '../composants/admin/OngletRapport'
 import PanneauRapportQuiz from '../composants/admin/PanneauRapportQuiz'
 import SelecteurVue, { usePreferenceVue } from '../composants/SelecteurVue'
+import { lireAccueilAdmin, NOMBRE_ETAPES, nombreFaites, type AccueilAdmin, type EtapeAccueil, type EtapesAccueil } from '../lib/accueil'
 import { appelerRpc } from '../lib/api'
 import { messageErreur } from '../lib/erreurs'
 import { autoriserRapportFormateur } from '../lib/rapport'
@@ -376,29 +378,24 @@ function OngletFormateurs({
   formateurs: FicheFormateur[] | null
   recharger: () => Promise<void>
 }) {
-  const [email, setEmail] = useState('')
-  const [ajout, setAjout] = useState(false)
+  const [accueil, setAccueil] = useState<AccueilAdmin | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
   const [action, setAction] = useState<Action | null>(null)
   const [occupe, setOccupe] = useState(false)
 
-  async function ajouter(e: React.FormEvent) {
-    e.preventDefault()
-    if (!email.trim()) return
-    setAjout(true)
-    setErreur(null)
-    setInfo(null)
+  const chargerAccueil = useCallback(async () => {
     try {
-      await appelerRpc('admin_ajouter_formateur', { p_email: email.trim() })
-      setInfo(`${email.trim()} est maintenant formateur.`)
-      setEmail('')
-      await recharger()
-    } catch (err) {
-      setErreur(messageErreur(err))
-    } finally {
-      setAjout(false)
+      setAccueil(await lireAccueilAdmin())
+    } catch (e) {
+      setErreur(messageErreur(e))
     }
+  }, [])
+  useEffect(() => {
+    void chargerAccueil()
+  }, [chargerAccueil])
+  const toutRecharger = async () => {
+    await Promise.all([chargerAccueil(), recharger()])
   }
 
   async function confirmer(f: FicheFormateur, a: Action) {
@@ -463,25 +460,7 @@ function OngletFormateurs({
 
   return (
     <section className="flex flex-col gap-4">
-      <Carte>
-        <form onSubmit={ajouter} className="flex flex-col gap-3">
-          <h2 className="text-2xl">Ajouter un formateur</h2>
-          <p className="text-base">La personne doit s'être connectée une fois sur la page de connexion formateur.</p>
-          <label className="flex flex-col gap-1 text-base font-semibold">
-            Adresse email
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="prenom@exemple.be"
-              className={CHAMP}
-            />
-          </label>
-          <Bouton type="submit" className="sm:w-auto" disabled={ajout || !email.trim()}>
-            {ajout ? 'Ajout…' : 'Ajouter'}
-          </Bouton>
-        </form>
-      </Carte>
+      {accueil && <InviterFormateur accueil={accueil} recharger={toutRecharger} />}
 
       {erreur && (
         <p role="alert" className="text-lg font-semibold">
@@ -508,6 +487,7 @@ function OngletFormateurs({
                 Administrateur : {f.est_admin ? 'oui' : 'non'} · {f.actif ? 'Actif' : 'Désactivé'} · {f.nb_quiz} quiz · dernière
                 session : {dateCourte(f.derniere_session)}
               </p>
+              {accueil?.parcours[f.id] && <Parcours etapes={accueil.parcours[f.id]} />}
             </div>
             {f.nom !== undefined && (
               <label className="flex flex-col gap-1 text-base font-semibold">
@@ -573,6 +553,24 @@ function OngletFormateurs({
         )
       })}
     </section>
+  )
+}
+
+// Où en est une personne invitée : ce qui est fait, et le nom de ce qui reste.
+const NOMS_ETAPES: Record<EtapeAccueil, string> = {
+  profil: 'profil',
+  essai: 'essai d’un quiz',
+  quiz: 'premier quiz',
+  agenda: 'agenda',
+  jours: 'jours',
+}
+function Parcours({ etapes }: { etapes: EtapesAccueil }) {
+  const reste = (Object.keys(NOMS_ETAPES) as EtapeAccueil[]).filter((e) => !etapes[e]).map((e) => NOMS_ETAPES[e])
+  const faites = nombreFaites(etapes)
+  return (
+    <p className="text-base">
+      Bien démarrer : {reste.length === 0 ? 'terminé' : `${faites} étape${faites > 1 ? 's' : ''} sur ${NOMBRE_ETAPES} · reste : ${reste.join(', ')}`}
+    </p>
   )
 }
 
