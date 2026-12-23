@@ -64,6 +64,25 @@ Principe : une page montre l'essentiel et ce qui demande une action ; le détail
   - Mise en production : migration, fonction `suivi-emails` (sans vérification JWT), fusion.
 - Tests : `supabase/tests/99d_suivi_formateurs.sql`, `supabase/tests/99e_suivi_formateurs_changements.sql`.
 
+## Abonnement agenda (décision de JF du 22/12/2026, migration `suivi_agenda`, fonction Edge `suivi-agenda`)
+- « Synchroniser mon agenda » sur la page client : la personne choisit Google Agenda, Outlook, Apple ou un autre, et reçoit une adresse `https://suivi.revolia.be/agenda/<jeton>.ics` à ajouter une seule fois. L'export .ics reste une copie du jour.
+- **Exception limitée à la règle « pas de lien permanent »** : un agenda ne sait pas se connecter par email. L'adresse est personnelle, une par agenda (5 au plus), montrée une seule fois (la base ne garde que l'empreinte), et ne donne jamais accès à la page.
+- Contenu : titre, date, horaire, lieu ou « En ligne ». Jamais de bon de commande, de nombre de participants, d'organisme, de montant, de lien de réunion, de nom ni d'email. Mêmes séances que la page (confirmées, ou annulées après confirmation), jusqu'à trois mois en arrière.
+- Une annulation reste visible, titre « Annulée : … », sans bloquer la plage horaire (pas de `STATUS:CANCELLED`, que des agendas font disparaître). Horaire à confirmer : journée entière.
+- Fin : par la personne, par la console (« Arrêter ses agendas synchronisés »), quand l'accès est coupé (définitif), ou après 90 jours sans lecture. L'adresse renvoie alors un planning **vide**, pour que l'agenda efface ses séances ; une panne renvoie une erreur, pour qu'il les garde. Ligne effacée 90 jours après la fin, l'adresse répond alors 404.
+- L'agenda décide de sa fréquence de lecture : Outlook environ 3 heures, parfois plus de 24 ; Google ne publie rien (souvent un jour). La page de suivi et les emails font foi.
+- Trajet : Cloudflare Pages (`functions/_middleware.js`, route `/agenda/*`) met le jeton dans un en-tête, puis la fonction `suivi-agenda` (sans vérification JWT) appelle `suivi_agenda_flux` (service_role).
+- Mise en production, dans cet ordre : migration ; fonction `suivi-agenda` (sans vérification JWT) ; fusion.
+- Tests : `supabase/tests/99f_suivi_agenda.sql`, `node --experimental-strip-types scripts/test-suivi-agenda.mjs`.
+
+## « Mon planning » du formateur et son agenda (demande de JF du 22/12/2026, migration `suivi_agenda_formateurs`)
+- Page `/formateur/planning` (`src/pages/MonPlanning.tsx`), entrée du menu pour chaque formateur : les séances **confirmées** (ou annulées après confirmation) qui lui sont attribuées, à venir, en calendrier ou passées. Tutoiement. Titre, organisme, date, horaire, lieu, participants si le nombre est connu ; jamais de montant, de bon de commande ni de lien de réunion.
+- Le compte de l'application (`formateurs`) est relié à la fiche « Formateurs » de Notion (`suivi_formateurs`) par **l'adresse email**, majuscules ignorées. Pas de fiche à cette adresse : la page dit quoi demander. Aucun réglage à faire dans la console.
+- « Synchroniser mon agenda » : même fenêtre, mêmes règles et même adresse `/agenda/<jeton>.ics` que pour les organismes (5 au plus, montrée une fois, 90 jours). L'agenda du formateur indique en plus l'organisme. Une séance donnée à quelqu'un d'autre en disparaît.
+- Compte désactivé ou adresse qui ne correspond plus : planning vide. Compte réactivé : l'abonnement reprend.
+- Mise en production, dans cet ordre : migration ; fonction `suivi-agenda` (sans vérification JWT) ; fusion.
+- Tests : `supabase/tests/99g_suivi_agenda_formateurs.sql`.
+
 ## Notion (créé le 20/12/2026 avec l'accord de JF)
 - Base « Séquences » (titre commun), relation double sens « Séquence » dans « Commandes ».
 - « Contact suivi » : relation de « Commandes » vers « Contacts » (nom + email du destinataire).
@@ -93,3 +112,11 @@ Pont pour l'unification : `sessions.seance_id` (vide par défaut).
 2. Déployer la fonction `suivi-emails` sans vérification JWT (secrets déjà posés : `RESEND_API_KEY`, `SUIVI_EXPEDITEUR`, `SYNCHRO_SECRET`).
 3. Exécuter `supabase/deploiement/planifier_emails_suivi.sql`.
 4. Fusionner la PR, puis dans la console : régler l'adresse de réponse, la copie cachée et la signature ; vérifier le mode de chaque organisme (« Jamais » ou page client éteinte pour ceux qui gèrent tout eux-mêmes).
+
+## Jours libres ou réservés des formateurs (demande de JF du 22/12/2026, migration `suivi_disponibilites`)
+- « Mon planning », vue « Mes jours » (`src/composants/suivi/MesJours.tsx`) : le formateur choisit « Libre » ou « Réservé à REVOLia », puis touche ses jours. Enregistré jour par jour ; un second appui avec la même marque l'efface. D'aujourd'hui à deux ans.
+- Un jour sans marque veut dire « pas indiqué », jamais « pas disponible ».
+- Console, fiche d'une séance, choix du formateur : à côté de chaque nom, ce qu'il a indiqué pour ce jour et s'il donne déjà une autre séance (pré-réservations comprises, annulées exclues). **C'est une aide** : rien n'est attribué ni bloqué.
+- Jamais visible par un client ni par un autre formateur, jamais écrit dans Notion. Effacé 90 jours après la date, ou avec le compte.
+- Mise en production, dans cet ordre : migration ; fusion. Aucune fonction Edge.
+- Tests : `supabase/tests/99h_suivi_disponibilites.sql`.

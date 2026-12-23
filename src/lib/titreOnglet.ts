@@ -8,6 +8,7 @@ const SITE = 'REVOLia Live'
 const TITRES: [RegExp, string][] = [
   [/^\/formateur\/?$/, 'Mes quiz'],
   [/^\/formateur\/sessions/, 'Sessions'],
+  [/^\/formateur\/planning/, 'Mon planning'],
   [/^\/formateur\/utilisation/, 'Utilisation'],
   [/^\/formateur\/connexions/, 'Connexions'],
   [/^\/formateur\/connexion/, 'Connexion'],

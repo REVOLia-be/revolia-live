@@ -1,4 +1,5 @@
-import { changerFormateur, reglerFormateur, type FormateurAdmin } from '../../../lib/suivi'
+import { useEffect, useState } from 'react'
+import { changerFormateur, LIBELLES_JOUR, lireFormateursDuJour, reglerFormateur, type FormateurAdmin, type FormateursDuJour } from '../../../lib/suivi'
 import { Avis, LIEN } from '../../suivi/Elements'
 import { useAction, type LigneSeance, type Pilotage } from './commun'
 
@@ -7,6 +8,21 @@ export default function ChoixFormateur({ seance: s, formateurs, pilotage }: { se
   const { occupe, erreur, info, agir } = useAction(pilotage.recharger)
   const noms = s.formateurs.map((f) => f.nom).join(' et ')
   const actuel = s.formateurs.length === 1 ? formateurs.find((f) => f.id === s.formateurs[0].id) : undefined
+
+  // Ce que chacun a indiqué pour ce jour : une aide. Si la lecture échoue, le choix reste possible sans elle.
+  const [duJour, setDuJour] = useState<FormateursDuJour | null>(null)
+  useEffect(() => {
+    let actif = true
+    if (s.debut) lireFormateursDuJour(s.id).then((d) => actif && setDuJour(d)).catch(() => undefined)
+    return () => {
+      actif = false
+    }
+  }, [s.id, s.debut])
+  const indication = (id: string) => {
+    const d = duJour?.[id]
+    return d ? [d.occupe && 'donne déjà une séance ce jour-là', d.etat && LIBELLES_JOUR[d.etat].replace(/^./, (c) => c.toLowerCase())].filter(Boolean).join(', ') : ''
+  }
+  const signales = formateurs.filter((f) => indication(f.id))
 
   function choisir(id: string) {
     const nom = formateurs.find((f) => f.id === id)?.nom
@@ -38,10 +54,22 @@ export default function ChoixFormateur({ seance: s, formateurs, pilotage }: { se
           {s.formateurs[0] && !actuel && <option value={s.formateurs[0].id}>{s.formateurs[0].nom}</option>}
           {formateurs.map((f) => (
             <option key={f.id} value={f.id}>
-              {f.nom}
+              {[f.nom, indication(f.id)].filter(Boolean).join(' : ')}
             </option>
           ))}
         </select>
+      )}
+      {duJour && formateurs.length > 0 && s.formateurs.length < 2 && !s.annulee && (
+        <div className="text-base">
+          <p className="text-gris">{signales.length > 0 ? 'Ce jour-là :' : 'Aucun formateur n’a indiqué ce jour.'}</p>
+          <ul>
+            {signales.map((f) => (
+              <li key={f.id}>
+                <b className="font-semibold">{f.nom}</b> : {indication(f.id)}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {actuel && !s.annulee && (
         <div className="text-base">

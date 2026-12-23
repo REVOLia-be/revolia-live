@@ -94,6 +94,67 @@ export async function seDeconnecter(connexion: string | null): Promise<void> {
 }
 export const oublierConnexion = () => enregistrerConnexion(null)
 
+// --- Abonnement agenda : une adresse secrète par agenda, montrée une seule fois ---
+export type TypeAgenda = 'google' | 'outlook' | 'apple' | 'autre'
+export const LIBELLES_AGENDA: Record<TypeAgenda, string> = { google: 'Google Agenda', outlook: 'Outlook', apple: 'Apple', autre: 'Autre' }
+export interface AgendaAbonne {
+  id: string
+  type: TypeAgenda
+  cree_le: string
+  derniere_lecture_le: string | null
+}
+export interface AccesAgendas {
+  lire: () => Promise<AgendaAbonne[]>
+  /** Renvoie l'adresse à ajouter dans l'agenda. */
+  creer: (type: TypeAgenda) => Promise<string>
+  arreter: (id: string) => Promise<void>
+}
+const adresseAgenda = (jeton: string) => `${ADRESSE_SUIVI}/agenda/${jeton}.ics`
+// Interlocuteur d'un organisme, connecté à la page de suivi.
+export const agendasClient = (connexion: string): AccesAgendas => ({
+  lire: () => appelerRpc('suivi_mes_agendas', { p_connexion: connexion }),
+  creer: async (type) => adresseAgenda(await appelerRpc<string>('suivi_creer_agenda', { p_connexion: connexion, p_type: type })),
+  arreter: (id) => appelerRpc('suivi_arreter_agenda', { p_connexion: connexion, p_agenda: id }),
+})
+// Formateur connecté à son espace.
+export const AGENDAS_FORMATEUR: AccesAgendas = {
+  lire: () => appelerRpc('suivi_formateur_agendas'),
+  creer: async (type) => adresseAgenda(await appelerRpc<string>('suivi_formateur_creer_agenda', { p_type: type })),
+  arreter: (id) => appelerRpc('suivi_formateur_arreter_agenda', { p_agenda: id }),
+}
+
+// --- « Mon planning » du formateur : les séances confirmées qui lui sont attribuées ---
+export interface SeanceFormateur {
+  id: string
+  titre: string
+  organisme: string | null
+  statut: StatutClient
+  debut: string | null
+  fin: string | null
+  horaire_a_confirmer: boolean
+  en_ligne: boolean
+  lieu: string | null
+  participants_prevus: number | null
+}
+export interface PlanningFormateur {
+  email: string
+  /** Faux : aucune fiche « Formateurs » de Notion ne porte l'adresse du compte. */
+  relie: boolean
+  maintenant: string
+  mis_a_jour_le: string | null
+  seances: SeanceFormateur[]
+}
+export const lirePlanning = () => appelerRpc<PlanningFormateur>('suivi_mon_planning')
+
+// Jours indiqués par le formateur, « 2027-01-14 » → marque. Un jour absent veut dire « pas indiqué ».
+export type EtatJour = 'libre' | 'reserve'
+export const LIBELLES_JOUR: Record<EtatJour, string> = { libre: 'Libre', reserve: 'Réservé à REVOLia' }
+export const lireMesJours = () => appelerRpc<Record<string, EtatJour>>('suivi_mes_jours')
+export const marquerJour = (jour: string, etat: EtatJour | null) => appelerRpc<void>('suivi_marquer_jour', { p_jour: jour, p_etat: etat })
+// Console : ce que chaque formateur (par identifiant) a indiqué pour le jour d'une séance.
+export type FormateursDuJour = Record<string, { etat: EtatJour | null; occupe: boolean }>
+export const lireFormateursDuJour = (seance: string) => appelerRpc<FormateursDuJour>('suivi_admin_formateurs_du_jour', { p_seance: seance })
+
 export type Alerte = 'organisme_manquant' | 'organisme_a_verifier' | 'contact_manquant' | 'date_manquante' | 'horaire_manquant' | 'lieu_a_confirmer'
 
 export const LIBELLES_ALERTES: Record<Alerte, string> = {
@@ -133,6 +194,8 @@ export interface ContactAdmin {
   acces_coupe: boolean
   derniere_visite_le: string | null
   connexions_actives: number
+  agendas_actifs: number
+  agenda_lu_le: string | null
 }
 
 export interface FormateurAdmin {
@@ -160,6 +223,7 @@ export const reglerContact = (id: string, acces: boolean) =>
 export const reglerFormateur = (id: string, rappels: boolean) =>
   appelerRpc<void>('suivi_admin_regler_formateur', { p_formateur: id, p_rappels: rappels })
 export const deconnecterContact = (id: string) => appelerRpc<void>('suivi_admin_deconnecter', { p_contact: id })
+export const arreterAgendasContact = (id: string) => appelerRpc<void>('suivi_admin_arreter_agendas', { p_contact: id })
 
 // Aperçu administrateur de la page d'une personne (« Voir sa page »).
 export const lirePageContactAdmin = (id: string) =>
