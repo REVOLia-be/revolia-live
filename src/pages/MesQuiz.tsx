@@ -6,43 +6,16 @@ import Carte from '../composants/Carte'
 import CarteQuiz, { GrilleQuiz, MenuActions, resumerQuestions, type DonneesCarteQuiz } from '../composants/CarteQuiz'
 import EspaceFormateur from '../composants/EspaceFormateur'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
+import RappelAccueil from '../composants/RappelAccueil'
 import SelecteurVue, { usePreferenceVue } from '../composants/SelecteurVue'
 import PanneauLancement from '../composants/edition/PanneauLancement'
 import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
 import { useNomsChartes } from '../lib/useNomsChartes'
-import { dupliquerQuiz } from '../lib/quiz'
+import { creerQuizDemo, creerQuizVide, dupliquerQuiz } from '../lib/quiz'
 import { supabase } from '../lib/supabase'
 
 type LigneQuiz = DonneesCarteQuiz
-
-// Quiz de démonstration : trois QCM simples sur l'IA, pour tester sans rien préparer.
-const QUIZ_DEMO = {
-  titre: "Quiz de démonstration : l'IA pour débuter",
-  description: 'Trois questions simples pour tester REVOLia Live avec ta salle.',
-  questions: [
-    {
-      enonce: 'Que veut dire « IA » ?',
-      choix: ['Intelligence Artificielle', 'Internet Avancé', 'Information Automatique', 'Interface Analogique'],
-      bonne_reponse: 0,
-    },
-    {
-      enonce: "Qu'est-ce qu'un « prompt » ?",
-      choix: ['Un virus informatique', "La consigne que tu donnes à l'IA", "Le mot de passe d'un compte", "Une marque d'ordinateur"],
-      bonne_reponse: 1,
-    },
-    {
-      enonce: "Quelle bonne habitude avoir avec une réponse de l'IA ?",
-      choix: [
-        'La copier telle quelle, sans la lire',
-        "L'envoyer directement au client",
-        "La relire et la vérifier avant de l'utiliser",
-        'Lui faire confiance les yeux fermés',
-      ],
-      bonne_reponse: 2,
-    },
-  ],
-}
 
 export default function MesQuiz() {
   const formateur = useFormateur()
@@ -60,7 +33,7 @@ export default function MesQuiz() {
       <MiseEnPageParticipant>
         <h1 className="text-3xl">Accès refusé</h1>
         <p className="text-lg">Ce compte n'est pas encore autorisé comme formateur.</p>
-        <p className="text-lg">Demande à JF de t'ajouter, puis reconnecte-toi.</p>
+        <p className="text-lg">Tu as reçu une invitation ? Connecte-toi avec l'adresse à laquelle elle est arrivée. Sinon, demande à JF de t'inviter.</p>
         <BoutonDeconnexion />
       </MiseEnPageParticipant>
     )
@@ -76,6 +49,8 @@ export default function MesQuiz() {
       </MiseEnPageParticipant>
     )
   }
+  // Première connexion après une invitation : on commence par la prise en main.
+  if (formateur.nouveau) return <Navigate to="/formateur/bien-demarrer" replace />
   return <ListeQuiz formateurId={formateur.id} estAdmin={formateur.est_admin} />
 }
 
@@ -171,45 +146,19 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
   async function creerNouveau() {
     setCreation(true)
     setErreur(null)
-    const { data, error } = await supabase
-      .from('quiz')
-      .insert({ formateur_id: formateurId, titre: 'Sans titre' })
-      .select('id')
-      .single()
-    if (error) {
-      setErreur(messageErreur(error))
+    try {
+      navigate(`/formateur/quiz/${await creerQuizVide(formateurId)}`)
+    } catch (e) {
+      setErreur(messageErreur(e))
       setCreation(false)
-      return
     }
-    navigate(`/formateur/quiz/${data.id}`)
   }
 
   async function creerDemo() {
     setCreation(true)
     setErreur(null)
     try {
-      const { data: nouveau, error } = await supabase
-        .from('quiz')
-        .insert({ formateur_id: formateurId, titre: QUIZ_DEMO.titre, description: QUIZ_DEMO.description })
-        .select('id')
-        .single()
-      if (error) throw error
-
-      const { error: erreurQuestions } = await supabase.from('questions').insert(
-        QUIZ_DEMO.questions.map((q, i) => ({
-          quiz_id: nouveau.id,
-          ordre: i + 1,
-          type: 'qcm',
-          enonce: q.enonce,
-          choix: q.choix,
-          bonne_reponse: q.bonne_reponse,
-          duree_secondes: 30,
-        })),
-      )
-      if (erreurQuestions) {
-        await supabase.from('quiz').delete().eq('id', nouveau.id) // on ne laisse pas un quiz vide
-        throw erreurQuestions
-      }
+      await creerQuizDemo(formateurId)
       await charger()
     } catch (e) {
       setErreur(messageErreur(e))
@@ -251,6 +200,7 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
         </Bouton>
       </div>
 
+      <RappelAccueil />
       <BandeauReprise />
 
       {quiz && quiz.length > 0 && (

@@ -64,3 +64,76 @@ export async function dupliquerQuiz(quizId: string, proprietaireId: string): Pro
     throw e
   }
 }
+
+// Quiz de démonstration : trois QCM simples sur l'IA, pour tester sans rien préparer.
+// Ses énoncés sont aussi dans la fonction accueil_etapes (base de données) : il ne compte pas comme « premier quiz ».
+const QUIZ_DEMO = {
+  titre: "Quiz de démonstration : l'IA pour débuter",
+  description: 'Trois questions simples pour tester REVOLia Live avec ta salle.',
+  questions: [
+    {
+      enonce: 'Que veut dire « IA » ?',
+      choix: ['Intelligence Artificielle', 'Internet Avancé', 'Information Automatique', 'Interface Analogique'],
+      bonne_reponse: 0,
+    },
+    {
+      enonce: "Qu'est-ce qu'un « prompt » ?",
+      choix: ['Un virus informatique', "La consigne que tu donnes à l'IA", "Le mot de passe d'un compte", "Une marque d'ordinateur"],
+      bonne_reponse: 1,
+    },
+    {
+      enonce: "Quelle bonne habitude avoir avec une réponse de l'IA ?",
+      choix: [
+        'La copier telle quelle, sans la lire',
+        "L'envoyer directement au client",
+        "La relire et la vérifier avant de l'utiliser",
+        'Lui faire confiance les yeux fermés',
+      ],
+      bonne_reponse: 2,
+    },
+  ],
+}
+
+export async function creerQuizDemo(formateurId: string): Promise<string> {
+  const { data: nouveau, error } = await supabase
+    .from('quiz')
+    .insert({ formateur_id: formateurId, titre: QUIZ_DEMO.titre, description: QUIZ_DEMO.description })
+    .select('id')
+    .single()
+  if (error) throw error
+  const { error: erreurQuestions } = await supabase.from('questions').insert(
+    QUIZ_DEMO.questions.map((q, i) => ({
+      quiz_id: nouveau.id,
+      ordre: i + 1,
+      type: 'qcm',
+      enonce: q.enonce,
+      choix: q.choix,
+      bonne_reponse: q.bonne_reponse,
+      duree_secondes: 30,
+    })),
+  )
+  if (erreurQuestions) {
+    await supabase.from('quiz').delete().eq('id', nouveau.id) // on ne laisse pas un quiz vide
+    throw erreurQuestions
+  }
+  return nouveau.id as string
+}
+
+/** Le quiz de démonstration déjà créé par ce formateur, s'il existe encore. */
+export async function trouverQuizDemo(formateurId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('quiz')
+    .select('id')
+    .eq('formateur_id', formateurId)
+    .eq('titre', QUIZ_DEMO.titre)
+    .order('cree_le', { ascending: false })
+    .limit(1)
+  if (error) throw error
+  return (data?.[0]?.id as string | undefined) ?? null
+}
+
+export async function creerQuizVide(formateurId: string): Promise<string> {
+  const { data, error } = await supabase.from('quiz').insert({ formateur_id: formateurId, titre: 'Sans titre' }).select('id').single()
+  if (error) throw error
+  return data.id as string
+}

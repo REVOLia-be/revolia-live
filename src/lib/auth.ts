@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { appelerRpc } from './api'
 import { supabase } from './supabase'
 
 // --- Participants : connexion anonyme, invisible -----------------------------------------
@@ -29,7 +30,8 @@ export type StatutFormateur =
   | { statut: 'deconnecte' }
   | { statut: 'non_autorise' }
   | { statut: 'erreur'; erreur: unknown }
-  | { statut: 'ok'; id: string; email: string; est_admin: boolean }
+  /** nouveau : le compte vient d'être créé grâce à une invitation. */
+  | { statut: 'ok'; id: string; email: string; est_admin: boolean; nouveau: boolean }
 
 export function useFormateur(): StatutFormateur {
   const [etat, setEtat] = useState<StatutFormateur>({ statut: 'chargement' })
@@ -45,15 +47,18 @@ export function useFormateur(): StatutFormateur {
           return
         }
         // Un admin peut lire plusieurs fiches : on cible explicitement la sienne.
-        const { data: fiche, error } = await supabase
-          .from('formateurs')
-          .select('id, email, est_admin, actif')
-          .eq('id', utilisateur.id)
-          .maybeSingle()
+        const lireFiche = () => supabase.from('formateurs').select('id, email, est_admin, actif').eq('id', utilisateur.id).maybeSingle()
+        let { data: fiche, error } = await lireFiche()
+        // Pas encore formateur : une invitation attend peut-être cette adresse (l'application la vérifie côté serveur).
+        let nouveau = false
+        if (!error && !fiche) {
+          nouveau = await appelerRpc<boolean>('formateur_accepter_invitation')
+          if (nouveau) ({ data: fiche, error } = await lireFiche())
+        }
         if (!actif) return
         if (error) setEtat({ statut: 'erreur', erreur: error })
         else if (!fiche || !fiche.actif) setEtat({ statut: 'non_autorise' })
-        else setEtat({ statut: 'ok', id: fiche.id, email: fiche.email, est_admin: !!fiche.est_admin })
+        else setEtat({ statut: 'ok', id: fiche.id, email: fiche.email, est_admin: !!fiche.est_admin, nouveau })
       } catch (e) {
         if (actif) setEtat({ statut: 'erreur', erreur: e })
       }

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import LogoMarque from './LogoMarque'
+import { useParcoursEnCours } from '../lib/accueil'
 import { supabase } from '../lib/supabase'
 
 // Mise en page commune de l'espace formateur : navigation persistante (barre latérale encre sur ordinateur,
 // menu repliable en haut sur téléphone) + zone de travail claire.
 // Les liens visibles dépendent des droits existants (Administration seulement pour un admin).
 
-export type RubriqueFormateur = 'quiz' | 'sessions' | 'planning' | 'utilisation' | 'connexions' | 'suivi' | 'admin'
+export type RubriqueFormateur = 'accueil' | 'quiz' | 'sessions' | 'planning' | 'utilisation' | 'connexions' | 'suivi' | 'admin'
 
 interface Lien {
   cle: RubriqueFormateur
@@ -15,6 +16,8 @@ interface Lien {
   vers: string
 }
 
+// Premiers pas : en tête du menu tant que le parcours est en cours, en bas ensuite.
+const ACCUEIL: Lien = { cle: 'accueil', libelle: 'Bien démarrer', vers: '/formateur/bien-demarrer' }
 const PRINCIPAUX: Lien[] = [
   { cle: 'quiz', libelle: 'Mes quiz', vers: '/formateur' },
   { cle: 'sessions', libelle: 'Sessions', vers: '/formateur/sessions' },
@@ -115,8 +118,9 @@ function Navigation({
 }) {
   const navigate = useNavigate()
   // « Suivi clients » : la deuxième porte d'entrée, à côté des quiz (administration seulement).
-  const principaux = estAdmin ? [...PRINCIPAUX, { cle: 'suivi' as const, libelle: 'Suivi clients', vers: '/admin/suivi' }] : PRINCIPAUX
-  const secondaires = estAdmin ? [...SECONDAIRES, { cle: 'admin' as const, libelle: 'Administration', vers: '/admin' }] : SECONDAIRES
+  const enCours = useParcoursEnCours()
+  const principaux: Lien[] = [...(enCours ? [ACCUEIL] : []), ...PRINCIPAUX, ...(estAdmin ? [{ cle: 'suivi' as const, libelle: 'Suivi clients', vers: '/admin/suivi' }] : [])]
+  const secondaires: Lien[] = [...SECONDAIRES, ...(enCours ? [] : [ACCUEIL]), ...(estAdmin ? [{ cle: 'admin' as const, libelle: 'Administration', vers: '/admin' }] : [])]
 
   async function sortir() {
     if (avantDeconnexion && !avantDeconnexion()) return
