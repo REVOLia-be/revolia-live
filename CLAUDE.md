@@ -76,6 +76,8 @@ Téléphone : fond blanc, texte encre, gros boutons violets ; bonne réponse en 
 La documentation de référence vit dans Notion, base « REVOLia — Documentation interne », propriété **Application = REVOLia Live** (fiche application, guide formateur, générateur, check-list, comptes et services, décisions, maintenance, journal des changements).
 **Toute évolution du produit met aussi à jour la page Notion concernée et ajoute une ligne au « Journal des changements ».** Jamais de clé ni de mot de passe dans Notion : on indique seulement où se trouve le réglage.
 
+Le **guide du formateur** est un ensemble de pages Notion séparé, avec captures : `docs/GUIDE-FORMATEUR.md` dit quelle page correspond à quel écran et comment refaire les captures. Un écran qui change met à jour sa page et ses captures dans le même chantier. Les liens « Aide » de l'application viennent de `src/lib/guide.ts`.
+
 ## Connecteur MCP (Claude / ChatGPT)
 
 - Adresse publique : `https://quiz.revolia.be/mcp` (relais Cloudflare Pages `functions/_middleware.js`, routes limitées par `public/_routes.json`) → fonction Edge `supabase/functions/mcp` (déployée avec `verify_jwt = false`, l'authentification OAuth est faite dans le code).

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import LienAide from '../composants/LienAide'
 import Bouton from '../composants/Bouton'
 import EspaceFormateur from '../composants/EspaceFormateur'
 import Fenetre from '../composants/Fenetre'
@@ -130,11 +131,14 @@ function Planning() {
           <h1 className="text-3xl">Mon planning</h1>
           <p className="mt-1 text-base text-gris">Les formations confirmées que tu donnes pour REVOLia.</p>
         </div>
-        {page.relie && (
-          <button type="button" className={BOUTON} onClick={() => setSynchro(true)}>
-            Synchroniser mon agenda
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <LienAide page="planning" sujet="ton planning, ton agenda et tes jours" />
+          {page.relie && (
+            <button type="button" className={BOUTON} onClick={() => setSynchro(true)}>
+              Synchroniser mon agenda
+            </button>
+          )}
+        </div>
       </div>
 
       {!page.relie ? (

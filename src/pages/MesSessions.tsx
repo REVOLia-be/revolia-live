@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
+import LienAide from '../composants/LienAide'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import { MenuActions, type ActionMenu } from '../composants/MenuActions'
@@ -251,9 +252,12 @@ function ListeSessions() {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <div>
-        <p className="surtitre text-gris">Espace formateur</p>
-        <h1 className="text-4xl">Sessions</h1>
+      <div className="flex flex-wrap items-end justify-between gap-x-4">
+        <div>
+          <p className="surtitre text-gris">Espace formateur</p>
+          <h1 className="text-4xl">Sessions</h1>
+        </div>
+        <LienAide page="resultats" sujet="retrouver et exporter les résultats" />
       </div>
 
       {/* Sessions non terminées : accès rapide, en dehors des filtres de la liste.

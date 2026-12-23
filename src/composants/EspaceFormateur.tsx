@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import LogoMarque from './LogoMarque'
 import { usePlaceAccueil } from '../lib/accueil'
+import { GUIDE } from '../lib/guide'
 import { supabase } from '../lib/supabase'
 
 // Mise en page commune de l'espace formateur : navigation persistante (barre latérale encre sur ordinateur,
@@ -149,7 +150,22 @@ function Navigation({
   return (
     <nav aria-label="Espace formateur" className="flex flex-1 flex-col gap-4">
       <ul className="flex flex-col gap-1">{principaux.map(lien)}</ul>
-      <ul className="flex flex-col gap-1 border-t border-surfaceSombre pt-4">{secondaires.map(lien)}</ul>
+      <ul className="flex flex-col gap-1 border-t border-surfaceSombre pt-4">
+        {secondaires.map(lien)}
+        {GUIDE.sommaire && (
+          <li>
+            <a
+              href={GUIDE.sommaire}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Guide (nouvel onglet)"
+              className="flex min-h-[44px] items-center rounded-champ px-3 text-base font-semibold text-blanc transition-colors hover:bg-surfaceSombre"
+            >
+              Guide
+            </a>
+          </li>
+        )}
+      </ul>
       <button
         type="button"
         onClick={() => void sortir()}

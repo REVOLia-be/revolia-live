@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import LienAide from '../composants/LienAide'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import EspaceFormateur from '../composants/EspaceFormateur'
@@ -95,7 +96,10 @@ function ListeApplications() {
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <h1 className="text-4xl">Applications connectées</h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <h1 className="text-4xl">Applications connectées</h1>
+        <LienAide page="connecteur" sujet="relier Claude ou ChatGPT" />
+      </div>
       <p className="text-lg">
         Voici les applications (Claude, ChatGPT…) que tu as autorisées à agir dans ton espace formateur. Retirer l'accès les déconnecte tout de suite.
       </p>
