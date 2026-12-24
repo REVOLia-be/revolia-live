@@ -8,6 +8,7 @@ import {
   horaire,
   jourCourt,
   reglerContact,
+  reglerInscriptions,
   reglerOrganisme,
   type ContactAdmin,
   type EmailAdmin,
@@ -29,6 +30,7 @@ export default function FicheOrganisme({
   seances,
   emails,
   seanceDepart,
+  inscriptions,
   pilotage,
 }: {
   organisme: OrganismeAdmin
@@ -36,6 +38,8 @@ export default function FicheOrganisme({
   emails: EmailAdmin[]
   /** Séance d'où vient la demande d'ajouter une personne. */
   seanceDepart?: string
+  /** Null : réglage pas encore lu. */
+  inscriptions: boolean | null
   pilotage: Pilotage
 }) {
   const { occupe, erreur, info, agir } = useAction(pilotage.recharger)
@@ -83,6 +87,22 @@ export default function FicheOrganisme({
             </label>
           )}
         </section>
+
+        {inscriptions !== null && (
+          <section aria-label="Inscriptions">
+            <Interrupteur
+              actif={inscriptions}
+              disabled={occupe}
+              libelle="Inscriptions dans REVOLia Live"
+              aide={
+                inscriptions
+                  ? 'La liste des participants se remplit dans la fiche de chaque séance : par toi, par le formateur et par l’organisme s’il a une page client.'
+                  : 'L’organisme gère ses inscrits ailleurs. Une liste déjà remplie est gardée, mais cachée.'
+              }
+              onChange={(v) => void agir(() => reglerInscriptions(o.id, v))}
+            />
+          </section>
+        )}
 
         {o.suivi_client && (
           <section aria-labelledby="t-personnes" className="flex flex-col gap-2">

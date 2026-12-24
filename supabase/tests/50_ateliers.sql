@@ -208,6 +208,8 @@ select test.verifier(public.etat_session(current_setting('test.s5')::uuid)->>'ja
 reset role;
 
 -- Hors atelier ouvert : les participants sont refusés
+-- (fermé depuis plus de 30 secondes : avant, le texte en cours de frappe est encore accepté, voir 20261224100000)
+update public.questions_session set fermee_le = now() - interval '31 seconds' where id = current_setting('test.qat')::uuid;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
 set role authenticated;
 select test.doit_echouer(format('select public.atelier_aller_a(%L, 1)', current_setting('test.qat')), 'pas ouvert');

@@ -14,7 +14,7 @@ import EspaceFormateur from '../composants/EspaceFormateur'
 import { Avis, BOUTON_LEGER, Choix, Compteur } from '../composants/suivi/Elements'
 import { useParametres } from '../composants/suivi/useParametres'
 import { messageErreur } from '../lib/erreurs'
-import { lireEmails, lireTableau, preparerEmails, synchroniserMaintenant, type BilanContact, type EmailsSuivi, type TableauSuivi } from '../lib/suivi'
+import { lireEmails, lireInscriptions, lireTableau, preparerEmails, synchroniserMaintenant, type BilanContact, type EmailsSuivi, type InscriptionsAdmin, type TableauSuivi } from '../lib/suivi'
 
 // Console du suivi clients : copie de Notion « Commandes », séances, organismes et emails.
 // Une vue d'ensemble, trois listes, et le détail dans une fiche. Voir docs/SPEC-SUIVI-CLIENT.md.
@@ -43,18 +43,20 @@ function Console() {
   const { lire, changer, fermerFiche } = useParametres()
   const [tableau, setTableau] = useState<TableauSuivi | null>(null)
   const [emails, setEmails] = useState<EmailsSuivi | null>(null)
+  const [inscriptions, setInscriptions] = useState<InscriptionsAdmin | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
   const [synchro, setSynchro] = useState(false)
   const [reglages, setReglages] = useState(false)
   const [maintenant, setMaintenant] = useState(() => Date.now())
 
-  // Les deux lectures sont indépendantes : un problème d'emails ne cache pas les séances, et inversement.
+  // Les lectures sont indépendantes : un problème d'emails ne cache pas les séances, et inversement.
   const recharger = useCallback(async () => {
-    const [t, e] = await Promise.allSettled([lireTableau(), lireEmails()])
+    const [t, e, i] = await Promise.allSettled([lireTableau(), lireEmails(), lireInscriptions()])
     if (t.status === 'fulfilled') setTableau(t.value)
     if (e.status === 'fulfilled') setEmails(e.value)
-    const echec = [t, e].find((x): x is PromiseRejectedResult => x.status === 'rejected')
+    if (i.status === 'fulfilled') setInscriptions(i.value)
+    const echec = [t, e, i].find((x): x is PromiseRejectedResult => x.status === 'rejected')
     setErreur(echec ? messageErreur(echec.reason) : null)
     setMaintenant(Date.now())
   }, [])
@@ -202,13 +204,13 @@ function Console() {
         </section>
       )}
       {vue === 'ensemble' && (
-        <VueEnsemble emails={emails ? pile : null} seances={seances} organismes={tableau.organismes} maintenant={maintenant} pilotage={pilotage} onVue={allerA} />
+        <VueEnsemble emails={emails ? pile : null} seances={seances} organismes={tableau.organismes} listes={inscriptions?.seances ?? {}} maintenant={maintenant} pilotage={pilotage} onVue={allerA} />
       )}
-      {vue === 'seances' && <VueSeances seances={seances} organismes={tableau.organismes} formateurs={tableau.formateurs} maintenant={maintenant} lire={lire} changer={changer} pilotage={pilotage} />}
+      {vue === 'seances' && <VueSeances seances={seances} organismes={tableau.organismes} formateurs={tableau.formateurs} listes={inscriptions?.seances ?? {}} maintenant={maintenant} lire={lire} changer={changer} pilotage={pilotage} />}
       {vue === 'organismes' && <VueOrganismes organismes={tableau.organismes} seances={seances} pilotage={pilotage} />}
       {vue === 'emails' && emails && <VueEmails emails={tousEmails} lire={lire} changer={changer} pilotage={pilotage} onReglages={() => setReglages(true)} />}
 
-      {seance && <FicheSeance key={seance.id} seance={seance} formateurs={tableau.formateurs} pilotage={pilotage} />}
+      {seance && <FicheSeance key={seance.id} seance={seance} formateurs={tableau.formateurs} inscriptions={Boolean(seance.organisme && inscriptions?.organismes.includes(seance.organisme.id))} pilotage={pilotage} />}
       {!seance && organisme && (
         <FicheOrganisme
           key={organisme.id}
@@ -216,6 +218,7 @@ function Console() {
           seances={seances.filter((s) => s.organisme?.id === organisme.id)}
           emails={tousEmails.filter((e) => e.organisme === organisme.nom)}
           seanceDepart={lire('ajout') || undefined}
+          inscriptions={inscriptions && inscriptions.organismes.includes(organisme.id)}
           pilotage={pilotage}
         />
       )}
