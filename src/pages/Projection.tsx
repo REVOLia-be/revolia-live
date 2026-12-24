@@ -318,9 +318,14 @@ function BarreCommandes({
             </a>
           )}
           {termine && (
-            <a href="/formateur" className={CLASSE_LIEN}>
-              Mes quiz
-            </a>
+            <>
+              <a href={`/formateur/resultats/${sessionId}`} className={CLASSE_LIEN}>
+                Voir les résultats
+              </a>
+              <a href="/formateur" className={CLASSE_LIEN}>
+                Mes quiz
+              </a>
+            </>
           )}
         </div>
       </div>

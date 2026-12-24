@@ -13,7 +13,7 @@ Une seule session, deux vues.
 
 1. Mes quiz → **Lancer** : `lancer_session` crée la session (une seule fois), puis ouvre la **régie**.
 2. Régie → **Ouvrir la projection** : ouvre `/presenter/:id` dans une fenêtre séparée (au clic, donc autorisé par les navigateurs). Si le navigateur la bloque, la régie affiche un lien à ouvrir ou à copier. Consigne : « Déplace cette fenêtre sur le projecteur, puis passe en plein écran (touche F). »
-3. Mes sessions passées : **Ouvrir la régie** (ou **Consulter** pour une session terminée) et **Voir la projection**. Consulter une session terminée ne la relance jamais (aucune commande de déroulé n'est proposée).
+3. Sessions : **Ouvrir la régie** pour une session en cours, **Consulter** pour une session terminée (ouvre la page Résultats), et **Voir la projection**. Consulter une session terminée ne la relance jamais (aucune commande de déroulé n'est proposée).
 
 ## Règles
 
@@ -25,6 +25,7 @@ Une seule session, deux vues.
 - **Réglages d'affichage locaux** (comme avant, ils vivaient dans la page projetée) : écran noir, page du mur de réponses, section du bilan. Ils passent entre la régie et la projection (dans les deux sens) par un `BroadcastChannel` (`src/lib/canalProjection.ts`), donc seulement entre fenêtres du même navigateur, sur le même ordinateur. Écran clair/foncé : `localStorage` + évènement `storage` (`src/lib/projection.ts`).
 - **Aperçu dans la régie** : la vraie page de projection en miniature (`/presenter/:id?apercu`, iframe 1920 × 1080 réduite), sans clavier, sans barre d'outils. Ce que montre l'aperçu est donc exactement ce que reçoit la projection.
 - **Atelier en cours (24/12/2026)** : le bloc Pilotage dit combien de personnes ont demandé de l'aide (« 1 personne a besoin de toi ») et porte le bouton « Suivre les participants ».
+- **Page Résultats (24/12/2026)** : `/formateur/resultats/:id` (`src/pages/Resultats.tsx`), ouverte par « Consulter » dans Sessions et proposée en fin de quiz (régie et barre de la projection). Lecture seule, mêmes chiffres que l'écran projeté (`resultats_question`, donc questions fermées seulement), plus les textes rendus pendant les ateliers, qui ne sont pas dans l'export CSV. Pas de classement ni de total par personne. Les pseudos sont masqués à l'ouverture (case « Afficher les pseudos »), car avec un seul écran la page peut s'ouvrir devant la salle. Une réponse ouverte masquée en régie n'y apparaît pas.
 - **Accès** : régie et projection exigent un formateur connecté qui anime la session (`etat_session` et `verifier_animateur`, inchangés). Aucun nouveau lien public, aucun jeton de partage. La modération (pseudos, exclusion, ♡, Masquer) n'existe que dans la régie.
 
 ## Limites connues

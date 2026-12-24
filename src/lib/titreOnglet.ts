@@ -9,6 +9,7 @@ const TITRES: [RegExp, string][] = [
   [/^\/formateur\/?$/, 'Mes quiz'],
   [/^\/formateur\/bien-demarrer/, 'Bien démarrer'],
   [/^\/formateur\/sessions/, 'Sessions'],
+  [/^\/formateur\/resultats/, 'Résultats'],
   [/^\/formateur\/planning/, 'Mon planning'],
   [/^\/formateur\/utilisation/, 'Utilisation'],
   [/^\/formateur\/preferences/, 'Préférences'],

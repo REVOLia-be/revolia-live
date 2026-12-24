@@ -18,6 +18,7 @@ import Admin from './pages/Admin'
 import SuiviAdmin from './pages/SuiviAdmin'
 import Projection from './pages/Projection'
 import Regie from './pages/Regie'
+import Resultats from './pages/Resultats'
 import SuiviAtelier from './pages/SuiviAtelier'
 import Rapport from './pages/Rapport'
 import Newsletter from './pages/Newsletter'
@@ -61,6 +62,7 @@ export default function App() {
       {/* Aperçu de l'éditeur, affiché dans une iframe : écrans réels, état de démonstration, aucun appel au serveur. */}
       <Route path="/formateur/apercu" element={<Apercu />} />
       <Route path="/formateur/regie/:sessionId" element={<Regie />} />
+      <Route path="/formateur/resultats/:sessionId" element={<Resultats />} />
       {/* Projection (adresse historique, gardée pour les liens et favoris existants) : aucune commande, voir Projection.tsx */}
       <Route path="/presenter/:sessionId" element={<HabillageParSession><Projection /></HabillageParSession>} />
       <Route path="/presenter/:sessionId/suivi" element={<SuiviAtelier />} />

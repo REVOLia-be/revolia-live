@@ -660,6 +660,12 @@ function ExportCsv({ sessionId, titre }: { sessionId: string; titre: string }) {
   }
   return (
     <>
+      <Link
+        to={`/formateur/resultats/${sessionId}`}
+        className="flex min-h-[56px] items-center justify-center rounded-champ bg-bouton px-6 text-center font-titre text-lg font-extrabold text-surBouton hover:bg-boutonSurvol"
+      >
+        Voir les résultats
+      </Link>
       <Bouton type="button" variante="secondaire" onClick={() => void exporter()} disabled={enCours} className="!min-h-[48px] !text-base">
         {enCours ? 'Export en cours…' : 'Exporter les résultats (CSV)'}
       </Bouton>
