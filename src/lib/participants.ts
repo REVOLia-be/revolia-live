@@ -13,6 +13,8 @@ export interface Inscrit {
   email: string | null
   /** Séances de la formation auxquelles la personne est attendue. */
   seances: string[]
+  /** L'adresse sert déjà à une autre personne : pas d'accès à « Mes formations ». */
+  partage?: boolean
   ajoute_le: string
   ajoute_par: string
 }
@@ -27,6 +29,9 @@ export interface ListeParticipants {
   /** Nombre prévu dans Notion, null s'il n'est pas indiqué. */
   places: number | null
   complete: { le: string; par: string } | null
+  /** Lien d'inscription : possible pour une formation confirmée ; null s'il n'y en a pas d'actif. */
+  lien_possible?: boolean
+  lien?: { jeton: string; cree_le: string; etat: 'ouvert' | 'complet' | 'ferme'; en_attente: number } | null
   seances: JourFormation[]
   inscrits: Inscrit[]
   /** Pour l'administration seulement. */

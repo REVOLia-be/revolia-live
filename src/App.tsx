@@ -23,6 +23,7 @@ import Rapport from './pages/Rapport'
 import Newsletter from './pages/Newsletter'
 import PageIntrouvable from './pages/PageIntrouvable'
 import SuiviClient, { ApercuSuiviAdmin, ConnexionSuivi } from './pages/SuiviClient'
+import Inscription, { ConfirmationInscription } from './pages/Inscription'
 import { estSiteSuivi } from './lib/suivi'
 import { TitreSelonAdresse } from './lib/titreOnglet'
 import { HabillageParCode, HabillageParSession } from './composants/HabillageSession'
@@ -33,6 +34,8 @@ export default function App() {
     return (
       <Routes>
         <Route path="/connexion" element={<ConnexionSuivi />} />
+        <Route path="/inscription/confirmer" element={<ConfirmationInscription />} />
+        <Route path="/inscription/:jeton" element={<Inscription />} />
         <Route path="*" element={<SuiviClient />} />
       </Routes>
     )
@@ -68,6 +71,8 @@ export default function App() {
       <Route path="/newsletter/:jeton" element={<Newsletter />} />
       <Route path="/suivi" element={<SuiviClient />} />
       <Route path="/suivi/connexion" element={<ConnexionSuivi />} />
+      <Route path="/suivi/inscription/confirmer" element={<ConfirmationInscription />} />
+      <Route path="/suivi/inscription/:jeton" element={<Inscription />} />
       <Route path="*" element={<PageIntrouvable />} />
     </Routes>
     </>

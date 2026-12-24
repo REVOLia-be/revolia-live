@@ -88,7 +88,7 @@ Deuxième porte d'entrée, à côté du quiz (unification prévue) : voir `docs/
 
 ## Participants des formations
 
-Voir `docs/SPEC-PARTICIPANTS.md`. Liste Nom / Prénom / Email par formation, tenue par le responsable de l'organisme, le formateur (ses séances) et JF ; réglage par organisme, éteint par défaut ; noms jamais envoyés à Notion, effacés 12 mois après la dernière séance.
+Voir `docs/SPEC-PARTICIPANTS.md`. Liste Nom / Prénom / Email par formation, tenue par le responsable de l'organisme, le formateur (ses séances) et JF ; réglage par organisme, éteint par défaut ; noms jamais envoyés à Notion, effacés 12 mois après la dernière séance. Lien d'inscription commun par formation, confirmé depuis la boîte mail, et espace « Mes formations » du participant (`suivi.revolia.be`) : un profil appartient à une boîte mail, jamais de compte ni de mot de passe.
 
 ## Accueil d'un nouveau formateur
 
