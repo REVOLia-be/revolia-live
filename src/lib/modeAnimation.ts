@@ -24,9 +24,13 @@ export function memoriserModeAnimation(mode: ModeAnimation) {
   }
 }
 
-/** Où reprendre une session en cours : la projection (un écran) ou la régie (deux écrans). */
-export function lienReprise(sessionId: string): { adresse: string; libelle: string } {
-  return lireModeAnimation() === 'un_ecran'
-    ? { adresse: `/presenter/${sessionId}`, libelle: 'Reprendre la projection' }
-    : { adresse: `/formateur/regie/${sessionId}`, libelle: 'Reprendre la régie' }
+const REPRISES = {
+  projection: { libelle: 'Reprendre la projection', adresse: (id: string) => `/presenter/${id}`, fenetre: (id: string) => `revolia-projection-${id}` },
+  regie: { libelle: 'Reprendre la régie', adresse: (id: string) => `/formateur/regie/${id}`, fenetre: (id: string) => `revolia-regie-${id}` },
+}
+
+/** Où reprendre une session en cours : d'abord la vue habituelle de cet ordinateur (projection en un écran, régie en deux), puis l'autre. */
+export function reprises(sessionId: string): { libelle: string; adresse: string; fenetre: string }[] {
+  const ordre = lireModeAnimation() === 'un_ecran' ? [REPRISES.projection, REPRISES.regie] : [REPRISES.regie, REPRISES.projection]
+  return ordre.map((r) => ({ libelle: r.libelle, adresse: r.adresse(sessionId), fenetre: r.fenetre(sessionId) }))
 }

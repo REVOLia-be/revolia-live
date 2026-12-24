@@ -280,6 +280,11 @@
   cursor: none !important;
 }
 
+/* Projection : « Masquer » n'apparaît que sous la souris, et disparaît avec le curseur (BoutonMasquer). */
+.bouton-masquer { opacity: 0; pointer-events: none; }
+.masquable:hover > .bouton-masquer { opacity: 1; pointer-events: auto; }
+.curseur-cache .masquable > .bouton-masquer { opacity: 0; pointer-events: none; }
+
 /* Horloge ronde du décompte (HorlogeRonde) : l'arc glisse d'une seconde à l'autre ; par crans si « moins d'animations ». */
 .horloge { color: var(--horloge-texte); transition: background-color 0.4s ease; }
 .horloge[data-alerte] { background-color: var(--horloge-alerte); }

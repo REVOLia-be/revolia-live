@@ -4,13 +4,14 @@ import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import { MenuActions, type ActionMenu } from '../composants/MenuActions'
 import EspaceFormateur from '../composants/EspaceFormateur'
+import LiensReprise from '../composants/LiensReprise'
 import Mascotte from '../composants/Mascotte'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import { appelerRpc } from '../lib/api'
 import { useFormateur } from '../lib/auth'
 import { exporterSession } from '../lib/exporter'
 import { messageErreur } from '../lib/erreurs'
-import { lienReprise, lireModeAnimation } from '../lib/modeAnimation'
+import { reprises } from '../lib/modeAnimation'
 import { supabase } from '../lib/supabase'
 
 // QUIZ LANCÉS (les sessions) : retrouver une occurrence (date, heure, participants), reprendre la régie d'une session en cours,
@@ -130,8 +131,8 @@ function ListeSessions() {
   const [erreurChargement, setErreurChargement] = useState<string | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [exportEnCours, setExportEnCours] = useState<string | null>(null)
-  const [aArchiver, setAArchiver] = useState<string | null>(null) // session en attente de confirmation
-  const [archivageEnCours, setArchivageEnCours] = useState<string | null>(null)
+  const [aTerminer, setATerminer] = useState<string | null>(null) // session en attente de confirmation
+  const [finEnCours, setFinEnCours] = useState<string | null>(null)
   const [recherche, setRecherche] = useState('')
   const [filtre, setFiltre] = useState<Filtre>('toutes')
   const [activesOuvertes, setActivesOuvertes] = useState(false) // téléphone : bloc « sessions en cours » replié par défaut
@@ -174,18 +175,18 @@ function ListeSessions() {
     }
   }
 
-  async function archiver(session: LigneSession) {
-    setArchivageEnCours(session.id)
+  async function terminer(session: LigneSession) {
+    setFinEnCours(session.id)
     setErreur(null)
     try {
       await appelerRpc('archiver_session', { p_session: session.id })
       const maintenant = new Date().toISOString()
       setSessions((liste) => (liste ?? []).map((x) => (x.id === session.id ? { ...x, etat: 'terminee', terminee_le: maintenant } : x)))
-      setAArchiver(null)
+      setATerminer(null)
     } catch (e) {
       setErreur(messageErreur(e))
     } finally {
-      setArchivageEnCours(null)
+      setFinEnCours(null)
     }
   }
 
@@ -193,9 +194,14 @@ function ListeSessions() {
     declencheur.current = depuis
     setDetail(id)
   }
+  /** Ouvre les détails de la session, directement sur la question « Terminer cette session ? ». */
+  function demanderFin(s: LigneSession, depuis: HTMLElement | null) {
+    ouvrirDetail(s.id, depuis)
+    setATerminer(s.id)
+  }
   function fermerDetail() {
     setDetail(null)
-    setAArchiver(null)
+    setATerminer(null)
     const el = declencheur.current
     window.setTimeout(() => el?.focus(), 0)
   }
@@ -218,16 +224,15 @@ function ListeSessions() {
   const actionsMenu = (s: LigneSession): ActionMenu[] => [
     { libelle: 'Voir les détails', onChoisir: () => ouvrirDetail(s.id, document.getElementById(`ligne-${s.id}`)) },
     { libelle: 'Voir les résultats', onChoisir: () => navigate(`/formateur/resultats/${s.id}`) },
-    { libelle: 'Voir la projection', onChoisir: () => window.open(`/presenter/${s.id}`, `revolia-projection-${s.id}`) },
+    ...(enCours(s)
+      ? reprises(s.id).map((r) => ({ libelle: r.libelle, onChoisir: () => void window.open(r.adresse, r.fenetre) }))
+      : [{ libelle: 'Voir la projection', onChoisir: () => void window.open(`/presenter/${s.id}`, `revolia-projection-${s.id}`) }]),
     { libelle: exportEnCours === s.id ? 'Export en cours…' : 'Exporter (CSV)', onChoisir: () => void exporter(s) },
     ...(enCours(s)
       ? [
           {
-            libelle: 'Archiver…',
-            onChoisir: () => {
-              ouvrirDetail(s.id, document.getElementById(`ligne-${s.id}`))
-              setAArchiver(s.id)
-            },
+            libelle: 'Terminer la session…',
+            onChoisir: () => demanderFin(s, document.getElementById(`ligne-${s.id}`)),
           },
         ]
       : []),
@@ -235,8 +240,8 @@ function ListeSessions() {
 
   const actionPrincipale = (s: LigneSession) =>
     enCours(s) ? (
-      <Link to={lienReprise(s.id).adresse} className={classeLien} onClick={(e) => e.stopPropagation()}>
-        {lienReprise(s.id).libelle}
+      <Link to={reprises(s.id)[0].adresse} className={classeLien} onClick={(e) => e.stopPropagation()}>
+        {reprises(s.id)[0].libelle}
       </Link>
     ) : (
       <Link to={`/formateur/resultats/${s.id}`} className={classeLienSecondaire} onClick={(e) => e.stopPropagation()}>
@@ -286,9 +291,12 @@ function ListeSessions() {
                     {' · '}Code <span className="font-bold tracking-widest text-vertFonce">{s.code}</span>
                   </p>
                 </div>
-                <Link to={lienReprise(s.id).adresse} className={classeLien}>
-                  {lienReprise(s.id).libelle}
-                </Link>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <LiensReprise sessionId={s.id} classePrincipale={classeLien} classeSecondaire={classeLienSecondaire} />
+                  <button type="button" onClick={(e) => demanderFin(s, e.currentTarget)} className="min-h-[44px] text-base font-semibold underline underline-offset-4">
+                    Terminer la session…
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -435,7 +443,7 @@ function ListeSessions() {
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                               {!choisie && actionPrincipale(s)}
-                              <MenuActions libelleBouton={`Autres actions pour « ${s.titre} »`} disabled={archivageEnCours !== null} actions={actionsMenu(s)} />
+                              <MenuActions libelleBouton={`Autres actions pour « ${s.titre} »`} disabled={finEnCours !== null} actions={actionsMenu(s)} />
                             </div>
                           </td>
                         </tr>
@@ -466,7 +474,7 @@ function ListeSessions() {
                       </div>
                       <div className="flex items-center gap-2">
                         {actionPrincipale(s)}
-                        <MenuActions libelleBouton={`Autres actions pour « ${s.titre} »`} disabled={archivageEnCours !== null} actions={actionsMenu(s)} />
+                        <MenuActions libelleBouton={`Autres actions pour « ${s.titre} »`} disabled={finEnCours !== null} actions={actionsMenu(s)} />
                       </div>
                     </li>
                   ))}
@@ -481,11 +489,11 @@ function ListeSessions() {
               onFermer={fermerDetail}
               exportEnCours={exportEnCours === choisie.id}
               onExporter={() => void exporter(choisie)}
-              confirmationArchivage={aArchiver === choisie.id}
-              archivageEnCours={archivageEnCours === choisie.id}
-              onDemanderArchivage={() => setAArchiver(choisie.id)}
-              onAnnulerArchivage={() => setAArchiver(null)}
-              onArchiver={() => void archiver(choisie)}
+              confirmationFin={aTerminer === choisie.id}
+              finEnCours={finEnCours === choisie.id}
+              onDemanderFin={() => setATerminer(choisie.id)}
+              onAnnulerFin={() => setATerminer(null)}
+              onTerminer={() => void terminer(choisie)}
             />
           )}
         </div>
@@ -499,21 +507,21 @@ function PanneauDetails({
   onFermer,
   exportEnCours,
   onExporter,
-  confirmationArchivage,
-  archivageEnCours,
-  onDemanderArchivage,
-  onAnnulerArchivage,
-  onArchiver,
+  confirmationFin,
+  finEnCours,
+  onDemanderFin,
+  onAnnulerFin,
+  onTerminer,
 }: {
   session: LigneSession
   onFermer: () => void
   exportEnCours: boolean
   onExporter: () => void
-  confirmationArchivage: boolean
-  archivageEnCours: boolean
-  onDemanderArchivage: () => void
-  onAnnulerArchivage: () => void
-  onArchiver: () => void
+  confirmationFin: boolean
+  finEnCours: boolean
+  onDemanderFin: () => void
+  onAnnulerFin: () => void
+  onTerminer: () => void
 }) {
   const titre = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -569,9 +577,7 @@ function PanneauDetails({
 
         <div className="mt-4 flex flex-col gap-2">
           {enCours(s) ? (
-            <Link to={lienReprise(s.id).adresse} className={classeLien}>
-              {lienReprise(s.id).libelle}
-            </Link>
+            <LiensReprise sessionId={s.id} classePrincipale={classeLien} classeSecondaire={classeLienSecondaire} />
           ) : (
             <>
               <Link to={`/formateur/resultats/${s.id}`} className={classeLien}>
@@ -582,16 +588,6 @@ function PanneauDetails({
               </a>
             </>
           )}
-          {enCours(s) &&
-            (lireModeAnimation() === 'un_ecran' ? (
-              <Link to={`/formateur/regie/${s.id}`} className={classeLienSecondaire}>
-                Ouvrir la régie
-              </Link>
-            ) : (
-              <a href={`/presenter/${s.id}`} target={`revolia-projection-${s.id}`} className={classeLienSecondaire}>
-                Voir la projection
-              </a>
-            ))}
           <button type="button" onClick={onExporter} disabled={exportEnCours} className={`${classeLienSecondaire} disabled:border-filet disabled:text-gris`}>
             {exportEnCours ? 'Export en cours…' : 'Exporter (CSV)'}
           </button>
@@ -614,23 +610,23 @@ function PanneauDetails({
 
         {enCours(s) && (
           <div className="mt-4 border-t border-trait pt-4">
-            {confirmationArchivage ? (
-              <div role="alertdialog" aria-label="Confirmer l'archivage" className="flex flex-col gap-3">
+            {confirmationFin ? (
+              <div role="alertdialog" aria-label="Confirmer la fin de la session" className="flex flex-col gap-3">
                 <p className="text-base font-semibold">
-                  Archiver cette session ? Elle sera terminée : les participants ne pourront plus y répondre. Ses résultats et son export restent disponibles.
+                  Terminer cette session ? Les participants ne pourront plus y répondre. Ses résultats et son export restent disponibles.
                 </p>
                 <div className="flex flex-col gap-2">
-                  <Bouton type="button" className="min-h-[48px] !text-base" onClick={onArchiver} disabled={archivageEnCours}>
-                    {archivageEnCours ? 'Archivage…' : 'Oui, archiver'}
+                  <Bouton type="button" className="min-h-[48px] !text-base" onClick={onTerminer} disabled={finEnCours}>
+                    {finEnCours ? 'Un instant…' : 'Oui, terminer'}
                   </Bouton>
-                  <Bouton type="button" variante="secondaire" className="min-h-[48px] !text-base" onClick={onAnnulerArchivage} disabled={archivageEnCours} autoFocus>
+                  <Bouton type="button" variante="secondaire" className="min-h-[48px] !text-base" onClick={onAnnulerFin} disabled={finEnCours} autoFocus>
                     Non, garder
                   </Bouton>
                 </div>
               </div>
             ) : (
-              <button type="button" onClick={onDemanderArchivage} className="min-h-[44px] text-sm font-semibold underline underline-offset-4">
-                Archiver cette session…
+              <button type="button" onClick={onDemanderFin} className="min-h-[44px] text-sm font-semibold underline underline-offset-4">
+                Terminer la session…
               </button>
             )}
           </div>

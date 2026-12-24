@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { QuestionCourante, ResultatsQuestion } from '../../lib/session'
+import { useMasquage } from '../../lib/masquage'
+import BoutonMasquer from './BoutonMasquer'
 import NuageDeMots from './NuageDeMots'
 
 interface Props {
@@ -16,7 +18,8 @@ export default function ResultatsLibres({ question, resultats, dense = false }: 
   return <MurDeCartes resultats={resultats} dense={dense} />
 }
 
-// Mur de cartes : texte seul, pas de pseudo. Coup de cœur et « Masquer » se font dans la régie (jamais sur l'écran projeté).
+// Mur de cartes : texte seul, pas de pseudo. « Masquer » apparaît sous la souris (et existe aussi dans la régie) ;
+// le coup de cœur reste dans la régie.
 //
 // Le mur tient TOUJOURS dans sa zone (jamais de défilement, jamais de bouton de pilotage poussé hors de l'écran) :
 //   1. on essaie d'abord de tout afficher, avec de plus en plus de colonnes et un texte un peu plus petit ;
@@ -53,6 +56,7 @@ interface Reglage extends Disposition {
 }
 
 function MurDeCartes({ resultats, dense }: Pick<Props, 'resultats' | 'dense'>) {
+  const { masquerReponse } = useMasquage()
   const reponses = resultats.reponses ?? []
   const total = reponses.length
   const racine = useRef<HTMLDivElement>(null)
@@ -174,11 +178,18 @@ function MurDeCartes({ resultats, dense }: Pick<Props, 'resultats' | 'dense'>) {
             <li
               key={r.id}
               hidden={i < debut || i >= fin}
-              className={`animation-apparition flex flex-col justify-center gap-[0.8vh] rounded-carte border-2 p-[0.9vw] [&[hidden]]:hidden ${
+              className={`masquable animation-apparition relative flex flex-col justify-center gap-[0.8vh] rounded-carte border-2 p-[0.9vw] [&[hidden]]:hidden ${
                 r.coup_de_coeur ? 'border-pAccent bg-pCarte text-pSurCarte' : 'border-pVoileTrait bg-pVoile'
               }`}
             >
               <p data-texte-principal className="[overflow-wrap:anywhere]">{r.texte}</p>
+              {masquerReponse && (
+                <BoutonMasquer
+                  onMasquer={() => masquerReponse(r.id)}
+                  quoi="cette réponse"
+                  className="right-1 top-1 min-h-[36px] rounded-pilule px-3 text-[max(14px,1.7vh)]"
+                />
+              )}
             </li>
           ))}
         </ul>

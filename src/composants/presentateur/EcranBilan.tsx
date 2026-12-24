@@ -1,9 +1,12 @@
+import { Fragment } from 'react'
 import JaugeCollective from '../JaugeCollective'
 import Mascotte from '../Mascotte'
 import Confettis from './Confettis'
 import ZonesEcran from './ZonesEcran'
 import { Podium } from './Classement'
+import { PseudoProjete } from './BoutonMasquer'
 import NuageDeMots from './NuageDeMots'
+import { useMasquage } from '../../lib/masquage'
 import type { Bilan, EtatSession, NomMention } from '../../lib/session'
 
 // Bilan de salle festif. Hors mode compétition : AUCUN classement, aucun chiffre individuel.
@@ -140,17 +143,25 @@ function SectionCoeurs({ bilan }: { bilan: Bilan }) {
 
 // Cartes chaleureuses groupées par type de mention.
 function SectionMentions({ bilan }: { bilan: Bilan }) {
+  const { pseudoMasque } = useMasquage()
   const groupes = (Object.keys(LIBELLES) as NomMention[])
-    .map((type) => ({ type, pseudos: [...new Set(bilan.mentions.filter((m) => m.type === type).map((m) => m.pseudo))] }))
+    .map((type) => ({ type, pseudos: [...new Set(bilan.mentions.filter((m) => m.type === type && !pseudoMasque(m.pseudo)).map((m) => m.pseudo))] }))
     .filter((g) => g.pseudos.length > 0)
   return (
     <div className="flex flex-col gap-[2vh]">
-      <p className="font-semibold text-pAccent">Bravo à…</p>
+      <p className="font-semibold text-pAccent">{groupes.length > 0 ? 'Bravo à…' : 'Bravo à toute la salle !'}</p>
       <ul className="grid grid-cols-2 gap-[2vh]">
         {groupes.map((g) => (
           <li key={g.type} className="rounded-carte border-2 border-pVoileTrait bg-pVoile p-[1.5vw]">
             <p className="mb-[1vh] text-[0.8em] font-bold text-pAccent">{LIBELLES[g.type]}</p>
-            <p className="text-[0.75em]">{g.pseudos.join(' · ')}</p>
+            <p className="text-[0.75em]">
+              {g.pseudos.map((p, i) => (
+                <Fragment key={p}>
+                  {i > 0 && ' · '}
+                  <PseudoProjete pseudo={p} />
+                </Fragment>
+              ))}
+            </p>
           </li>
         ))}
       </ul>

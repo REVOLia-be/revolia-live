@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import JaugeCollective from '../composants/JaugeCollective'
@@ -14,7 +14,9 @@ import EcranResultatsAtelier from '../composants/presentateur/EcranResultatsAtel
 import { ConnexionPerdueContext } from '../composants/presentateur/ZonesEcran'
 import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
+import { appelerRpc } from '../lib/api'
 import { messageErreur } from '../lib/erreurs'
+import { MasquageContext, useMasques, type Masquage } from '../lib/masquage'
 import { useRetourFin } from '../lib/essai'
 import { useTitreOnglet } from '../lib/titreOnglet'
 import { useSecondesRestantes } from '../lib/horloge'
@@ -30,7 +32,8 @@ import { useEtatSession } from '../lib/session'
 //   - la télécommande et les flèches du clavier y font la même chose que dans la régie.
 // Les commandes sont exactement celles de la régie (src/lib/pilotageSession.ts), gardées par l'étape vue à l'écran :
 // régie et projection peuvent être ouvertes en même temps sans jamais faire sauter une question.
-// La modération (pseudos, exclusion, coup de cœur, Masquer) reste dans la régie : elle ne doit pas s'afficher devant la salle.
+// Depuis le 24/12/2026, une réponse, un mot ou un pseudo gênant se masque ici aussi, au survol de la souris (src/lib/masquage.ts).
+// L'exclusion et le coup de cœur restent dans la régie.
 //
 // `?apercu` : vue miniature affichée dans la régie (pas de raccourcis, pas de barre, pas de fermeture automatique).
 
@@ -144,7 +147,32 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
     pageMur: (sens) => window.dispatchEvent(new CustomEvent('mur-page', { detail: sens })),
     fermetureAuto: !apercu,
   })
-  const { toucheTelecommande } = pilotage
+  const { toucheTelecommande, setErreurAction } = pilotage
+
+  // --- « Masquer » au survol : réponse (serveur), pseudo ou mot (à l'écran seulement) ---------------
+  const { masques, basculer } = useMasques(sessionId)
+  const masquage = useMemo<Masquage>(() => {
+    const idDe = new Map(participants.map((p) => [p.pseudo, p.id]))
+    const affichage = {
+      pseudoMasque: (pseudo: string) => masques.participants.includes(idDe.get(pseudo) ?? ''),
+      motMasque: (mot: string) => masques.mots.includes(mot),
+    }
+    if (apercu) return affichage
+    return {
+      ...affichage,
+      masquerPseudo: (pseudo) => {
+        const id = idDe.get(pseudo)
+        if (id) basculer('participants', id, true)
+      },
+      masquerMot: (mot) => basculer('mots', mot, true),
+      masquerReponse: (id) => {
+        setErreurAction(null)
+        appelerRpc('masquer_reponse', { p_reponse: id })
+          .catch((e: unknown) => setErreurAction(messageErreur(e)))
+          .finally(recharger)
+      },
+    }
+  }, [participants, masques, basculer, apercu, recharger, setErreurAction])
 
   // --- Clavier et télécommande : → / Page suivante = action principale, ← = retour, B = écran noir, F = plein écran ---
   useEffect(() => {
@@ -187,6 +215,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
 
   return (
     <ConnexionPerdueContext.Provider value={connexionPerdue}>
+      <MasquageContext.Provider value={masquage}>
       <MiseEnPagePresentateur haut={haut} bas={barre} plein>
         {etat.etat === 'attente' && <EcranAttente etat={etat} participants={participants} />}
         {etat.etat === 'question' && etat.question?.type === 'atelier' && <EcranAtelier etat={etat} />}
@@ -202,6 +231,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
         )}
         {enBilan && <EcranBilan etat={etat} indice={pilotage.indiceEffectif} />}
       </MiseEnPagePresentateur>
+      </MasquageContext.Provider>
       {noir && (
         <div aria-label="Écran noir" onClick={() => changerNoir(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-bleuViolet">
           <LogosEnTete variante="clair" className="h-[10vh]" />

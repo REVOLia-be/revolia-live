@@ -1,8 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import Mascotte from '../Mascotte'
 import ZonesEcran from './ZonesEcran'
 import ContenuAjuste from './ContenuAjuste'
+import { PseudoProjete } from './BoutonMasquer'
+import { useMasquage } from '../../lib/masquage'
 import type { EtatSession, ParticipantListe } from '../../lib/session'
 import { useTexte } from '../../lib/adresse'
 
@@ -23,12 +25,15 @@ const PALIERS = [
 
 // Écran d'attente en zones fixes : en-tête / zone principale (2 colonnes) / pied de page.
 // Aucune commande ici : « Première question » est dans la régie.
-export default function EcranAttente({ etat, participants }: Props) {
+export default function EcranAttente({ etat, participants: tous }: Props) {
+  // Un pseudo masqué quitte la liste ; la personne reste dans la salle et compte toujours dans le nombre affiché.
+  const { pseudoMasque } = useMasquage()
+  const participants = useMemo(() => tous.filter((p) => !pseudoMasque(p.pseudo)), [tous, pseudoMasque])
   const t = useTexte()
   const lien = `${window.location.origin}/rejoindre/${etat.code}`
   const n = etat.nb_participants
   const palier = PALIERS.find((p) => Math.max(n, participants.length) <= p.jusqua) ?? PALIERS[PALIERS.length - 1]
-  const total = Math.max(n, participants.length)
+  const total = Math.max(n - (tous.length - participants.length), participants.length)
 
   // Garde-fou : si des pseudos très longs font déborder la zone, on retire les plus anciens
   // jusqu'à ce que tout tienne. La liste ne dépasse donc jamais sa zone, quel que soit le contenu.
@@ -104,8 +109,8 @@ export default function EcranAttente({ etat, participants }: Props) {
           <div ref={zone} className="min-h-0 flex-1 overflow-hidden">
             <ul className="flex flex-wrap content-start gap-[0.8vh] p-[0.6vh]" style={{ fontSize: `max(11px, ${palier.taille}vh)` }}>
               {affiches.map((p) => (
-                <li key={p.id} className="entree-douce max-w-full truncate rounded-pilule border-2 border-pVoileTrait bg-pVoile px-[0.7em] py-[0.1em] leading-snug">
-                  {p.pseudo}
+                <li key={p.id} className="entree-douce flex max-w-full rounded-pilule border-2 border-pVoileTrait bg-pVoile px-[0.7em] py-[0.1em] leading-snug">
+                  <PseudoProjete pseudo={p.pseudo} />
                 </li>
               ))}
             </ul>
