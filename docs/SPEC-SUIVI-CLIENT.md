@@ -48,6 +48,19 @@ Principe : une page montre l'essentiel et ce qui demande une action ; le détail
 - Après l'écriture, la console lance la synchronisation et la préparation des emails. Réglage : l'intégration Notion « REVOLia Live suivi » doit avoir « Read », « Insert » et « Update content ». La base « Contacts » est trouvée à partir du champ « Contact suivi », sans secret de plus.
 - Tests : `scripts/test-suivi-contacts.mjs` (faux Notion : `scripts/faux-notion.mjs`), `supabase/tests/99c_suivi_contacts.sql`.
 
+## Le responsable change (demande de JF du 24/12/2026, migration `suivi_changement_responsable`)
+- Fiche d'un organisme, « Personnes qui peuvent se connecter », menu « … » de la personne :
+  - **« Couper l'accès »** : immédiat. Appareils connectés, liens pas encore utilisés, liste des participants et agendas ; ses emails en attente sont effacés. La console dit combien de séances à venir n'ont plus personne à prévenir.
+  - **« Remplacer »** : choisir ou créer la personne qui prend la suite ; les séances à venir de l'ancien contact sont cochées. L'accès de l'ancien est coupé seulement quand le remplaçant est enregistré partout.
+- **« Retirer » d'une séance n'est pas une coupure** : l'accès porte sur tout l'organisme, tant que la personne est « Contact suivi » d'une seule de ses séances, même passée.
+- La coupure vise l'**adresse email** : toutes les fiches qui ont cette adresse, dans tous les organismes. Ni la synchronisation, ni une nouvelle fiche, ni la purge de la nuit ne rendent l'accès ; seul « Rendre l'accès » le fait. Une personne coupée et retirée de toutes ses séances est gardée 5 ans pour cela.
+- **Adresse modifiée dans une fiche Notion** (la fiche de l'ancien réutilisée pour le nouveau) : dès que Notion est relu, les appareils, liens et agendas de cette fiche sont fermés ; la nouvelle adresse se connecte normalement.
+- L'ancien contact reste écrit dans Notion, avec « accès coupé » dans la console. Une séance qui n'a plus que lui est « À compléter ».
+- Les participants appartiennent à l'organisme : le remplaçant retrouve la liste, et leurs réponses vont au premier contact dont l'accès n'est pas coupé, sinon à l'adresse de réponse de l'administration.
+- Pas touché : le lien d'inscription commun (à remplacer si besoin dans la fiche de la séance), et « Mes formations » si l'ancien responsable est aussi inscrit comme participant.
+- Mise en production, dans cet ordre : migration ; fusion. Aucune fonction Edge.
+- Tests : `supabase/tests/99m_suivi_changement_responsable.sql`.
+
 ## Formateur de chaque séance et ses rappels (demande de JF du 22/12/2026, migration `suivi_formateurs`)
 - Source : champ « Formateurs » de « Commandes » (relation vers la base Notion « Formateurs » : Nom, Prénom, E-mail). Choix possible dans Notion ou sur la fiche d'une séance dans la console ; la console écrit dans ce champ (fonction `suivi-contacts`, action `formateur`) et ne modifie jamais une fiche formateur. Deux formateurs sur une même séance : à changer dans Notion. L'ancien champ à choix « Formateur » n'est ni lu ni écrit.
 - Rappels : un email 7 jours et 2 jours avant (mêmes règles de jours et d'heures que les clients), au tutoiement, pour les séances **confirmées**. Ils partent seuls, quel que soit le mode de l'organisme : « Jamais » ne concerne que le client. Attribué tard, le formateur reçoit quand même son premier rappel tant que le second n'est pas dû.

@@ -2,6 +2,8 @@
 // Seules les adresses listées dans public/_routes.json passent par ici ; le reste du site
 // est servi normalement, sans fonction.
 const CIBLE = 'https://igwnzxyraxxyaprdkkvu.supabase.co/functions/v1/mcp'
+// https://quiz.revolia.be/mcp-administration → connecteur d'administration, réservé à l'administrateur (fonction mcp-administration).
+const CIBLE_ADMINISTRATION = `${CIBLE}-administration`
 // https://suivi.revolia.be/agenda/<jeton>.ics → planning lu par un agenda (fonction suivi-agenda).
 const AGENDA = 'https://igwnzxyraxxyaprdkkvu.supabase.co/functions/v1/suivi-agenda'
 
@@ -15,7 +17,14 @@ export async function onRequest({ request, next }) {
     return new Response(r.body, { status: r.status, headers: r.headers })
   }
   let suite = null
-  if (url.pathname === '/mcp' || url.pathname.startsWith('/mcp/')) {
+  let cible = CIBLE
+  if (url.pathname === '/mcp-administration' || url.pathname.startsWith('/mcp-administration/')) {
+    cible = CIBLE_ADMINISTRATION
+    suite = url.pathname.slice('/mcp-administration'.length)
+  } else if (url.pathname === '/.well-known/oauth-protected-resource/mcp-administration') {
+    cible = CIBLE_ADMINISTRATION
+    suite = '/.well-known/oauth-protected-resource'
+  } else if (url.pathname === '/mcp' || url.pathname.startsWith('/mcp/')) {
     suite = url.pathname.slice('/mcp'.length)
   } else if (url.pathname.startsWith('/.well-known/oauth-protected-resource')) {
     // Forme « racine » des métadonnées (RFC 9728) : /.well-known/oauth-protected-resource/mcp
@@ -27,7 +36,7 @@ export async function onRequest({ request, next }) {
   entetes.delete('host')
   entetes.set('x-revolia-proxy', '1')
   const avecCorps = !['GET', 'HEAD'].includes(request.method)
-  const reponse = await fetch(CIBLE + suite + url.search, {
+  const reponse = await fetch(cible + suite + url.search, {
     method: request.method,
     headers: entetes,
     body: avecCorps ? request.body : undefined,
