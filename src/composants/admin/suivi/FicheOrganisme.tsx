@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { reglerParticipantsIA } from '../../../lib/administrationIA'
 import { messageErreur } from '../../../lib/erreurs'
 import {
   ADRESSE_SUIVI,
@@ -36,6 +37,7 @@ export default function FicheOrganisme({
   seanceDepart,
   inscriptions,
   emailsParticipants,
+  participantsIA,
   pilotage,
 }: {
   organisme: OrganismeAdmin
@@ -48,6 +50,8 @@ export default function FicheOrganisme({
   /** Null : réglage pas encore lu. */
   inscriptions: boolean | null
   emailsParticipants: ModeEmail
+  /** Claude ou ChatGPT peuvent-ils lire et compléter ses listes ? Null : pas encore lu. */
+  participantsIA: boolean | null
   pilotage: Pilotage
 }) {
   const { occupe, erreur, info, agir } = useAction(pilotage.recharger)
@@ -151,6 +155,21 @@ export default function FicheOrganisme({
                     : 'Une confirmation une heure après l’inscription, un rappel 7 jours et 2 jours avant (avec le lien de réunion). Un changement ou une annulation attend toujours ta validation.'}
                 </span>
               </label>
+            )}
+            {inscriptions && participantsIA !== null && (
+              <Interrupteur
+                actif={participantsIA}
+                disabled={occupe}
+                libelle="Participants accessibles à l’IA"
+                aide={
+                  !participantsIA
+                    ? 'Claude et ChatGPT ne peuvent ni lire ni compléter ses listes.'
+                    : emailsParticipants === 'automatique'
+                      ? 'Depuis ton connecteur d’administration : lire ses listes. Ajouter ou corriger quelqu’un se fait ici, car les emails partent seuls.'
+                      : 'Depuis ton connecteur d’administration : lire et compléter ses listes. Ces données passent alors par Claude ou ChatGPT.'
+                }
+                onChange={(v) => void agir(() => reglerParticipantsIA(o.id, v))}
+              />
             )}
           </section>
         )}

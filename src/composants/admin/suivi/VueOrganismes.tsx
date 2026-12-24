@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { correspond, jourCourt } from '../../../lib/suivi'
-import { Recherche } from '../../suivi/Elements'
+import { BOUTON_LEGER, Recherche } from '../../suivi/Elements'
 import { dateHeure, modeCourt, nomOrganisme, type LigneSeance, type Pilotage } from './commun'
 import type { OrganismeAdmin } from '../../../lib/suivi'
+import HistoriqueIA from './HistoriqueIA'
 
 // Un organisme par ligne : tout le réglage se fait dans sa fiche.
 export default function VueOrganismes({ organismes, seances, pilotage }: { organismes: OrganismeAdmin[]; seances: LigneSeance[]; pilotage: Pilotage }) {
   const [recherche, setRecherche] = useState('')
+  const [historique, setHistorique] = useState(false)
   const lignes = organismes
     .filter((o) => !recherche.trim() || correspond([o.nom, ...o.contacts.flatMap((c) => [c.nom, c.email ?? ''])].join(' '), recherche))
     .map((o) => {
@@ -24,8 +26,12 @@ export default function VueOrganismes({ organismes, seances, pilotage }: { organ
 
   return (
     <section aria-label="Organismes" className="flex flex-col gap-4">
-      <div className="flex">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Recherche valeur={recherche} onChange={setRecherche} exemple="Organisme ou contact…" />
+        <button type="button" className={BOUTON_LEGER} onClick={() => setHistorique(true)}>
+          Actions de l’IA
+        </button>
+        {historique && <HistoriqueIA onFermer={() => setHistorique(false)} />}
       </div>
       {lignes.length === 0 ? (
         <p className="rounded-carte border border-trait bg-blanc p-5 text-base">Aucun organisme ne correspond.</p>
