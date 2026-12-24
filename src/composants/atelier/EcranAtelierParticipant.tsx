@@ -5,7 +5,7 @@ import Markdown from '../../lib/markdown'
 import { Aide, Coche, Fleche, FlecheGauche } from '../Pictos'
 import { appelerRpc } from '../../lib/api'
 import { LIMITES_ATELIER } from '../../lib/atelier'
-import { messageErreur } from '../../lib/erreurs'
+import { estErreurReseau, messageErreur } from '../../lib/erreurs'
 import type { EtatSession } from '../../lib/session'
 import { useTexte } from '../../lib/adresse'
 
@@ -65,6 +65,7 @@ export default function EcranAtelierParticipant({
 
   async function aller(cible: number) {
     if (envoi) return
+    void enregistrerRendus()
     if (revue !== null) {
       // Relecture : purement locale.
       setRevue(cible > n || cible < 1 ? null : cible)
@@ -101,21 +102,57 @@ export default function EcranAtelierParticipant({
     }
   }
 
-  async function enregistrerRendu(etapeId: string) {
-    const texte = (brouillons[etapeId] ?? '').trim()
-    if (!texte || rendusEnCours) return
-    setRendusEnCours(etapeId)
-    setErreurRendu(null)
+  // Rendus : tout texte modifié est enregistré tout seul (toutes les 3 secondes pendant la saisie, au changement d'étape,
+  // quand le téléphone passe en veille et à la fermeture de l'atelier). Un échec garde le texte et retente.
+  const aEnregistrer = etapes.filter((e) => {
+    const texte = (brouillons[e.id] ?? '').trim()
+    return e.rendu_attendu && texte !== '' && texte !== (enregistres[e.id] ?? '')
+  })
+  const resteAEnregistrer = aEnregistrer.length > 0
+  const enVol = useRef(false)
+
+  async function enregistrerRendus(dernierEnvoi = false) {
+    if (!resteAEnregistrer || (enVol.current && !dernierEnvoi)) return
+    enVol.current = true
     try {
-      await appelerRpc('atelier_rendre', { p_etape: etapeId, p_texte: texte })
-      setEnregistres((e) => ({ ...e, [etapeId]: texte }))
-      setBrouillons((b) => ({ ...b, [etapeId]: texte }))
+      for (const e of aEnregistrer) {
+        const texte = brouillons[e.id].trim()
+        setRendusEnCours(e.id)
+        await appelerRpc('atelier_rendre', { p_etape: e.id, p_texte: texte })
+        setEnregistres((avant) => ({ ...avant, [e.id]: texte }))
+      }
+      setErreurRendu(null)
     } catch (e) {
-      setErreurRendu(messageErreur(e))
+      setErreurRendu(
+        estErreurReseau(e)
+          ? t("Ton texte n'est pas encore enregistré. On réessaie tout seul : garde cette page ouverte.", "Votre texte n'est pas encore enregistré. On réessaie tout seul : gardez cette page ouverte.")
+          : messageErreur(e),
+      )
     } finally {
+      enVol.current = false
       setRendusEnCours(null)
     }
   }
+  const enregistrerRef = useRef(enregistrerRendus)
+  enregistrerRef.current = enregistrerRendus
+
+  // La minuterie ne repart pas à chaque lettre : au plus 3 secondes de texte non enregistré.
+  useEffect(() => {
+    if (!resteAEnregistrer || rendusEnCours) return
+    const minuteur = window.setTimeout(() => void enregistrerRef.current(), erreurRendu ? 5000 : 3000)
+    return () => window.clearTimeout(minuteur)
+  }, [resteAEnregistrer, rendusEnCours, erreurRendu])
+
+  useEffect(() => {
+    const enVeille = () => {
+      if (document.visibilityState === 'hidden') void enregistrerRef.current(true)
+    }
+    document.addEventListener('visibilitychange', enVeille)
+    return () => {
+      document.removeEventListener('visibilitychange', enVeille)
+      void enregistrerRef.current(true) // atelier fermé par le formateur : le serveur accepte encore quelques secondes
+    }
+  }, [])
 
   const entete = (
     <div className="mx-auto w-full max-w-md px-4 pt-4">
@@ -289,7 +326,9 @@ export default function EcranAtelierParticipant({
                       Enregistré
                     </>
                   ) : texte.trim() ? (
-                    'Pas encore enregistré'
+                    'Enregistrement automatique…'
+                  ) : enregistres[courante.id] ? (
+                    'Le dernier texte enregistré est gardé'
                   ) : (
                     'Facultatif'
                   )}
@@ -297,7 +336,7 @@ export default function EcranAtelierParticipant({
               </div>
               <button
                 type="button"
-                onClick={() => void enregistrerRendu(courante.id)}
+                onClick={() => void enregistrerRendus()}
                 disabled={!texte.trim() || dejaEnregistre || rendusEnCours !== null}
                 className="min-h-[56px] w-full rounded-pilule border-2 border-vert bg-blanc px-6 text-lg font-semibold text-vert transition-colors hover:bg-vert hover:text-blanc disabled:border-discret disabled:text-inactif disabled:hover:bg-blanc disabled:hover:text-inactif"
               >

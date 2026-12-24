@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { appelerRpc } from './api'
-import { estErreurReseau, messageErreur } from './erreurs'
+import { codeErreur, estErreurReseau, messageErreur } from './erreurs'
 import { lireDate } from './horloge'
 import { supabase } from './supabase'
 import type { EtapeAtelier } from './atelier'
@@ -234,6 +234,7 @@ export function useEtatSession(sessionId: string | undefined, options: Options =
   const [participants, setParticipants] = useState<ParticipantListe[]>([])
   const [decalage, setDecalage] = useState(0) // heure du serveur − heure du téléphone, en ms
   const [erreur, setErreur] = useState<string | null>(null)
+  const [exclu, setExclu] = useState(false) // participant retiré par le formateur (le serveur ne le connaît plus)
   const [connexionPerdue, setConnexionPerdue] = useState(false)
   const demanderRef = useRef<() => void>(() => {})
 
@@ -271,6 +272,7 @@ export function useEtatSession(sessionId: string | undefined, options: Options =
         setEtat(donnees)
         if (liste) setParticipants(liste)
         setErreur(null)
+        setExclu(false)
         appelEnEchec = false
       } catch (e) {
         if (!actif) return
@@ -279,6 +281,7 @@ export function useEtatSession(sessionId: string | undefined, options: Options =
         } else {
           appelEnEchec = false
           setErreur(messageErreur(e))
+          setExclu(!presentateur && codeErreur(e) === '42501' && /ne participes pas/.test((e as { message?: string }).message ?? ''))
         }
       }
       majIndicateur()
@@ -361,7 +364,7 @@ export function useEtatSession(sessionId: string | undefined, options: Options =
 
   const recharger = useCallback(() => demanderRef.current(), [])
 
-  return { etat, participants, decalage, erreur, connexionPerdue, recharger }
+  return { etat, participants, decalage, erreur, exclu, connexionPerdue, recharger }
 }
 
 async function lireParticipants(sessionId: string): Promise<ParticipantListe[]> {

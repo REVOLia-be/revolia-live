@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 // Menu « … » partagé (quiz, question, session) : s'ouvre au clic ou à Entrée/Espace, flèches haut/bas pour naviguer,
 // Échap pour fermer (le focus revient au bouton). Ouvrir le menu ne déclenche jamais rien : seul le choix d'une ligne agit.
@@ -42,6 +42,14 @@ export function MenuActions({
     }
     document.addEventListener('pointerdown', dehors)
     return () => document.removeEventListener('pointerdown', dehors)
+  }, [ouvert])
+
+  // Menu aligné à droite de son bouton, sauf s'il sortait de l'écran (bouton à gauche, sur téléphone) : alors à gauche.
+  const menu = useRef<HTMLDivElement>(null)
+  const [aGauche, setAGauche] = useState(false)
+  useLayoutEffect(() => {
+    if (!ouvert) setAGauche(false)
+    else if (menu.current && menu.current.getBoundingClientRect().left < 8) setAGauche(true)
   }, [ouvert])
 
   function fermer(rendreLeFocus: boolean) {
@@ -95,7 +103,12 @@ export function MenuActions({
         {texte && <span aria-hidden>{texte}</span>}
       </button>
       {ouvert && (
-        <div role="menu" aria-label={libelleBouton} className="absolute right-0 top-full z-30 mt-1 flex min-w-[14rem] flex-col rounded-champ border border-trait bg-blanc py-1 shadow-lg">
+        <div
+          ref={menu}
+          role="menu"
+          aria-label={libelleBouton}
+          className={`absolute ${aGauche ? 'left-0' : 'right-0'} top-full z-30 mt-1 flex min-w-[14rem] max-w-[calc(100vw-2rem)] flex-col rounded-champ border border-trait bg-blanc py-1 shadow-lg`}
+        >
           {actions.map((a, i) => (
             <button
               key={a.libelle}

@@ -54,7 +54,7 @@ export function dansLesJours(s: LigneSeance, jours: number, maintenant: number):
 export const MODES: { valeur: ModeEmail; libelle: string; court: string }[] = [
   { valeur: 'a_valider', libelle: 'À valider : je relis avant l’envoi', court: 'À valider' },
   { valeur: 'automatique', libelle: 'Automatique : confirmations et rappels partent seuls', court: 'Automatique' },
-  { valeur: 'jamais', libelle: 'Jamais', court: 'Jamais' },
+  { valeur: 'jamais', libelle: 'Jamais : aucun email, pas même une annulation', court: 'Jamais' },
 ]
 export const modeCourt = (o: OrganismeAdmin) => (o.suivi_client ? (MODES.find((m) => m.valeur === o.mode_email)?.court ?? '—') : 'Jamais')
 

@@ -7,7 +7,8 @@ const MOTIFS_RESEAU = /failed to fetch|networkerror|network request failed|load 
 // (5 caractères) vient de la base elle-même : son message est technique et en anglais.
 const CODES_MAISON = new Set(['22023', '23505', '28000', '42501', '53400', '55000', 'P0001', 'P0002'])
 
-export const MESSAGE_RESEAU = 'Connexion perdue. On réessaie…'
+// Affiché quand une action n'est pas partie : ne promet aucun nouvel essai (les écrans qui réessaient seuls le disent eux-mêmes).
+export const MESSAGE_RESEAU = 'Connexion perdue. Nouvel essai possible dès le retour du réseau.'
 
 function lireChamp(erreur: unknown, champ: string): unknown {
   if (erreur && typeof erreur === 'object' && champ in erreur) {

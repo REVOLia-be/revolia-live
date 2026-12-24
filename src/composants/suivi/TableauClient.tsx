@@ -8,12 +8,15 @@ import {
   construireIcs,
   correspond,
   delai,
+  elementsManquants,
+  estAdresseReunion,
   horaire,
   jourCourt,
   jourLong,
-  LIBELLES_STATUT,
   libelleMois,
+  lieuInconnu,
   participantsPrevus,
+  statutTexte,
   telecharger,
   type PageSuivi,
   type SeanceClient,
@@ -42,8 +45,6 @@ interface Seance extends SeanceClient {
   aConfirmer: boolean
 }
 
-const REUNION = /https?:\/\/|www\.|zoom|teams\.|meet\.google/i
-const lieuInconnu = (s: SeanceClient) => !s.en_ligne && (!s.lieu || /confirmer/i.test(s.lieu))
 const lieu = (s: SeanceClient) => (s.en_ligne ? 'En ligne' : lieuInconnu(s) ? 'Lieu à confirmer' : (s.lieu as string))
 const lieuCourt = (s: SeanceClient) => lieu(s).split(',')[0]
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
@@ -76,10 +77,10 @@ export default function TableauClient({
             return {
               ...s,
               // Une adresse de réunion en ligne encodée à la place du lieu ne s'affiche ni ne s'exporte jamais.
-              ...(REUNION.test(s.lieu ?? '') ? { en_ligne: true, lieu: null } : {}),
+              ...(estAdresseReunion(s.lieu) ? { en_ligne: true, lieu: null } : {}),
               organisme: o.nom,
               passee: s.statut === 'realisee' || (s.statut === 'annulee' && Boolean(fin) && Date.parse(fin as string) < maintenant),
-              aConfirmer: s.statut === 'confirmee' && (s.horaire_a_confirmer || !s.debut || lieuInconnu(s)),
+              aConfirmer: elementsManquants(s).length > 0,
             }
           }),
         )
@@ -391,12 +392,12 @@ function Vide({ recherche, filtre, onEffacer }: { recherche: string; filtre: Fil
 }
 
 // Rouge réservé à une annulation (demande de JF, 22/12/2026) ; une information manquante est en jaune.
-function Pastille({ seance: s }: { seance: Seance }) {
+function Pastille({ seance: s, complet = false }: { seance: Seance; complet?: boolean }) {
   const style =
     s.statut === 'annulee' ? 'bg-annulation text-blanc' : s.statut === 'realisee' ? 'bg-neutre text-encre' : s.aConfirmer ? 'bg-soleil text-encre' : 'bg-reussite text-surReussite'
   return (
     <span className={`inline-block whitespace-nowrap rounded-pilule px-3 py-1 text-sm font-semibold print:px-0 print:text-xs print:text-encre ${style}`}>
-      {s.aConfirmer ? 'À confirmer' : LIBELLES_STATUT[s.statut]}
+      {s.aConfirmer && !complet ? 'À confirmer' : statutTexte(s)}
     </span>
   )
 }
@@ -548,7 +549,7 @@ function FicheSeance({
       titre={s.titre}
       surtitre={
         <span className="mb-1.5 flex flex-wrap items-center gap-2">
-          <Pastille seance={s} />
+          <Pastille seance={s} complet />
           {quand && <span>{quand}</span>}
         </span>
       }
@@ -560,7 +561,7 @@ function FicheSeance({
               className={`${BOUTON_LEGER} max-sm:flex-1`}
               href={`mailto:${CONTACT}?subject=${encodeURIComponent(`Formation du ${jourLong(s.debut).toLowerCase()} : ${s.titre}`)}`}
             >
-              Écrire à REVOLia
+              Signaler une erreur
             </a>
           )}
           {s.debut && s.statut === 'confirmee' && (
@@ -588,6 +589,16 @@ function FicheSeance({
         </Lignes>
 
         {s.aConfirmer && <p className="text-base">REVOLia complétera ces informations. Elles apparaîtront ici dès qu’elles seront fixées.</p>}
+        <p className="text-base">
+          Une erreur ou un changement ?{' '}
+          {CONTACT ? (
+            <>
+              Écrivez à <span className="font-semibold [overflow-wrap:anywhere]">{CONTACT}</span>.
+            </>
+          ) : (
+            'Répondez simplement à un email de REVOLia.'
+          )}
+        </p>
         {s.statut === 'confirmee' && s.debut && (
           <p className="text-sm text-gris">« Ajouter à l’agenda » copie les informations d’aujourd’hui. Si la séance change, c’est cette page qui fait foi.</p>
         )}
@@ -608,7 +619,7 @@ function FicheSeance({
                   >
                     <span className="[overflow-wrap:anywhere]">{p.titre}</span>
                     <span className="text-sm text-gris">
-                      {jourLong(p.debut)} · {LIBELLES_STATUT[p.statut]}
+                      {jourLong(p.debut)} · {statutTexte(p)}
                     </span>
                   </button>
                 </li>
