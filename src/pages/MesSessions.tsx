@@ -13,7 +13,7 @@ import { messageErreur } from '../lib/erreurs'
 import { lienReprise, lireModeAnimation } from '../lib/modeAnimation'
 import { supabase } from '../lib/supabase'
 
-// SESSIONS : retrouver une occurrence (date, heure, participants), reprendre la régie d'une session en cours,
+// QUIZ LANCÉS (les sessions) : retrouver une occurrence (date, heure, participants), reprendre la régie d'une session en cours,
 // consulter une session terminée (résultats, projection, export). Sélectionner une ligne n'ouvre que des DÉTAILS de lecture :
 // rien ne se lance, rien ne se termine. Le statut est celui de la base (jamais déduit de la date ni du nombre de participants).
 
@@ -248,7 +248,8 @@ function ListeSessions() {
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div>
         <p className="surtitre text-gris">Espace formateur</p>
-        <h1 className="text-4xl">Sessions</h1>
+        <h1 className="text-4xl">Quiz lancés</h1>
+        <p className="mt-1 text-base text-gris">Chaque lancement d'un quiz crée une session. Reprends celle qui est en cours, ou relis les résultats des autres.</p>
       </div>
 
       {/* Sessions non terminées : accès rapide, en dehors des filtres de la liste.

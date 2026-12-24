@@ -74,7 +74,10 @@ function Reglages() {
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <h1 className="text-3xl">Préférences</h1>
+      <div>
+        <h1 className="text-3xl">Préférences</h1>
+        <p className="mt-1 text-base text-gris">Ton nom et l’affichage de ton espace.</p>
+      </div>
       {erreur && <Avis erreur>{erreur}</Avis>}
       {!accueil &&
         (erreur ? (

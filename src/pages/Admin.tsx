@@ -44,7 +44,7 @@ const ONGLETS: { cle: Onglet; libelle: string }[] = [
   { cle: 'quiz', libelle: 'Tous les quiz' },
   { cle: 'formateurs', libelle: 'Formateurs' },
   { cle: 'rapport', libelle: 'Rapport & suivi' },
-  { cle: 'utilisation', libelle: 'Utilisation globale' },
+  { cle: 'utilisation', libelle: 'Statistiques globales' },
   { cle: 'chartes', libelle: 'Chartes' },
 ]
 

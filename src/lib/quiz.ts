@@ -132,8 +132,11 @@ export async function trouverQuizDemo(formateurId: string): Promise<string | nul
   return (data?.[0]?.id as string | undefined) ?? null
 }
 
+/** Titre d'un quiz qui n'en a pas encore : l'éditeur le montre comme un champ vide à remplir. */
+export const SANS_TITRE = 'Sans titre'
+
 export async function creerQuizVide(formateurId: string): Promise<string> {
-  const { data, error } = await supabase.from('quiz').insert({ formateur_id: formateurId, titre: 'Sans titre' }).select('id').single()
+  const { data, error } = await supabase.from('quiz').insert({ formateur_id: formateurId, titre: SANS_TITRE }).select('id').single()
   if (error) throw error
   return data.id as string
 }

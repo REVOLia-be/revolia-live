@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { lienReprise } from '../lib/modeAnimation'
 import { supabase } from '../lib/supabase'
 
-const JOURS = 7 // au-delà, une session oubliée ne s'impose plus à l'accueil (elle reste dans « Sessions »)
+const JOURS = 7 // au-delà, une session oubliée ne s'impose plus à l'accueil (elle reste dans « Quiz lancés »)
 const formatLancee = new Intl.DateTimeFormat('fr-BE', { timeZone: 'Europe/Brussels', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
 interface SessionEnCours {
@@ -14,7 +14,7 @@ interface SessionEnCours {
 }
 
 // Accueil formateur : retrouver d'un clic la dernière session lancée et pas encore terminée.
-// Simple raccourci vers la page Sessions : si la lecture échoue, le bandeau ne s'affiche pas.
+// Simple raccourci vers la page « Quiz lancés » : si la lecture échoue, le bandeau ne s'affiche pas.
 export default function BandeauReprise() {
   const [sessions, setSessions] = useState<SessionEnCours[]>([])
 
@@ -56,7 +56,7 @@ export default function BandeauReprise() {
         {libelle}
       </Link>
       <Link to="/formateur/sessions" className="inline-flex min-h-[44px] items-center text-base font-semibold underline underline-offset-4">
-        {sessions.length > 1 ? `Voir les ${sessions.length} sessions en cours` : 'Voir dans Sessions'}
+        {sessions.length > 1 ? `Voir les ${sessions.length} sessions en cours` : 'Voir dans Quiz lancés'}
       </Link>
     </section>
   )

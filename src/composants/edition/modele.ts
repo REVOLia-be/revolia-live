@@ -458,8 +458,8 @@ export function validerQuiz(quiz: QuizEdition): { titre?: string; description?: 
     questions: quiz.questions.map(validerQuestion),
     ok: true,
   }
-  if (!titre) r.titre = 'Donne un titre à ton quiz.'
-  else if (titre.length > LIMITES.titre) r.titre = `Le titre est trop long (${LIMITES.titre} caractères maximum).`
+  // Titre vide : permis, le quiz est alors enregistré « Sans titre » (l'éditeur garde le champ visible en haut).
+  if (titre.length > LIMITES.titre) r.titre = `Le titre est trop long (${LIMITES.titre} caractères maximum).`
   if (quiz.description.trim().length > LIMITES.description) {
     r.description = `La description est trop longue (${LIMITES.description} caractères maximum).`
   }

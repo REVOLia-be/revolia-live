@@ -20,11 +20,11 @@ interface Lien {
 const ACCUEIL: Lien = { cle: 'accueil', libelle: 'Bien démarrer', vers: '/formateur/bien-demarrer' }
 const PRINCIPAUX: Lien[] = [
   { cle: 'quiz', libelle: 'Mes quiz', vers: '/formateur' },
-  { cle: 'sessions', libelle: 'Sessions', vers: '/formateur/sessions' },
+  { cle: 'sessions', libelle: 'Quiz lancés', vers: '/formateur/sessions' },
   { cle: 'planning', libelle: 'Mon planning', vers: '/formateur/planning' },
 ]
 const SECONDAIRES: Lien[] = [
-  { cle: 'utilisation', libelle: 'Utilisation', vers: '/formateur/utilisation' },
+  { cle: 'utilisation', libelle: 'Statistiques', vers: '/formateur/utilisation' },
   { cle: 'connexions', libelle: 'Applications connectées', vers: '/formateur/connexions' },
   { cle: 'preferences', libelle: 'Préférences', vers: '/formateur/preferences' },
 ]

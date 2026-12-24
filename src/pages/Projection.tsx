@@ -15,6 +15,7 @@ import { ConnexionPerdueContext } from '../composants/presentateur/ZonesEcran'
 import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
 import { messageErreur } from '../lib/erreurs'
+import { useRetourFin } from '../lib/essai'
 import { useTitreOnglet } from '../lib/titreOnglet'
 import { useSecondesRestantes } from '../lib/horloge'
 import { etapeDe } from '../lib/pilotage'
@@ -237,6 +238,7 @@ function BarreCommandes({
   changerNoir: (actif: boolean) => void
   pilotage: ReturnType<typeof usePilotageSession>
 }) {
+  const retour = useRetourFin()
   const [visible, setVisible] = useState(true)
   const [survol, setSurvol] = useState(false)
   const [pleinEcran, setPleinEcran] = useState(Boolean(document.fullscreenElement))
@@ -313,7 +315,7 @@ function BarreCommandes({
             {pleinEcran ? 'Quitter le plein écran' : 'Plein écran'}
           </button>
           {!regieOuverte && !termine && (
-            <a href={`/formateur/regie/${sessionId}`} target={`revolia-regie-${sessionId}`} className={CLASSE_LIEN}>
+            <a href={`/formateur/regie/${sessionId}${retour.suffixe}`} target={`revolia-regie-${sessionId}`} className={CLASSE_LIEN}>
               Ouvrir la régie
             </a>
           )}
@@ -322,8 +324,8 @@ function BarreCommandes({
               <a href={`/formateur/resultats/${sessionId}`} className={CLASSE_LIEN}>
                 Voir les résultats
               </a>
-              <a href="/formateur" className={CLASSE_LIEN}>
-                Mes quiz
+              <a href={retour.adresse} className={CLASSE_LIEN}>
+                {retour.libelle}
               </a>
             </>
           )}
