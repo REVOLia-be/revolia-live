@@ -7,7 +7,7 @@ Plan validé par JF le 24/12/2026. Réservé à l'administrateur. Séparé du co
 
 - Adresse : `https://quiz.revolia.be/mcp-administration` (relais `functions/_middleware.js`, routes dans `public/_routes.json`).
 - Fonction Edge `supabase/functions/mcp-administration`, déployée avec `verify_jwt = false` : la connexion est vérifiée dans le code.
-- Base : migration `20261224200000_admin_ia.sql`, fonctions `admin_ia_*`. Tests : `supabase/tests/99m_admin_ia.sql`.
+- Base : migration `20261224200000_admin_ia.sql`, fonctions `admin_ia_*`. Tests : `supabase/tests/99n_admin_ia.sql`.
 
 ## Ce qui protège
 
