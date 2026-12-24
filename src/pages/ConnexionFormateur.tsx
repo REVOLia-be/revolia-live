@@ -42,6 +42,7 @@ export default function ConnexionFormateur() {
   return (
     <MiseEnPageParticipant>
       <h1 className="text-4xl">{invitee ? 'Bienvenue' : 'Espace formateur'}</h1>
+      <p className="text-lg font-semibold">Tu projettes les questions, les participants répondent sur leur téléphone.</p>
       <p className="text-lg">
         {invitee
           ? "Voici l'adresse de ton invitation, garde-la telle quelle. On t'y envoie un lien pour te connecter, sans mot de passe."

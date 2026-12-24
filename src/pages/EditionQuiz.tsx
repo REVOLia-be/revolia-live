@@ -39,7 +39,7 @@ import type { VueApercu } from '../lib/apercu'
 import { lireDate } from '../lib/horloge'
 import { useModeProjection, type ModeProjection } from '../lib/projection'
 import { codeErreur, messageErreur } from '../lib/erreurs'
-import { dupliquerQuiz } from '../lib/quiz'
+import { dupliquerQuiz, SANS_TITRE } from '../lib/quiz'
 import { photosEnregistrees } from '../lib/photos'
 import { useGardeSortie } from '../lib/useGardeSortie'
 import { useTitreOnglet } from '../lib/titreOnglet'
@@ -178,7 +178,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
       for (const e of (lignesE ?? []) as LigneEtape[]) parAtelier.set(e.question_id, [...(parAtelier.get(e.question_id) ?? []), e])
     }
     const charge: QuizEdition = {
-      titre: q.titre,
+      titre: q.titre === SANS_TITRE ? '' : q.titre,
       description: q.description ?? '',
       code: (q.code as string | null) ?? '',
       celebrations: celebrationsDepuisBase(q.celebrations),
@@ -210,7 +210,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   const validation = useMemo(() => (quiz ? validerQuiz(quiz) : null), [quiz])
 
   const confirmerSortie = useGardeSortie(modifie)
-  useTitreOnglet('Éditeur', quiz ? quiz.titre.trim() || 'Sans titre' : undefined)
+  useTitreOnglet('Éditeur', quiz ? quiz.titre.trim() || SANS_TITRE : undefined)
 
   // Fenêtre de lancement ouverte : on l'amène à l'écran (en haut du contenu, sous l'en-tête).
   useEffect(() => {
@@ -355,7 +355,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
       const { error: e1 } = await supabase
         .from('quiz')
         .update({
-          titre: aEnregistrer.titre.trim(),
+          titre: aEnregistrer.titre.trim() || SANS_TITRE,
           description: aEnregistrer.description.trim() || null,
           ...(aEnregistrer.code ? { code: aEnregistrer.code } : {}),
           celebrations: celebrationsVersBase(aEnregistrer.celebrations),
@@ -459,7 +459,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   const indexSel = Math.max(0, courant.questions.findIndex((q) => q.id === selection))
   const questionSel = nb > 0 ? courant.questions[indexSel] : null
   const modeEffectif = modeApercu ?? (courant.charteId ? 'clair' : modeDefaut)
-  const titreAffiche = courant.titre.trim() || 'Sans titre'
+  const titreAffiche = courant.titre.trim() || SANS_TITRE
   const enErreur = (i: number) => afficherErreurs && Object.values(valid.questions[i] ?? {}).some(Boolean)
   const boutonEnregistrer = (
     <Bouton
@@ -709,6 +709,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                 <input
                   id="titre"
                   value={courant.titre}
+                  placeholder="Ex. : Premiers pas avec l'IA"
                   maxLength={LIMITES.titre + 20}
                   onChange={(e) => changer({ titre: e.target.value })}
                   className={CHAMP}
@@ -830,7 +831,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                     }}
                     className="min-h-[44px] px-1 text-left text-sm font-semibold text-vertFonce underline underline-offset-4"
                   >
-                    Proposer des questions à partir d'un PDF
+                    Proposer des questions avec l'IA (PDF ou texte)
                   </button>
                 </div>
               </Carte>

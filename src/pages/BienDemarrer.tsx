@@ -172,6 +172,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <div>
         <h1 className="text-3xl [overflow-wrap:anywhere]">{prenom ? `Bienvenue, ${prenom}` : 'Bien démarrer'}</h1>
+        <p className="mt-2 text-lg">Tu projettes les questions, les participants répondent sur leur téléphone.</p>
         <p className="mt-1 text-base text-gris">
           {faites === NOMBRE_ETAPES ? 'Tu as tout parcouru.' : 'Cinq étapes pour prendre REVOLia Live en main. Avance à ton rythme, dans l’ordre que tu veux.'}
         </p>
@@ -250,7 +251,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
               <li>Scanne le QR code avec ton téléphone et choisis un pseudo.</li>
               <li>Réponds aux trois questions, puis va jusqu’à « Terminer le quiz ».</li>
             </ol>
-            <PanneauLancement quizId={demo} libelle="Lancer l’essai" onNouvelOnglet={() => setDemo(null)} />
+            <PanneauLancement quizId={demo} libelle="Lancer l’essai" essai onNouvelOnglet={() => setDemo(null)} />
           </div>
         </Fenetre>
       )}

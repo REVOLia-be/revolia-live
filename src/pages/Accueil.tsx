@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import BandeauParticipant from '../composants/BandeauParticipant'
 import Bouton from '../composants/Bouton'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
@@ -64,6 +64,12 @@ export default function Accueil() {
           Entre le code affiché dans la salle.
         </p>
       </form>
+      <Link
+        to="/formateur"
+        className="mt-auto inline-flex min-h-[56px] items-center self-center text-base text-gris underline underline-offset-4 hover:text-vertFonce"
+      >
+        Espace formateur
+      </Link>
     </MiseEnPageParticipant>
   )
 }

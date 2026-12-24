@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
@@ -53,6 +53,43 @@ export default function Connexions() {
   )
 }
 
+const ADRESSE_CONNECTEUR = 'https://quiz.revolia.be/mcp'
+
+function AdresseConnecteur() {
+  const champ = useRef<HTMLInputElement>(null)
+  const [copiee, setCopiee] = useState(false)
+  async function copier() {
+    try {
+      await navigator.clipboard.writeText(ADRESSE_CONNECTEUR)
+      setCopiee(true)
+      window.setTimeout(() => setCopiee(false), 3000)
+    } catch {
+      // Copie refusée par le navigateur : l'adresse est sélectionnée, prête à copier à la main.
+      champ.current?.select()
+    }
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor="adresse-connecteur" className="text-base font-semibold">
+        Adresse à copier
+      </label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input
+          id="adresse-connecteur"
+          ref={champ}
+          readOnly
+          value={ADRESSE_CONNECTEUR}
+          onFocus={(e) => e.target.select()}
+          className="min-h-[56px] min-w-0 flex-1 rounded-champ border border-trait bg-brume px-4 text-base text-vertFonce"
+        />
+        <Bouton type="button" className="sm:!w-auto" onClick={() => void copier()}>
+          {copiee ? 'Adresse copiée' : "Copier l'adresse"}
+        </Bouton>
+      </div>
+    </div>
+  )
+}
+
 function ListeApplications() {
   const [applications, setApplications] = useState<Application[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -96,9 +133,23 @@ function ListeApplications() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <h1 className="text-4xl">Applications connectées</h1>
-      <p className="text-lg">
-        Voici les applications (Claude, ChatGPT…) que tu as autorisées à agir dans ton espace formateur. Retirer l'accès les déconnecte tout de suite.
-      </p>
+      <p className="-mt-4 text-base text-gris">Relie Claude ou ChatGPT à ton espace, pour créer et modifier tes quiz en leur parlant.</p>
+
+      <Carte className="flex flex-col gap-4">
+        <h2 className="text-2xl">Connecter une application</h2>
+        <AdresseConnecteur />
+        <ol className="flex list-decimal flex-col gap-2 pl-6 text-lg">
+          <li>Dans les paramètres de Claude ou de ChatGPT, ouvre les connecteurs et ajoute un connecteur personnalisé.</li>
+          <li>Colle l'adresse ci-dessus, puis clique sur « Connecter ».</li>
+          <li>Une page REVOLia Live s'ouvre : clique sur « Autoriser ».</li>
+        </ol>
+        <p className="text-base text-gris">Il faut un abonnement payant à Claude ou à ChatGPT. Dans ChatGPT, active d'abord le mode développeur dans les paramètres avancés.</p>
+      </Carte>
+
+      <div>
+        <h2 className="text-2xl">Applications autorisées</h2>
+        <p className="mt-1 text-base text-gris">Retirer l'accès déconnecte l'application tout de suite.</p>
+      </div>
 
       {erreur && (
         <p role="alert" className="text-lg font-semibold">

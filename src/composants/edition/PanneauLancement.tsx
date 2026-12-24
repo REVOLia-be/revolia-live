@@ -15,18 +15,21 @@ export default function PanneauLancement({
   libelle = 'Lancer',
   desactive = false,
   raisonDesactive,
+  essai = false,
   onNouvelOnglet,
 }: {
   quizId: string
   libelle?: string
   desactive?: boolean
   raisonDesactive?: string
+  /** Essai depuis « Bien démarrer » : un seul écran coché, pas de tables, et la fin ramène à « Bien démarrer ». */
+  essai?: boolean
   /** Si présent : la session s'ouvre dans un nouvel onglet, et cette fonction est appelée ensuite. */
   onNouvelOnglet?: () => void
 }) {
   const navigate = useNavigate()
   const [parTable, setParTable] = useState(false)
-  const [mode, setMode] = useState<ModeAnimation>(lireModeAnimation)
+  const [mode, setMode] = useState<ModeAnimation>(() => (essai ? 'un_ecran' : lireModeAnimation()))
   const [noms, setNoms] = useState('')
   const [lancement, setLancement] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -73,9 +76,9 @@ export default function PanneauLancement({
         p_mode_tables: parTable,
         p_noms_tables: parTable ? tables : null,
       })
-      memoriserModeAnimation(mode)
+      if (!essai) memoriserModeAnimation(mode) // un essai ne change pas le réglage des vraies animations
       // Un écran : directement la projection (avec sa barre de commandes). Deux écrans : la régie, qui ouvre la projection.
-      const adresse = mode === 'un_ecran' ? `/presenter/${resultat.session_id}` : `/formateur/regie/${resultat.session_id}`
+      const adresse = `${mode === 'un_ecran' ? '/presenter' : '/formateur/regie'}/${resultat.session_id}${essai ? '?essai' : ''}`
       if (onglet?.aller(adresse)) {
         setLancement(false)
         onNouvelOnglet?.()
@@ -113,16 +116,20 @@ export default function PanneauLancement({
           </label>
         ))}
       </fieldset>
-      <label className="flex min-h-[44px] items-center gap-3 text-lg">
-        <input
-          type="checkbox"
-          checked={parTable}
-          onChange={(e) => setParTable(e.target.checked)}
-          className="h-6 w-6 accent-vert"
-        />
-        Mode par table
-      </label>
-      <p className="-mt-2 text-base">Les participants choisissent leur table en arrivant. La salle garde une seule jauge : pas de comparaison entre tables.</p>
+      {!essai && (
+        <>
+          <label className="flex min-h-[44px] items-center gap-3 text-lg">
+            <input
+              type="checkbox"
+              checked={parTable}
+              onChange={(e) => setParTable(e.target.checked)}
+              className="h-6 w-6 accent-vert"
+            />
+            Mode par table
+          </label>
+          <p className="-mt-2 text-base">Les participants choisissent leur table en arrivant. La salle garde une seule jauge : pas de comparaison entre tables.</p>
+        </>
+      )}
       {parTable && (
         <input
           value={noms}

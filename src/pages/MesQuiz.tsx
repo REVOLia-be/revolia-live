@@ -186,6 +186,7 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
         <div className="mr-auto">
           <p className="surtitre text-gris">Espace formateur</p>
           <h1 className="text-4xl">Mes quiz</h1>
+          <p className="mt-1 text-base text-gris">Prépare tes quiz ici, puis lance-les devant ton groupe.</p>
         </div>
         <button
           type="button"

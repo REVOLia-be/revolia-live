@@ -128,6 +128,13 @@ export default function PanneauPropositions({ onAjouter, onFermer }: Props) {
   const [erreur, setErreur] = useState<string | null>(null)
   const [lignes, setLignes] = useState<Ligne[] | null>(null)
   const attente = useRef<HTMLParagraphElement>(null)
+  const titre = useRef<HTMLHeadingElement>(null)
+
+  // Le panneau s'ouvre au-dessus de la question choisie, parfois hors de l'écran : on y amène la personne.
+  useEffect(() => {
+    titre.current?.focus({ preventScroll: true })
+    titre.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [])
 
   // Le message d'attente prend la place du bouton : on s'assure qu'il est à l'écran.
   useEffect(() => {
@@ -211,7 +218,9 @@ export default function PanneauPropositions({ onAjouter, onFermer }: Props) {
   return (
     <Carte className="flex flex-col gap-5">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-2xl">Proposer des questions</h2>
+        <h2 ref={titre} tabIndex={-1} className="scroll-mt-24 text-2xl outline-none lg:scroll-mt-52">
+          Proposer des questions avec l'IA
+        </h2>
         <button type="button" onClick={onFermer} className="text-lg font-semibold text-vert underline">
           Fermer
         </button>

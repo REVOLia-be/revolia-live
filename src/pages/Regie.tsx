@@ -7,6 +7,7 @@ import { NOMS_SECTIONS } from '../composants/presentateur/EcranBilan'
 import { appelerRpc } from '../lib/api'
 import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
+import { useRetourFin } from '../lib/essai'
 import { messageErreur } from '../lib/erreurs'
 import { useTitreOnglet } from '../lib/titreOnglet'
 import { exporterSession } from '../lib/exporter'
@@ -286,7 +287,8 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
 // --- En-tête : nom du quiz, état, code, accès à la projection ---------------------------------------
 
 function EnTeteRegie({ sessionId, etat, projectionVue }: { sessionId: string; etat: EtatSession | null; projectionVue: number }) {
-  const url = `${window.location.origin}/presenter/${sessionId}`
+  const { suffixe } = useRetourFin()
+  const url = `${window.location.origin}/presenter/${sessionId}${suffixe}`
   const fenetre = useRef<Window | null>(null)
   const [bloquee, setBloquee] = useState(false)
   const [ouverte, setOuverte] = useState(false)
@@ -645,6 +647,7 @@ function BoutonModeProjection({ avecCharte }: { avecCharte: boolean }) {
 }
 
 function ExportCsv({ sessionId, titre }: { sessionId: string; titre: string }) {
+  const retour = useRetourFin()
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   async function exporter() {
@@ -669,8 +672,8 @@ function ExportCsv({ sessionId, titre }: { sessionId: string; titre: string }) {
       <Bouton type="button" variante="secondaire" onClick={() => void exporter()} disabled={enCours} className="!min-h-[48px] !text-base">
         {enCours ? 'Export en cours…' : 'Exporter les résultats (CSV)'}
       </Bouton>
-      <Link to="/formateur" className="text-center text-base font-semibold underline">
-        Retour à mes quiz
+      <Link to={retour.adresse} className="text-center text-base font-semibold underline">
+        {retour.libelle === 'Mes quiz' ? 'Retour à mes quiz' : retour.libelle}
       </Link>
       {erreur && (
         <p role="alert" className="text-base font-semibold">
