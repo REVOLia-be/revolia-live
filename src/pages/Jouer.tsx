@@ -13,7 +13,7 @@ import { Ampoule, Coche, Fleche, Personne } from '../composants/Pictos'
 import { appelerRpc } from '../lib/api'
 import { assurerConnexionAnonyme } from '../lib/auth'
 import EcranChargement from '../composants/EcranChargement'
-import EcranPasCommence, { estPasEncoreCommence } from '../composants/EcranPasCommence'
+import EcranPasCommence, { estPasEncoreCommence, estPeutEtreTermine } from '../composants/EcranPasCommence'
 import { codeErreur, estErreurReseau, messageErreur } from '../lib/erreurs'
 import { dureeEffective, useSecondesRestantes } from '../lib/horloge'
 import { lireSalle, oublierSalle } from '../lib/memoire'
@@ -31,7 +31,7 @@ import { formaterRang, formaterScore, lettre, useEtatSession, type EtatSession, 
 export default function Jouer() {
   const { code = '' } = useParams()
   const navigate = useNavigate()
-  const [pret, setPret] = useState<{ sessionId: string } | { erreur: string } | { attente: true } | null>(null)
+  const [pret, setPret] = useState<{ sessionId: string } | { erreur: string } | { attente: true; termine: boolean } | null>(null)
   const [essai, setEssai] = useState(0)
   const reessayer = useCallback(() => setEssai((n) => n + 1), [])
 
@@ -59,7 +59,7 @@ export default function Jouer() {
         setPret({ sessionId })
       } catch (e) {
         if (!actif) return
-        if (estPasEncoreCommence(codeErreur(e))) setPret({ attente: true })
+        if (estPasEncoreCommence(codeErreur(e))) setPret({ attente: true, termine: estPeutEtreTermine(e) })
         else setPret({ erreur: messageErreur(e) })
       }
     })()
@@ -68,7 +68,7 @@ export default function Jouer() {
     }
   }, [code, essai, navigate])
 
-  if (pret && 'attente' in pret) return <EcranPasCommence onReessayer={reessayer} />
+  if (pret && 'attente' in pret) return <EcranPasCommence onReessayer={reessayer} peutEtreTermine={pret.termine} />
   if (pret && 'erreur' in pret) {
     return <EcranProbleme message={pret.erreur} onRetour={() => navigate('/')} />
   }
@@ -135,15 +135,40 @@ function EcranProbleme({ message, onRetour }: { message: string; onRetour: () =>
   )
 }
 
+function EcranExclu({ onRevenir }: { onRevenir: () => void }) {
+  const t = useTexte()
+  return (
+    <MiseEnPageParticipant>
+      <Mascotte etat="reflexion" taille={132} anime />
+      <h1 className="text-3xl">{t("Le formateur t'a retiré de la salle", 'Le formateur vous a retiré de la salle')}</h1>
+      <p className="text-lg">{t('Tu peux revenir avec un autre pseudo.', 'Vous pouvez revenir avec un autre pseudo.')}</p>
+      <Bouton type="button" onClick={onRevenir}>
+        Choisir un autre pseudo
+      </Bouton>
+    </MiseEnPageParticipant>
+  )
+}
+
 // Étape 2 : suivre l'état de la session et afficher l'écran qui correspond.
 function Partie({ sessionId, code }: { sessionId: string; code: string }) {
   const navigate = useNavigate()
-  const { etat, decalage, erreur, connexionPerdue, recharger } = useEtatSession(sessionId)
+  const { etat, decalage, erreur, exclu, connexionPerdue, recharger } = useEtatSession(sessionId)
   const enQuestion = etat?.etat === 'question'
   const secondes = useSecondesRestantes(enQuestion ? etat?.question?.fin_reponses_le : undefined, decalage)
   // Les photos de la question sont demandées dès que l'état arrive : elles sont déjà là quand l'écran s'affiche.
   usePrechargement(etat?.question?.image, etat?.question?.images_choix)
 
+  // Retiré par le formateur : on le dit, au lieu de laisser le dernier écran affiché.
+  if (exclu && (etat || lireSalle(code))) {
+    return (
+      <EcranExclu
+        onRevenir={() => {
+          oublierSalle(code)
+          navigate(`/rejoindre/${encodeURIComponent(code)}`)
+        }}
+      />
+    )
+  }
   if (!etat) {
     if (erreur) return <EcranProbleme message={erreur} onRetour={() => navigate(`/rejoindre/${code}`)} />
     return <EcranChargement />
@@ -365,6 +390,16 @@ function EcranQuestion({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [etat.a_repondu, question.id, participantId, rappel])
 
+  const maxReponses = question.type === 'ouverte' ? Math.max(1, question.max_reponses ?? 1) : 1
+  // Réponse que le réseau n'a pas laissé partir : elle est renvoyée toute seule (le serveur n'en garde qu'une par personne).
+  const [enAttente, setEnAttente] = useState<number | number[] | string | null>(null)
+  useEffect(() => {
+    if (enAttente === null || envoi || aRepondu || connexionPerdue) return
+    const minuteur = window.setTimeout(() => void repondre(enAttente), 1500)
+    return () => window.clearTimeout(minuteur)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enAttente, envoi, aRepondu, connexionPerdue])
+
   async function repondre(valeur: number | number[] | string): Promise<boolean> {
     if (envoi) return false
     setEnvoi(true)
@@ -378,7 +413,12 @@ function EcranQuestion({
       if (codeErreur(e) === '23505') {
         setEnvoyee(true) // déjà répondu (par exemple avant une coupure) : tout va bien
         return true
+      } else if (estErreurReseau(e) && maxReponses === 1) {
+        setEnAttente(valeur)
+        recharger()
+        return false
       } else {
+        setEnAttente(null)
         setErreur(messageErreur(e))
         recharger()
         return false
@@ -403,7 +443,6 @@ function EcranQuestion({
   }
 
   // Question ouverte à réponses multiples : envoi une par une, la liste « Tes réponses » se remplit.
-  const maxReponses = question.type === 'ouverte' ? Math.max(1, question.max_reponses ?? 1) : 1
   if (maxReponses > 1) {
     return (
       <ReponsesMultiples
@@ -444,7 +483,7 @@ function EcranQuestion({
     )
   }
 
-  if (tempsEcoule && envoi) {
+  if (tempsEcoule && envoi && enAttente === null) {
     return <h1 className="text-3xl">{t('On envoie ta réponse…', 'On envoie votre réponse…')}</h1>
   }
 
@@ -474,6 +513,12 @@ function EcranQuestion({
       {erreur && (
         <p ref={blocErreur} role="alert" className="rounded-champ border-2 border-vertFonce bg-fond px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">
           {erreur}
+        </p>
+      )}
+      {enAttente !== null && !erreur && (
+        <p role="status" className="rounded-champ border-2 border-vert bg-selectionDoux px-4 py-3 text-lg font-semibold leading-snug text-vertFonce [overflow-wrap:anywhere]">
+          {t("Ta réponse n'est pas encore partie. On la renvoie dès que le réseau revient.", "Votre réponse n'est pas encore partie. On la renvoie dès que le réseau revient.")}
+          <span className="block text-base font-normal">{libelleReponse(question, enAttente)}</span>
         </p>
       )}
       {(question.type === 'qcm' || question.type === 'sondage') && question.images_choix && (
@@ -1095,7 +1140,8 @@ function ReponsesMultiples({
         setTermine(true)
         return false
       }
-      setErreur(messageErreur(e))
+      // Plusieurs réponses permises : pas de renvoi automatique, il pourrait créer un doublon. Le texte reste dans le champ.
+      setErreur(estErreurReseau(e) ? t("Ta réponse n'est pas partie. Envoie-la à nouveau.", "Votre réponse n'est pas partie. Envoyez-la à nouveau.") : messageErreur(e))
       recharger()
       return false
     } finally {

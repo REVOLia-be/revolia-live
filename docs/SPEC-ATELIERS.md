@@ -47,7 +47,7 @@ Bucket public `atelier-fichiers` (20 Mo max, types : pdf, docx, xlsx, pptx, png,
 
 ### Participant (vérifient `participe_a`, atelier ouvert = question courante de type atelier et `etat = 'question'`)
 - `atelier_aller_a(p_question uuid, p_etape int)` : 1 ≤ p_etape ≤ nb_etapes + 1 ; nb_etapes + 1 ⇒ `termine = true` (sinon false). Crée la ligne au besoin.
-- `atelier_rendre(p_etape uuid, p_texte text)` : upsert du rendu (étape de l'atelier courant, `rendu_attendu` vrai).
+- `atelier_rendre(p_etape uuid, p_texte text)` : upsert du rendu (étape de l'atelier courant, `rendu_attendu` vrai). Accepté encore 30 secondes après la fermeture de l'atelier (24/12/2026). Le téléphone enregistre tout seul : toutes les 3 secondes pendant la saisie, au changement d'étape, à la mise en veille et à la fermeture ; un échec garde le texte et retente.
 - `atelier_bloque(p_question uuid, p_bloque boolean)` : `bloque_depuis = now()` / null (et `en_route = false` quand on débloque).
 
 ### Formateur (vérifient `verifier_animateur`)

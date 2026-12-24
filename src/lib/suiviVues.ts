@@ -38,6 +38,22 @@ export const LIBELLES_STATUT: Record<StatutClient, string> = {
   annulee: 'Annulée',
 }
 
+// Ce que le client lit partout (page, fichiers, console) : une séance confirmée dont l'horaire ou le lieu manque est « À confirmer ».
+type SeanceStatut = { statut: StatutClient; debut: string | null; horaire_a_confirmer: boolean; lieu: string | null; en_ligne: boolean }
+const REUNION = /https?:\/\/|www\.|zoom|teams\.|meet\.google/i
+/** Une adresse de réunion encodée à la place du lieu : la séance est en ligne, et l'adresse ne se montre jamais. */
+export const estAdresseReunion = (lieu: string | null) => REUNION.test(lieu ?? '')
+export const lieuInconnu = (s: { lieu: string | null; en_ligne: boolean }) =>
+  !s.en_ligne && !estAdresseReunion(s.lieu) && (!s.lieu || /confirmer/i.test(s.lieu))
+export function elementsManquants(s: SeanceStatut): string[] {
+  if (s.statut !== 'confirmee') return []
+  return [!s.debut ? 'date' : s.horaire_a_confirmer ? 'horaire' : '', lieuInconnu(s) ? 'lieu' : ''].filter(Boolean)
+}
+export function statutTexte(s: SeanceStatut): string {
+  const manque = elementsManquants(s)
+  return manque.length ? `À confirmer (${manque.join(' et ')} manquant${manque.length > 1 ? 's' : manque[0] === 'date' ? 'e' : ''})` : LIBELLES_STATUT[s.statut]
+}
+
 // --- Jours et mois ---
 // Jour belge d'une date : « 2027-01-14 » (sert de clé dans le calendrier et de repère pour les délais).
 export function cleJour(d: string | number | Date): string {
@@ -153,7 +169,7 @@ export function construireIcs(seances: SeanceExport[], maintenant: number, adres
         : [`DTSTART:${instantIcs(debut)}`, ...(s.fin ? [`DTEND:${instantIcs(s.fin)}`] : [])]
       const details = [
         s.sequence ? `Parcours : ${s.sequence}` : '',
-        horaire(s) === 'Horaire à confirmer' ? 'Horaire à confirmer' : '',
+        elementsManquants(s).length ? statutTexte(s) : horaire(s) === 'Horaire à confirmer' ? 'Horaire à confirmer' : '',
         participantsPrevus(s.participants_prevus),
         s.numero_po ? `Bon de commande : ${s.numero_po}` : '',
         `Informations à jour : ${adresse}`,
@@ -168,7 +184,7 @@ export function construireIcs(seances: SeanceExport[], maintenant: number, adres
         `SUMMARY:${texteIcs(s.statut === 'annulee' ? `Annulée : ${s.titre}` : s.titre)}`,
         `LOCATION:${texteIcs(lieuTexte(s))}`,
         `DESCRIPTION:${texteIcs(details.join('\n'))}`,
-        `STATUS:${s.statut === 'annulee' ? 'CANCELLED' : 'CONFIRMED'}`,
+        `STATUS:${s.statut === 'annulee' ? 'CANCELLED' : elementsManquants(s).length ? 'TENTATIVE' : 'CONFIRMED'}`,
         'END:VEVENT',
       ]
     })
@@ -192,7 +208,7 @@ export function construireCsvSuivi(lignes: { organisme: string; seance: SeanceEx
     lieuTexte(s),
     s.participants_prevus === null ? 'Jusqu’à 15' : String(s.participants_prevus),
     s.numero_po ?? '',
-    LIBELLES_STATUT[s.statut],
+    statutTexte(s),
   ])
   return '\ufeff' + [entete, ...corps].map((l) => l.map(cellule).join(';')).join('\r\n') + '\r\n'
 }

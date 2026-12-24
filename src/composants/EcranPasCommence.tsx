@@ -10,7 +10,10 @@ export const DELAI_NOUVEL_ESSAI_MS = 10_000
 // Erreur « Le quiz n'a pas encore commencé » : code P0001 renvoyé par infos_session (code inconnu = P0002).
 export const estPasEncoreCommence = (code: string | undefined) => code === 'P0001'
 
-export default function EcranPasCommence({ onReessayer }: { onReessayer: () => void }) {
+// Même code, mais une séance avec ce code vient de se terminer (indice « termine » du serveur, 12 heures au plus).
+export const estPeutEtreTermine = (e: unknown) => (e as { hint?: string } | null)?.hint === 'termine'
+
+export default function EcranPasCommence({ onReessayer, peutEtreTermine = false }: { onReessayer: () => void; peutEtreTermine?: boolean }) {
   const t = useTexte()
   useEffect(() => {
     const t = window.setInterval(onReessayer, DELAI_NOUVEL_ESSAI_MS)
@@ -20,9 +23,15 @@ export default function EcranPasCommence({ onReessayer }: { onReessayer: () => v
   return (
     <MiseEnPageParticipant>
       <Mascotte etat="attente" taille={150} anime />
-      <h1 className="text-3xl">Le quiz n'a pas encore commencé</h1>
+      <h1 className="text-3xl">{peutEtreTermine ? 'Aucun quiz en cours avec ce code' : "Le quiz n'a pas encore commencé"}</h1>
+      {peutEtreTermine && (
+        <p className="text-lg">{t('Il est peut-être terminé : demande à ton formateur.', 'Il est peut-être terminé : demandez à votre formateur.')}</p>
+      )}
       <p className="text-lg">
-        {t(
+        {peutEtreTermine ? t(
+          "S'il va commencer, laisse cet écran ouvert : on réessaie tout seul toutes les 10 secondes.",
+          "S'il va commencer, laissez cet écran ouvert : on réessaie tout seul toutes les 10 secondes.",
+        ) : t(
           'Attends le signal de ton formateur. On réessaie tout seul toutes les 10 secondes : tu peux laisser cet écran ouvert.',
           'Attendez le signal de votre formateur. On réessaie tout seul toutes les 10 secondes : vous pouvez laisser cet écran ouvert.',
         )}

@@ -72,9 +72,14 @@ export default function FicheOrganisme({
                   </option>
                 ))}
               </select>
-              <span className="text-sm text-gris">{o.mode_email === 'automatique' && 'Les emails partent entre 8 h et 19 h, les rappels en semaine. '}
-                Une modification ou une annulation attend toujours ta validation.
-              </span>
+              {o.mode_email === 'jamais' ? (
+                <span className="text-base font-semibold">Cet organisme ne reçoit aucun email, pas même une annulation. Préviens-le toi-même.</span>
+              ) : (
+                <span className="text-sm text-gris">
+                  {o.mode_email === 'automatique' && 'Les emails partent entre 8 h et 19 h, les rappels en semaine. '}
+                  Une modification ou une annulation attend toujours ta validation.
+                </span>
+              )}
             </label>
           )}
         </section>

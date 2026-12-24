@@ -236,6 +236,7 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
               {libelleEtat(etat)}
             </h2>
             <Temps etat={etat} secondes={secondes} />
+            <SuiviAtelierEnCours etat={etat} sessionId={sessionId} />
             {(etat.etat === 'bilan' || termine) && sections.length > 0 && (
               <p className="mt-2 text-base">
                 À l'écran : <strong>{NOMS_SECTIONS[sections[indiceEffectif]]}</strong> ({indiceEffectif + 1} sur {sections.length})
@@ -429,6 +430,27 @@ function Temps({ etat, secondes }: { etat: EtatSession; secondes: number | null 
   )
 }
 
+// Atelier en cours : les demandes d'aide se voient ici, sans ouvrir le suivi.
+function SuiviAtelierEnCours({ etat, sessionId }: { etat: EtatSession; sessionId: string }) {
+  if (etat.etat !== 'question' || etat.question?.type !== 'atelier') return null
+  const n = etat.atelier?.nb_bloques ?? 0
+  return (
+    <div className="mt-3 flex flex-col gap-2">
+      <p role="status" className={n > 0 ? 'rounded-champ bg-soleil px-3 py-2 text-lg font-bold text-encre' : 'text-base'}>
+        {n === 0 ? "Personne n'a demandé d'aide." : n === 1 ? '1 personne a besoin de toi' : `${n} personnes ont besoin de toi`}
+      </p>
+      <a
+        href={`/presenter/${sessionId}/suivi`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-[48px] items-center justify-center rounded-pilule border-2 border-boutonContour bg-blanc px-4 text-base font-semibold"
+      >
+        Suivre les participants<span className="sr-only"> (nouvel onglet)</span>
+      </a>
+    </div>
+  )
+}
+
 // --- Présence -----------------------------------------------------------------------------------
 
 function Presence({ etat, sessionId, nbListe }: { etat: EtatSession; sessionId: string; nbListe: number }) {
@@ -528,7 +550,7 @@ function Moderation({
   onAction: (fonction: string, parametres: Record<string, unknown>) => void
 }) {
   const reponses = etat.etat === 'resultats' && etat.question?.type === 'ouverte' ? etat.resultats?.reponses ?? [] : []
-  const atelier = etat.question?.type === 'atelier' && (etat.etat === 'question' || etat.etat === 'resultats')
+  const atelier = etat.question?.type === 'atelier' && etat.etat === 'resultats' // pendant l'atelier, le lien est dans Pilotage
   return (
     <Bloc titre="Modération" aide="Visible ici seulement, jamais sur la projection.">
       {atelier && (

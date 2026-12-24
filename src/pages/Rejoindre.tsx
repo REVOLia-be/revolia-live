@@ -7,7 +7,7 @@ import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import { appelerRpc } from '../lib/api'
 import { assurerConnexionAnonyme } from '../lib/auth'
 import EcranChargement from '../composants/EcranChargement'
-import EcranPasCommence, { estPasEncoreCommence } from '../composants/EcranPasCommence'
+import EcranPasCommence, { estPasEncoreCommence, estPeutEtreTermine } from '../composants/EcranPasCommence'
 import { codeErreur, messageErreur } from '../lib/erreurs'
 import { lireSalle, memoriserSalle, oublierSalle } from '../lib/memoire'
 import { useTexte } from '../lib/adresse'
@@ -25,7 +25,7 @@ export default function Rejoindre() {
   const t = useTexte()
   const [infos, setInfos] = useState<InfosSession | null>(null)
   const [erreurChargement, setErreurChargement] = useState<string | null>(null)
-  const [pasCommence, setPasCommence] = useState(false) // le quiz existe mais n'a pas encore été lancé
+  const [pasCommence, setPasCommence] = useState<false | 'attente' | 'termine'>(false) // le quiz existe mais n'a pas encore été lancé
   const [essai, setEssai] = useState(0)
   const reessayer = useCallback(() => setEssai((n) => n + 1), [])
   const [pseudo, setPseudo] = useState('')
@@ -49,7 +49,7 @@ export default function Rejoindre() {
         setInfos(donnees)
       } catch (e) {
         if (!actif) return
-        if (estPasEncoreCommence(codeErreur(e))) setPasCommence(true)
+        if (estPasEncoreCommence(codeErreur(e))) setPasCommence(estPeutEtreTermine(e) ? 'termine' : 'attente')
         else if (codeErreur(e) === 'P0002') {
           // Code inconnu : retour à l'accueil, message sous le champ et code conservé pour le corriger.
           navigate('/', { replace: true, state: { code, erreur: messageErreur(e) } })
@@ -83,7 +83,7 @@ export default function Rejoindre() {
     }
   }
 
-  if (pasCommence) return <EcranPasCommence onReessayer={reessayer} />
+  if (pasCommence) return <EcranPasCommence onReessayer={reessayer} peutEtreTermine={pasCommence === 'termine'} />
 
   if (erreurChargement) {
     return (

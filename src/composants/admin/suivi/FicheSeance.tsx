@@ -1,4 +1,4 @@
-import { horaire, jourLong, LIBELLES_STATUT, participantsPrevus, type Alerte, type FormateurAdmin } from '../../../lib/suivi'
+import { horaire, jourLong, statutTexte, participantsPrevus, type Alerte, type FormateurAdmin } from '../../../lib/suivi'
 import Fenetre from '../../Fenetre'
 import { LienExterne } from '../../Pictos'
 import { Avis, BOUTON_LEGER, Ligne, Lignes, LIEN } from '../../suivi/Elements'
@@ -46,7 +46,7 @@ export default function FicheSeance({ seance: s, formateurs, pilotage }: { seanc
       surtitre={
         <span className="mb-1.5 flex flex-wrap items-center gap-2">
           <PastilleStatut seance={s} />
-          <span>{s.visible ? `Le client voit : ${LIBELLES_STATUT[s.statut_client!].toLowerCase()}` : 'Invisible pour le client'}</span>
+          <span>{s.visible ? `Le client voit : ${statutTexte({ ...s, statut: s.statut_client! }).toLowerCase()}` : 'Invisible pour le client'}</span>
         </span>
       }
       onFermer={pilotage.fermer}
