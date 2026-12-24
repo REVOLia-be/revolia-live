@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { cleMois, correspond, horaire, jourCourt, participantsPrevus, type FormateurAdmin, type OrganismeAdmin } from '../../../lib/suivi'
+import { cleMois, correspond, horaire, jourCourt, participantsPrevus, type FormateurAdmin, type InscriptionsAdmin, type OrganismeAdmin } from '../../../lib/suivi'
 import CalendrierMois from '../../suivi/CalendrierMois'
 import { BlocDate, Choix, LIEN, Recherche } from '../../suivi/Elements'
 import { dansLesJours, nomOrganisme, type LigneSeance, type Pilotage } from './commun'
-import { Manques, PastilleStatut } from './Pastilles'
+import { EtatListe, Manques, PastilleStatut } from './Pastilles'
 
 // Toutes les séances à venir : filtres, recherche, liste ou calendrier.
 
@@ -24,6 +24,7 @@ export default function VueSeances({
   seances,
   organismes,
   formateurs,
+  listes,
   maintenant,
   lire,
   changer,
@@ -32,6 +33,7 @@ export default function VueSeances({
   seances: LigneSeance[]
   organismes: OrganismeAdmin[]
   formateurs: FormateurAdmin[]
+  listes: InscriptionsAdmin['seances']
   maintenant: number
   lire: (cle: string) => string
   changer: (valeurs: Record<string, string | null>) => void
@@ -161,6 +163,11 @@ export default function VueSeances({
                         {s.titre}
                       </button>
                       <span className="block text-sm text-gris">{nomOrganisme(s.organisme)}</span>
+                      {!s.annulee && listes[s.id] && (
+                        <span className="mt-1 block">
+                          <EtatListe liste={listes[s.id]} />
+                        </span>
+                      )}
                       {s.aCompleter && (
                         <span className="mt-1 block">
                           <Manques alertes={s.manques} />
@@ -194,6 +201,7 @@ export default function VueSeances({
                     {s.formateurs.length > 0 && <span className="block text-sm text-gris">Formateur : {s.formateurs.map((f) => f.nom).join(', ')}</span>}
                     <span className="mt-1.5 flex flex-wrap gap-1.5">
                       <PastilleStatut seance={s} />
+                      {!s.annulee && <EtatListe liste={listes[s.id]} />}
                       {s.aCompleter && <Manques alertes={s.manques} />}
                     </span>
                   </span>

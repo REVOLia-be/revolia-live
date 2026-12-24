@@ -1,18 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
-import LogoMarque from '../composants/LogoMarque'
+import { Attente, Cadre, jetonDeLAdresse, useJetonHorsAdresse, useNePasIndexer } from '../composants/suivi/Cadre'
+import MesFormations from '../composants/suivi/MesFormations'
 import TableauClient from '../composants/suivi/TableauClient'
-import { messageErreur } from '../lib/erreurs'
+import { estErreurReseau, messageErreur } from '../lib/erreurs'
 import {
   connexionEnregistree,
   demanderLien,
+  lireMesFormations,
   lireSuivi,
   lirePageContactAdmin,
   oublierConnexion,
   ouvrirLien,
   racineSuivi,
   seDeconnecter,
+  type Espace,
+  type PageParticipant,
   type PageSuivi,
 } from '../lib/suivi'
 
@@ -23,68 +27,85 @@ import {
 // Ne montre que des séances confirmées (ou annulées après confirmation) : jamais de montant,
 // de facture, de lien de connexion en ligne ni de nom de formateur. Le tableau de bord : TableauClient.tsx.
 
-function useNePasIndexer() {
-  useEffect(() => {
-    const meta = document.createElement('meta')
-    meta.name = 'robots'
-    meta.content = 'noindex, nofollow'
-    const ref = document.createElement('meta')
-    ref.name = 'referrer'
-    ref.content = 'no-referrer'
-    document.head.append(meta, ref)
-    return () => {
-      meta.remove()
-      ref.remove()
-    }
-  }, [])
-}
+// Une même adresse peut aussi être inscrite comme participante : elle a alors deux espaces, voir MesFormations.tsx.
 
 export default function SuiviClient() {
-  const [connexion, setConnexion] = useState<string | null>(() => connexionEnregistree())
+  const voulu = (useLocation().state as { espace?: Espace } | null)?.espace
+  const [connexions, setConnexions] = useState<Record<Espace, string | null>>(() => ({
+    responsable: connexionEnregistree('responsable'),
+    participant: connexionEnregistree('participant'),
+  }))
+  const [choix, setChoix] = useState<Espace>(voulu ?? 'responsable')
   const [page, setPage] = useState<PageSuivi | null>(null)
+  const [formations, setFormations] = useState<PageParticipant | null>(null)
   const [avis, setAvis] = useState<string | null>(null)
+  const [panne, setPanne] = useState<string | null>(null)
+  const [essai, setEssai] = useState(0)
   useNePasIndexer()
 
+  const espace: Espace | null = connexions[choix] ? choix : connexions.responsable ? 'responsable' : connexions.participant ? 'participant' : null
+  const connexion = espace && connexions[espace]
+
   useEffect(() => {
-    if (!connexion) return
+    if (!espace || !connexion) return
     let actif = true
-    lireSuivi(connexion)
-      .then((p) => actif && setPage(p))
-      .catch((e) => {
-        if (!actif) return
-        // Connexion expirée ou coupée : on revient au formulaire, avec l'explication.
-        oublierConnexion()
-        setConnexion(null)
-        setAvis(messageErreur(e))
-      })
+    setPanne(null)
+    const lecture = espace === 'responsable' ? lireSuivi(connexion).then((p) => actif && setPage(p)) : lireMesFormations(connexion).then((f) => actif && setFormations(f))
+    lecture.catch((e) => {
+      if (!actif) return
+      // Sans réseau, la connexion reste bonne : on propose de réessayer.
+      if (estErreurReseau(e)) return setPanne(messageErreur(e))
+      // Connexion expirée ou coupée : on revient au formulaire, avec l'explication.
+      oublierConnexion(espace)
+      setConnexions((c) => ({ ...c, [espace]: null }))
+      setAvis(messageErreur(e))
+    })
     return () => {
       actif = false
     }
-  }, [connexion])
+  }, [espace, connexion, essai])
 
   useEffect(() => {
+    if (espace === 'participant') return
     document.title =
       page?.organismes.length === 1 ? `Suivi des formations – ${page.organismes[0].nom} – REVOLia` : 'Suivi des formations – REVOLia'
-  }, [page])
+  }, [page, espace])
 
-  if (!connexion) return <DemandeLien avis={avis} />
-  if (!page) {
+  function deconnecter() {
+    void seDeconnecter()
+    setPage(null)
+    setFormations(null)
+    setConnexions({ responsable: null, participant: null })
+    setAvis('Vous êtes déconnecté de cet appareil.')
+  }
+
+  if (!espace || !connexion) return <DemandeLien avis={avis} />
+  if (espace === 'responsable' ? !page : !formations) {
+    return panne ? (
+      <Cadre>
+        <h1 className="text-3xl md:text-4xl">La page n’a pas pu s’ouvrir</h1>
+        <p role="alert" className="text-lg">
+          {panne}
+        </p>
+        <Bouton type="button" className="sm:w-auto sm:self-start" onClick={() => setEssai((n) => n + 1)}>
+          Réessayer
+        </Bouton>
+      </Cadre>
+    ) : (
+      <Attente />
+    )
+  }
+  if (espace === 'participant') {
     return (
-      <div className="habillage-suivi flex min-h-dvh items-center justify-center bg-fond text-encre">
-        <p className="text-lg">Un instant…</p>
-      </div>
+      <MesFormations page={formations!} onDeconnexion={deconnecter} onOrganisme={connexions.responsable ? () => setChoix('responsable') : undefined} />
     )
   }
   return (
     <TableauClient
-      page={page}
+      page={page!}
       connexion={connexion}
-      onDeconnexion={() => {
-        void seDeconnecter(connexion)
-        setPage(null)
-        setConnexion(null)
-        setAvis('Vous êtes déconnecté de cet appareil.')
-      }}
+      onDeconnexion={deconnecter}
+      onMesFormations={connexions.participant ? () => setChoix('participant') : undefined}
     />
   )
 }
@@ -118,7 +139,7 @@ function DemandeLien({ avis }: { avis: string | null }) {
           Le lien est valable 15 minutes et ne fonctionne qu’une fois. Vous ne le voyez pas ? Regardez dans les courriers
           indésirables.
         </p>
-        <button type="button" className="self-start text-lg font-semibold text-vert underline" onClick={() => setEnvoye(null)}>
+        <button type="button" className="self-start text-lg font-semibold text-vertFonce underline" onClick={() => setEnvoye(null)}>
           Utiliser une autre adresse
         </button>
       </Cadre>
@@ -134,7 +155,7 @@ function DemandeLien({ avis }: { avis: string | null }) {
         </p>
       )}
       <p className="text-lg">
-        Indiquez l’adresse email que vous utilisez avec REVOLia. Vous recevrez un lien personnel pour vous connecter, sans
+        Indiquez l’adresse email de votre inscription, ou celle que vous utilisez avec REVOLia. Vous recevrez un lien personnel pour vous connecter, sans
         mot de passe.
       </p>
       <form onSubmit={valider} className="flex flex-col gap-4">
@@ -149,7 +170,7 @@ function DemandeLien({ avis }: { avis: string | null }) {
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
           inputMode="email"
-          placeholder="prenom.nom@organisme.be"
+          placeholder="prenom.nom@exemple.be"
           className="min-h-[56px] w-full rounded-champ border-2 border-vert bg-blanc px-4 text-xl text-vertFonce placeholder:text-discret"
         />
         {erreur && (
@@ -162,7 +183,8 @@ function DemandeLien({ avis }: { avis: string | null }) {
         </Bouton>
       </form>
       <p className="text-base text-gris">
-        Votre adresse n’est pas reconnue ? Demandez à REVOLia de l’ajouter comme interlocuteur de vos formations.
+        Vous ne recevez rien ? Si vous participez à une formation, vérifiez avec votre organisme l’adresse qu’il a indiquée. Si vous êtes son
+        interlocuteur, demandez à REVOLia d’ajouter la vôtre.
       </p>
     </Cadre>
   )
@@ -172,15 +194,11 @@ function DemandeLien({ avis }: { avis: string | null }) {
 // de messagerie qui « visitent » les liens ne le consomment pas.
 export function ConnexionSuivi() {
   const navigate = useNavigate()
-  const [jeton] = useState(() => decodeURIComponent(window.location.hash.replace(/^#/, '')))
+  const [jeton] = useState(jetonDeLAdresse)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   useNePasIndexer()
-
-  useEffect(() => {
-    // Le jeton quitte la barre d'adresse (historique, partage d'écran).
-    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname)
-  }, [])
+  useJetonHorsAdresse()
 
   async function ouvrir() {
     setEnvoi(true)
@@ -216,19 +234,6 @@ export function ConnexionSuivi() {
       </Bouton>
       <p className="text-base text-gris">Sur un ordinateur partagé, pensez à vous déconnecter en partant.</p>
     </Cadre>
-  )
-}
-
-function Cadre({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="habillage-suivi flex min-h-dvh flex-col bg-fond text-encre">
-      <header className="bg-vert">
-        <div className="mx-auto w-full max-w-3xl px-5 py-6">
-          <LogoMarque variante="clair" className="h-8" />
-        </div>
-      </header>
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-5 py-10">{children}</main>
-    </div>
   )
 }
 

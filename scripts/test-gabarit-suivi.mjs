@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, writeFileSync } from 'node:fs'
 import { construireEmail, entete, horaire, participantsPrevus, signatureMarque, sujet, tete } from '../supabase/functions/suivi-emails/gabarit.ts'
-import { construireEmail as construireAcces, entete as enteteAcces, signatureMarque as signatureAcces, tete as teteAcces } from '../supabase/functions/suivi-acces/gabarit.ts'
+import { construireEmail as construireAcces, construireInscription, entete as enteteAcces, signatureMarque as signatureAcces, tete as teteAcces } from '../supabase/functions/suivi-acces/gabarit.ts'
 
 const seance = (x = {}) => ({
   titre: 'Parcours IA — jour 1', sequence: 'Parcours IA en 2 jours', debut: '2027-01-14T08:00:00Z', fin: '2027-01-14T11:30:00Z',
@@ -117,3 +117,14 @@ for (const e of [...autres, deplacee]) assert.ok(!e.html.includes('#b3261e'), 'p
 assert.match(formateur('formateur_modification', { avant: etat({ annulee: true }), apres: etat() }).sujet, /^Finalement maintenue : /)
 
 console.log('✅ Emails du suivi : tous les tests passent.')
+
+// Confirmation d'inscription (lien commun d'une formation).
+{
+  const e = construireInscription({ titre: 'IA <b>au</b> quotidien', organisme: 'Organisme Exemple', lien: 'https://suivi.exemple/inscription/confirmer#abc' })
+  assert.ok(e.html.includes('Bonjour,') && e.html.includes('Confirmer mon inscription') && e.html.includes('#abc'), 'inscription : bouton')
+  assert.ok(e.html.includes('IA &lt;b&gt;au&lt;/b&gt; quotidien') && !e.html.includes('<b>au'), 'inscription : titre échappé')
+  assert.match(e.sujet, /^Confirmez votre inscription/)
+  assert.ok(e.text.includes('#abc') && e.text.includes('24\u00a0heures'), 'inscription : version texte')
+  if (dossier) writeFileSync(`${dossier}/inscription.html`, e.html)
+}
+console.log('Emails d’inscription : OK')

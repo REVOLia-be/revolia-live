@@ -15,9 +15,12 @@ import {
   jourLong,
   libelleMois,
   lieuInconnu,
+  PARTICIPANTS_ADMIN,
+  participantsClient,
   participantsPrevus,
   statutTexte,
   telecharger,
+  type AccesParticipants,
   type PageSuivi,
   type SeanceClient,
 } from '../../lib/suivi'
@@ -27,6 +30,7 @@ import { MenuActions } from '../MenuActions'
 import CalendrierMois from './CalendrierMois'
 import FenetreAgenda from './FenetreAgenda'
 import { BlocDate, BOUTON, BOUTON_LEGER, Choix, Compteur, Ligne, Lignes, LIEN, Recherche } from './Elements'
+import Participants, { quitterSaisie } from './Participants'
 import { useParametres } from './useParametres'
 
 // Tableau de bord d'un organisme : prochaine formation, compteurs, planning (liste ou calendrier),
@@ -53,12 +57,15 @@ export default function TableauClient({
   page,
   connexion,
   onDeconnexion,
+  onMesFormations,
   apercu,
 }: {
   page: PageSuivi
   /** Absente dans l'aperçu administrateur : pas d'abonnement agenda à la place de la personne. */
   connexion?: string
   onDeconnexion?: () => void
+  /** La même adresse est aussi inscrite comme participante. */
+  onMesFormations?: () => void
   apercu?: { peutSeConnecter: boolean }
 }) {
   const maintenant = Date.parse(page.maintenant)
@@ -66,6 +73,7 @@ export default function TableauClient({
   const [recherche, setRecherche] = useState('')
   const [donnees, setDonnees] = useState(false)
   const [synchro, setSynchro] = useState(false)
+  const participants = useMemo(() => (connexion ? participantsClient(connexion) : null), [connexion])
   const agendas = useMemo(() => (connexion ? agendasClient(connexion) : null), [connexion])
 
   const toutes = useMemo<Seance[]>(
@@ -142,6 +150,11 @@ export default function TableauClient({
             {onDeconnexion && (
               <div className="flex min-w-0 items-center gap-4">
                 <span className="hidden truncate text-base sm:block">{page.email}</span>
+                {onMesFormations && (
+                  <button type="button" className="min-h-[44px] shrink-0 text-base font-semibold underline underline-offset-4 focus-visible:outline-blanc" onClick={onMesFormations}>
+                    Mes formations
+                  </button>
+                )}
                 <button type="button" className="min-h-[44px] shrink-0 text-base font-semibold underline underline-offset-4 focus-visible:outline-blanc" onClick={onDeconnexion}>
                   Se déconnecter
                 </button>
@@ -296,6 +309,8 @@ export default function TableauClient({
           avecOrganisme={plusieurs}
           onOuvrir={(id) => changer({ seance: id })}
           onFermer={() => fermerFiche(['seance'])}
+          participants={connexion ? participants : apercu ? PARTICIPANTS_ADMIN : null}
+          lectureSeule={!connexion}
           onAgenda={() => exporterAgenda([ouverte], `formation-${cleJour(ouverte.debut as string)}`)}
         />
       )}
@@ -531,9 +546,11 @@ function FicheSeance({
   parcours,
   maintenant,
   avecOrganisme,
-  onOuvrir,
-  onFermer,
+  onOuvrir: ouvrir,
+  onFermer: fermer,
   onAgenda,
+  participants,
+  lectureSeule,
 }: {
   seance: Seance
   parcours: Seance[]
@@ -542,7 +559,12 @@ function FicheSeance({
   onOuvrir: (id: string) => void
   onFermer: () => void
   onAgenda: () => void
+  participants: AccesParticipants | null
+  lectureSeule: boolean
 }) {
+  const [saisie, setSaisie] = useState(false)
+  const onFermer = () => quitterSaisie(saisie) && fermer()
+  const onOuvrir = (id: string) => quitterSaisie(saisie) && ouvrir(id)
   const quand = s.statut === 'confirmee' ? delai(s.debut, maintenant) : ''
   return (
     <Fenetre
@@ -553,6 +575,7 @@ function FicheSeance({
           {quand && <span>{quand}</span>}
         </span>
       }
+      fermerDehors={!saisie}
       onFermer={onFermer}
       pied={
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -602,6 +625,8 @@ function FicheSeance({
         {s.statut === 'confirmee' && s.debut && (
           <p className="text-sm text-gris">« Ajouter à l’agenda » copie les informations d’aujourd’hui. Si la séance change, c’est cette page qui fait foi.</p>
         )}
+
+        {participants && s.statut !== 'annulee' && <Participants seance={s.id} acces={participants} lectureSeule={lectureSeule} onSaisie={setSaisie} />}
 
         {parcours.length > 1 && (
           <section aria-label="Séances du parcours" className="flex flex-col gap-2">

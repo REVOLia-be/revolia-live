@@ -8,6 +8,7 @@ import CalendrierMois from '../composants/suivi/CalendrierMois'
 import { BlocDate, BOUTON, BOUTON_LEGER, Choix, Ligne, Lignes } from '../composants/suivi/Elements'
 import FenetreAgenda from '../composants/suivi/FenetreAgenda'
 import MesJours from '../composants/suivi/MesJours'
+import Participants, { quitterSaisie } from '../composants/suivi/Participants'
 import { useParametres } from '../composants/suivi/useParametres'
 import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
@@ -20,6 +21,7 @@ import {
   libelleMois,
   LIBELLES_STATUT,
   lirePlanning,
+  PARTICIPANTS_FORMATEUR,
   participantsPrevus,
   type PlanningFormateur,
   type SeanceFormateur,
@@ -81,6 +83,7 @@ function Planning() {
   const [page, setPage] = useState<PlanningFormateur | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [synchro, setSynchro] = useState(false)
+  const [saisie, setSaisie] = useState(false)
   const { lire, changer, fermerFiche } = useParametres()
 
   const charger = useCallback(async () => {
@@ -121,6 +124,7 @@ function Planning() {
   const vue = VUES.find((v) => v.cle === lire('vue'))?.cle ?? 'liste'
   const mois = /^\d{4}-(0[1-9]|1[0-2])$/.test(lire('mois')) ? lire('mois') : cleMois(aVenir.find((s) => s.debut)?.debut ?? maintenant)
   const ouverte = page.seances.find((s) => s.id === lire('seance'))
+  const fermer = () => quitterSaisie(saisie) && fermerFiche(['seance'])
   const ouvrir = (id: string) => changer({ seance: id }, true)
 
   return (
@@ -185,10 +189,11 @@ function Planning() {
           key={ouverte.id}
           titre={ouverte.titre}
           surtitre={<Statut seance={ouverte} maintenant={maintenant} />}
-          onFermer={() => fermerFiche(['seance'])}
+          fermerDehors={!saisie}
+          onFermer={fermer}
           pied={
             <div className="flex justify-end">
-              <button type="button" className={BOUTON_LEGER} onClick={() => fermerFiche(['seance'])}>
+              <button type="button" className={BOUTON_LEGER} onClick={fermer}>
                 Fermer
               </button>
             </div>
@@ -202,6 +207,11 @@ function Planning() {
             {/* Nombre inconnu : on ne l'invente pas (comme dans les rappels par email). */}
             {ouverte.participants_prevus !== null && <Ligne terme="Participants">{participantsPrevus(ouverte.participants_prevus)}</Ligne>}
           </Lignes>
+          {ouverte.statut !== 'annulee' && (
+            <div className="mt-5">
+              <Participants tu seance={ouverte.id} acces={PARTICIPANTS_FORMATEUR} onSaisie={setSaisie} />
+            </div>
+          )}
         </Fenetre>
       )}
       {synchro && <FenetreAgenda tu acces={AGENDAS_FORMATEUR} onFermer={() => setSynchro(false)} />}

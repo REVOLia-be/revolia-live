@@ -1,4 +1,4 @@
-import { LIBELLES_ALERTES, LIBELLES_EMAIL, type Alerte, type EmailAdmin } from '../../../lib/suivi'
+import { LIBELLES_ALERTES, LIBELLES_EMAIL, type Alerte, type EmailAdmin, type InscriptionsAdmin } from '../../../lib/suivi'
 import { type LigneSeance } from './commun'
 
 const PASTILLE = 'inline-block whitespace-nowrap rounded-pilule px-2.5 py-0.5 text-sm font-semibold'
@@ -19,6 +19,17 @@ export function Manques({ alertes }: { alertes: Alerte[] }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+// Séance dont la liste des participants se tient dans l'application : nombre d'inscrits, et « liste complète » quand on l'a indiqué.
+export function EtatListe({ liste }: { liste: InscriptionsAdmin['seances'][string] | undefined }) {
+  if (!liste) return null
+  return (
+    <span className={`${PASTILLE} ${liste.complete ? 'bg-juste text-encre' : 'bg-neutre text-encre'}`}>
+      {liste.inscrits === 0 ? 'Aucun inscrit' : `${liste.inscrits} inscrit${liste.inscrits > 1 ? 's' : ''}`}
+      {liste.complete && ', liste complète'}
+    </span>
   )
 }
 
