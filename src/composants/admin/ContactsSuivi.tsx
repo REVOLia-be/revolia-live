@@ -3,11 +3,14 @@ import { messageErreur } from '../../lib/erreurs'
 import {
   ajouterContact,
   chercherContacts,
+  contactsActifs,
   FicheExistante,
   jourCourt,
+  reglerContact,
   retirerContact,
   seanceAnnulee,
   type BilanContact,
+  type ContactAdmin,
   type FicheContact,
   type OrganismeAdmin,
   type SeanceAdmin,
@@ -48,25 +51,44 @@ export default function AjouterContact({
   occupe: blocOccupe,
   apres,
   seanceDepart,
+  remplace,
+  onFermer,
 }: {
   organisme: OrganismeAdmin
   occupe: boolean
-  apres: (b: BilanContact) => Promise<void>
+  /** `suite` : phrase à ajouter au résumé. */
+  apres: (b: BilanContact, suite?: string) => Promise<void>
   /** On vient de cette séance : le formulaire est déjà ouvert, et elle seule est cochée. */
   seanceDepart?: string
+  /** Personne à remplacer : ses séances à venir sont cochées, et son accès est coupé une fois le remplaçant enregistré. */
+  remplace?: { contact: ContactAdmin; ailleurs: string[] }
+  onFermer?: () => void
 }) {
   const possibles = o.seances.filter((s) => !seanceAnnulee(s))
-  const [ouvert, setOuvert] = useState(Boolean(seanceDepart))
+  const [ouvert, setOuvert] = useState(Boolean(seanceDepart || remplace))
   const [etape, setEtape] = useState<Etape>({ type: 'recherche' })
   const [saisie, setSaisie] = useState('')
   const [fiches, setFiches] = useState<FicheContact[] | null>(null)
   const [cherche, setCherche] = useState(false)
   const [personne, setPersonne] = useState({ prenom: '', nom: '', email: '' })
-  const sansContact = () => possibles.filter((s) => s.contacts.length === 0).map((s) => s.id)
-  const [cochees, setCochees] = useState<string[]>(() => (seanceDepart ? possibles.filter((s) => s.id === seanceDepart).map((s) => s.id) : sansContact()))
+  const sansContact = () => possibles.filter((s) => contactsActifs(o, s).length === 0).map((s) => s.id)
+  const [cochees, setCochees] = useState<string[]>(() =>
+    remplace
+      ? possibles.filter((s) => s.contacts.some((c) => c.id === remplace.contact.id)).map((s) => s.id)
+      : seanceDepart
+        ? possibles.filter((s) => s.id === seanceDepart).map((s) => s.id)
+        : sansContact(),
+  )
   const [envoi, setEnvoi] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const occupe = blocOccupe || envoi
+  const ancien = remplace?.contact
+  const adresse = (etape.type === 'choisie' ? (etape.fiche.email ?? '') : personne.email).trim().toLowerCase()
+
+  function fermer() {
+    setOuvert(false)
+    onFermer?.()
+  }
 
   function ouvrir() {
     setEtape({ type: 'recherche' })
@@ -105,16 +127,30 @@ export default function AjouterContact({
   async function valider(e: FormEvent) {
     e.preventDefault()
     if (etape.type === 'recherche') return
+    if (ancien && adresse === ancien.email) {
+      setMessage(`C’est l’adresse de ${ancien.nom}. Indique celle de la personne qui prend la suite.`)
+      return
+    }
     setMessage(null)
     setEnvoi(true)
     try {
       const bilan = await ajouterContact(o.id, cochees, etape.type === 'choisie' ? { notion_id: etape.fiche.notion_id } : personne)
-      await apres(bilan)
+      // L'ancien contact est coupé seulement quand le nouveau est en place partout, et avant de préparer les emails.
+      let suite: string | undefined
+      if (ancien && bilan.echecs.length === 0 && !ancien.acces_coupe) {
+        try {
+          await reglerContact(ancien.id, false)
+          suite = `L’accès de ${ancien.nom} est coupé.`
+        } catch {
+          suite = `Attention : l’accès de ${ancien.nom} n’a pas pu être coupé. Choisis « Couper l’accès » dans la liste.`
+        }
+      }
+      await apres(bilan, suite)
       if (bilan.echecs.length > 0) {
         // La fiche existe maintenant : on la garde pour recommencer sans créer de doublon.
         setEtape({ type: 'choisie', fiche: bilan.fiche })
-        setMessage('Tout n’a pas été enregistré. Recommence dans un instant.')
-      } else setOuvert(false)
+        setMessage(`Tout n’a pas été enregistré. ${ancien && !ancien.acces_coupe ? `${ancien.nom} garde son accès pour l’instant. ` : ''}Recommence dans un instant.`)
+      } else fermer()
     } catch (err) {
       if (err instanceof FicheExistante) setEtape({ type: 'choisie', fiche: err.fiche })
       setMessage(messageErreur(err))
@@ -135,19 +171,22 @@ export default function AjouterContact({
   }
 
   const confirmees = possibles.filter((s) => cochees.includes(s.id) && s.statut_client === 'confirmee').length
+  const coupe = o.contacts.some((c) => c.acces_coupe && c.email === adresse)
+  const titre = ancien ? `Remplacer ${ancien.nom}` : 'Ajouter un contact'
   const nom = etape.type === 'choisie' ? etape.fiche.nom : `${personne.prenom} ${personne.nom}`.trim() || 'Cette personne'
 
   return (
-    <section aria-label={`Ajouter un contact à ${o.nom}`} className="flex flex-col gap-4 rounded-champ border-2 border-vert p-4">
+    <section aria-label={`${titre}, ${o.nom}`} className="flex flex-col gap-4 rounded-champ border-2 border-vert p-4">
       <div className="flex items-center justify-between gap-4">
-        <h3 className="text-xl">Ajouter un contact</h3>
-        <button type="button" className={BOUTON_TEXTE} disabled={occupe} onClick={() => setOuvert(false)}>
+        <h3 className="text-xl [overflow-wrap:anywhere]">{titre}</h3>
+        <button type="button" className={BOUTON_TEXTE} disabled={occupe} onClick={fermer}>
           Fermer
         </button>
       </div>
 
       {etape.type === 'recherche' && (
         <>
+          {ancien && <p className="text-base">Qui prend la suite ? Les participants déjà encodés et les séances restent en place.</p>}
           <form className="flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={(e) => void chercher(e)}>
             <label className="flex flex-1 flex-col gap-1">
               <span className="text-base font-semibold">Nom ou email</span>
@@ -166,7 +205,8 @@ export default function AjouterContact({
                     <span className="font-semibold">{f.nom || 'Sans nom'}</span>
                     <span className="text-sm text-gris">{f.email ?? 'Pas d’email : ajoute-le d’abord dans Notion'}</span>
                   </span>
-                  {f.email && (
+                  {ancien && f.email === ancien.email && <span className="text-sm text-gris">Personne à remplacer</span>}
+                  {f.email && f.email !== ancien?.email && (
                     <button
                       type="button"
                       className={BOUTON_TEXTE}
@@ -217,7 +257,10 @@ export default function AjouterContact({
                   required
                   maxLength={254}
                   value={personne.email}
-                  onChange={(e) => setPersonne({ ...personne, email: e.target.value })}
+                  onChange={(e) => {
+                    setMessage(null)
+                    setPersonne({ ...personne, email: e.target.value })
+                  }}
                 />
               </label>
             </div>
@@ -248,14 +291,25 @@ export default function AjouterContact({
 
           {cochees.length > 0 && (
             <p className="rounded-champ bg-neutre px-4 py-3 text-base">
-              {nom} pourra se connecter et voir toutes les séances confirmées de {o.nom}.{' '}
-              {confirmees > 0 ? consequence(o) : 'Aucun email ne part tant que ces séances ne sont pas « Confirmé ».'}
+              {coupe ? (
+                `L’accès de ${nom} est coupé : cette personne ne pourra pas se connecter et ne recevra rien. Choisis d’abord « Rendre l’accès » dans la liste.`
+              ) : (
+                <>
+                  {nom} pourra se connecter et voir toutes les séances confirmées de {o.nom}.{' '}
+                  {confirmees > 0 ? consequence(o) : 'Aucun email ne part tant que ces séances ne sont pas « Confirmé ».'}
+                </>
+              )}
+            </p>
+          )}
+          {ancien && !ancien.acces_coupe && (
+            <p className="rounded-champ bg-neutre px-4 py-3 text-base">
+              {ancien.nom} ne pourra plus se connecter et ne recevra plus d’email{remplace.ailleurs.length > 0 && `, chez ${remplace.ailleurs.join(' et ')} non plus`}.
             </p>
           )}
 
           <div className="flex flex-wrap items-center gap-3">
             <Bouton type="submit" className="sm:w-auto" disabled={occupe || cochees.length === 0}>
-              {occupe ? 'Enregistrement…' : 'Enregistrer dans Notion'}
+              {occupe ? 'Enregistrement…' : ancien ? 'Remplacer' : 'Enregistrer dans Notion'}
             </Bouton>
             <button
               type="button"
@@ -294,7 +348,7 @@ export function ActionsContact({
   changer: (action: () => Promise<BilanContact>, ajout: boolean) => Promise<void>
 }) {
   const [aRetirer, setARetirer] = useState<string | null>(null)
-  const habituels = s.contacts.length === 0 && !seanceAnnulee(s) ? o.contacts.filter((c) => c.email && !c.acces_coupe).slice(0, 3) : []
+  const habituels = contactsActifs(o, s).length === 0 && !seanceAnnulee(s) ? o.contacts.filter((c) => c.email && !c.acces_coupe).slice(0, 3) : []
   if (habituels.length === 0 && s.contacts.length === 0) return null
 
   return (

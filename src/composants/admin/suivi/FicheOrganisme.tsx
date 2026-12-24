@@ -3,6 +3,7 @@ import { messageErreur } from '../../../lib/erreurs'
 import {
   ADRESSE_SUIVI,
   arreterAgendasContact,
+  contactsActifs,
   deconnecterContact,
   demanderLien,
   horaire,
@@ -11,6 +12,7 @@ import {
   reglerEmailsParticipants,
   reglerInscriptions,
   reglerOrganisme,
+  seanceAnnulee,
   type ContactAdmin,
   type EmailAdmin,
   type ModeEmail,
@@ -28,6 +30,7 @@ import { etatEmail } from './VueEmails'
 // Fiche d'un organisme : qui peut se connecter, page client, emails, et ses séances.
 export default function FicheOrganisme({
   organisme: o,
+  organismes,
   seances,
   emails,
   seanceDepart,
@@ -36,6 +39,8 @@ export default function FicheOrganisme({
   pilotage,
 }: {
   organisme: OrganismeAdmin
+  /** Tous : une personne peut être le contact de plusieurs organismes, et sa coupure vaut partout. */
+  organismes: OrganismeAdmin[]
   seances: LigneSeance[]
   emails: EmailAdmin[]
   /** Séance d'où vient la demande d'ajouter une personne. */
@@ -46,12 +51,32 @@ export default function FicheOrganisme({
   pilotage: Pilotage
 }) {
   const { occupe, erreur, info, agir } = useAction(pilotage.recharger)
+  const [aRemplacer, setARemplacer] = useState<ContactAdmin | null>(null)
+  const [depart, setDepart] = useState(seanceDepart)
+  const aVenir = o.seances.filter((s) => !seanceAnnulee(s))
+  const ailleurs = (c: ContactAdmin) => organismes.filter((x) => x.id !== o.id && x.suivi_client && x.contacts.some((y) => y.id === c.id || y.email === c.email)).map((x) => x.nom)
+
+  async function couper(c: ContactAdmin): Promise<string> {
+    await reglerContact(c.id, false)
+    let texte = `L’accès de ${c.nom || c.email} est coupé${ailleurs(c).length > 0 ? `, chez ${ailleurs(c).join(' et ')} aussi` : ''}.`
+    const seules = aVenir.filter((s) => {
+      const actifs = contactsActifs(o, s)
+      return actifs.length > 0 && actifs.every((x) => x.email === c.email)
+    }).length
+    if (seules > 0) texte += ` ${seules > 1 ? `${seules} séances à venir n’ont` : 'Une séance à venir n’a'} plus personne à prévenir : choisis « Remplacer » à côté de son nom.`
+    return texte
+  }
   return (
     // Un clic à côté ne ferme pas : la saisie d'un nouveau contact serait perdue.
     <Fenetre variante="volet" titre={nomOrganisme(o)} surtitre="Organisme" fermerDehors={false} onFermer={pilotage.fermer}>
       <div className="flex flex-col gap-6">
-        {info && <Avis>{info}</Avis>}
-        {erreur && <Avis erreur>{erreur}</Avis>}
+        {(info || erreur) && (
+          // Collé en haut : visible même quand on agit au bas de la fiche.
+          <div className="sticky top-0 z-20 flex flex-col gap-2">
+            {info && <Avis>{info}</Avis>}
+            {erreur && <Avis erreur>{erreur}</Avis>}
+          </div>
+        )}
 
         <section aria-label="Page client et emails" className="flex flex-col gap-3">
           <Interrupteur
@@ -140,7 +165,7 @@ export default function FicheOrganisme({
             ) : (
               <ul className="flex flex-col divide-y divide-trait rounded-champ border border-trait">
                 {o.contacts.map((c) => (
-                  <Personne key={c.id} contact={c} occupe={occupe} agir={agir} />
+                  <Personne key={c.id} contact={c} occupe={occupe} agir={agir} couper={couper} remplacer={aVenir.length > 0 ? setARemplacer : null} />
                 ))}
               </ul>
             )}
@@ -148,11 +173,17 @@ export default function FicheOrganisme({
               Chacune tape son email sur {ADRESSE_SUIVI.replace(/^https:\/\//, '')} et reçoit un lien valable 15 minutes.
             </p>
             <AjouterContact
+              key={aRemplacer?.id ?? ''}
               organisme={o}
               occupe={occupe}
-              seanceDepart={seanceDepart}
-              apres={async (b) => {
-                await agir(() => pilotage.apresContact(b, true))
+              seanceDepart={depart}
+              remplace={aRemplacer ? { contact: aRemplacer, ailleurs: ailleurs(aRemplacer) } : undefined}
+              onFermer={() => {
+                setARemplacer(null)
+                setDepart(undefined)
+              }}
+              apres={async (b, suite) => {
+                await agir(async () => [await pilotage.apresContact(b, true), suite].filter(Boolean).join(' '))
               }}
             />
           </section>
@@ -206,7 +237,20 @@ export default function FicheOrganisme({
   )
 }
 
-function Personne({ contact: c, occupe, agir }: { contact: ContactAdmin; occupe: boolean; agir: (action: () => Promise<string | void>) => Promise<boolean> }) {
+function Personne({
+  contact: c,
+  occupe,
+  agir,
+  couper,
+  remplacer,
+}: {
+  contact: ContactAdmin
+  occupe: boolean
+  agir: (action: () => Promise<string | void>) => Promise<boolean>
+  couper: (c: ContactAdmin) => Promise<string>
+  /** Null : aucune séance à venir à confier à quelqu'un d'autre. */
+  remplacer: ((c: ContactAdmin) => void) | null
+}) {
   const [envoi, setEnvoi] = useState<string | null>(null)
   async function envoyerLien() {
     setEnvoi('Envoi…')
@@ -232,7 +276,8 @@ function Personne({ contact: c, occupe, agir }: { contact: ContactAdmin; occupe:
     ...(c.acces_coupe ? [] : [{ libelle: 'Lui envoyer un lien de connexion', onChoisir: () => void envoyerLien() }]),
     ...(!c.acces_coupe && c.connexions_actives > 0 ? [{ libelle: 'Déconnecter ses appareils', onChoisir: () => void agir(() => deconnecterContact(c.id)) }] : []),
     ...(c.agendas_actifs > 0 ? [{ libelle: 'Arrêter ses agendas synchronisés', onChoisir: () => void agir(() => arreterAgendasContact(c.id)) }] : []),
-    { libelle: c.acces_coupe ? 'Rendre l’accès' : 'Couper l’accès', separee: true, onChoisir: () => void agir(() => reglerContact(c.id, c.acces_coupe)) },
+    ...(remplacer ? [{ libelle: 'Remplacer', separee: true, onChoisir: () => remplacer(c) }] : []),
+    { libelle: c.acces_coupe ? 'Rendre l’accès' : 'Couper l’accès', separee: !remplacer, onChoisir: () => void agir(() => (c.acces_coupe ? reglerContact(c.id, true) : couper(c))) },
   ]
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 px-4 py-3">
