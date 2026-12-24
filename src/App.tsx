@@ -3,6 +3,7 @@ import Accueil from './pages/Accueil'
 import Rejoindre from './pages/Rejoindre'
 import Jouer from './pages/Jouer'
 import ConnexionFormateur from './pages/ConnexionFormateur'
+import EntrerFormateur from './pages/EntrerFormateur'
 import BienDemarrer from './pages/BienDemarrer'
 import MesQuiz from './pages/MesQuiz'
 import MesSessions from './pages/MesSessions'
@@ -44,6 +45,7 @@ export default function App() {
       <Route path="/rejoindre/:code" element={<HabillageParCode><Rejoindre /></HabillageParCode>} />
       <Route path="/jouer/:code" element={<HabillageParCode><Jouer /></HabillageParCode>} />
       <Route path="/formateur/connexion" element={<ConnexionFormateur />} />
+      <Route path="/formateur/entrer" element={<EntrerFormateur />} />
       <Route path="/formateur" element={<MesQuiz />} />
       <Route path="/formateur/bien-demarrer" element={<BienDemarrer />} />
       <Route path="/formateur/sessions" element={<MesSessions />} />

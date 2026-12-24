@@ -38,7 +38,7 @@ Quiz en direct pour les formations présentielles de REVOLia (quiz.revolia.be). 
 - Toute évolution : mettre à jour la page Notion concernée + une ligne au « Journal des changements » (base « REVOLia — Documentation interne », Application = REVOLia Live). Jamais de clé dans Notion ni dans le dépôt.
 
 ## En attente côté JF
-1. Emails de connexion aux couleurs REVOLia : coller `supabase/templates/lien-magique.html` (Magic Link, sujet « Ton lien de connexion à REVOLia Live ») et `confirmation-inscription.html` (Confirm signup, sujet « Bienvenue sur REVOLia Live ») dans Supabase → Authentication → Emails → Templates ; activer le SMTP Resend (smtp.resend.com, port 465, utilisateur `resend`, mot de passe = clé API, expéditeur `REVOLia <quiz@revolia.be>`).
+1. Emails de connexion des formateurs (français, vert REVOLia) : voir `supabase/templates/LISEZMOI.md`. Tant que le SMTP n'est pas réglé, Supabase envoie en anglais depuis `noreply@mail.app.supabase.io`, et refuse les adresses hors de l'équipe Supabase : un formateur invité ne reçoit rien.
 2. Rapport par email : secrets `RESEND_API_KEY` et `RAPPORT_EXPEDITEUR` (= `REVOLia <quiz@revolia.be>`) dans Supabase → Edge Functions → Secrets (non vérifiables par Claude ; contrôle possible dans la console admin, onglet « Rapport & suivi ») ; puis lien de politique de confidentialité, liens « Prochaines étapes » (REVOLia Campus, réduction UPV), allumer l'interrupteur.
 3. Newsletter : `CIRCLE_API_TOKEN` (+ `CIRCLE_TAG_NEWSLETTER_ID` facultatif). Les chemins Circle (`/community_leads`, `/tagged_members`) sont à tester avec le vrai jeton.
 4. ChatGPT : installation par défaut pour tout l'espace (refusée jusqu'ici ; à réessayer, capturer le message si refus).
