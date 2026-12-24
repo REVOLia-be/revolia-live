@@ -197,8 +197,18 @@ export default function EditeurQuestion({
                     placeholder={enPhotos ? 'Légende (facultative)' : `Proposition ${lettrePhoto(i)}`}
                     aria-label={enPhotos ? `Légende de la proposition ${lettrePhoto(i)}` : `Proposition ${lettrePhoto(i)}`}
                   />
+                </div>
+              </div>
+              {/* Sous le champ : le champ garde toute la largeur, même sur téléphone. */}
+              <div className="mt-1 flex items-center gap-2">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                   {!sondage && (multiple ? question.bonnes.includes(i) : question.bonne === i) && (
-                    <span className="mt-1 inline-block rounded-pilule bg-reussite px-2.5 py-0.5 text-xs font-semibold text-surReussite">Bonne réponse</span>
+                    <span className="rounded-pilule bg-reussite px-2.5 py-0.5 text-xs font-semibold text-surReussite">Bonne réponse</span>
+                  )}
+                  {c.trim().length > 0 && (
+                    <span className="text-sm">
+                      {c.trim().length}/{LIMITES.choix}
+                    </span>
                   )}
                 </div>
                 <div className="flex shrink-0 gap-1">
@@ -229,7 +239,7 @@ export default function EditeurQuestion({
                   aria-label={`Retirer la proposition ${lettrePhoto(i)}`}
                   title="Retirer cette proposition"
                 >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="block"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mx-auto block"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
                 </button>
               </div>
               {enPhotos && (
@@ -250,15 +260,8 @@ export default function EditeurQuestion({
                   />
                 </div>
               )}
-              {c.trim().length > 0 && (
-                <p className="ml-9 mt-1 flex flex-wrap justify-between gap-x-4 text-sm">
-                  <span className="font-semibold">
-                    {c.trim().length > LIMITES.choixConfort ? "Longue pour l'écran projeté : essaie de raccourcir." : ''}
-                  </span>
-                  <span>
-                    {c.trim().length}/{LIMITES.choix}
-                  </span>
-                </p>
+              {c.trim().length > LIMITES.choixConfort && (
+                <p className="ml-9 mt-1 text-sm font-semibold">Longue pour l'écran projeté : essaie de raccourcir.</p>
               )}
               </div>
             ))}

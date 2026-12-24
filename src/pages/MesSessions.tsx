@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import AccesRefuse from '../composants/AccesRefuse'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import { MenuActions, type ActionMenu } from '../composants/MenuActions'
@@ -73,15 +74,7 @@ export default function MesSessions() {
     )
   }
   if (formateur.statut === 'deconnecte') return <Navigate to="/formateur/connexion" replace />
-  if (formateur.statut === 'non_autorise') {
-    return (
-      <MiseEnPageParticipant>
-        <h1 className="text-3xl">Accès refusé</h1>
-        <p className="text-lg">Ce compte n'est pas encore autorisé comme formateur.</p>
-        <p className="text-lg">Demande à JF de t'ajouter, puis reconnecte-toi.</p>
-      </MiseEnPageParticipant>
-    )
-  }
+  if (formateur.statut === 'non_autorise') return <AccesRefuse email={formateur.email} />
   if (formateur.statut === 'erreur') {
     return (
       <MiseEnPageParticipant>

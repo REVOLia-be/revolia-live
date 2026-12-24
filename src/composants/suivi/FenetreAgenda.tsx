@@ -91,6 +91,15 @@ export default function FenetreAgenda({ acces, tu = false, onFermer }: { acces: 
               <p className="font-semibold">{dire('Quel agenda utilisez-vous ?', 'Quel agenda utilises-tu ?')}</p>
               <Choix libelle={dire('Votre agenda', 'Ton agenda')} valeur={type} onChange={setType} options={TYPES.map((t) => ({ cle: t, libelle: LIBELLES_AGENDA[t] }))} />
             </div>
+            {type === 'google' && (
+              <p className="rounded-champ border-2 border-soleil px-4 py-3">
+                <b className="font-semibold">Google Agenda : à faire depuis un ordinateur.</b>{' '}
+                {dire(
+                  'Sur un téléphone, attendez d’être devant votre ordinateur pour obtenir l’adresse : elle ne s’affiche qu’une fois.',
+                  'Sur un téléphone, attends d’être devant ton ordinateur pour obtenir l’adresse : elle ne s’affiche qu’une fois.',
+                )}
+              </p>
+            )}
             <button type="button" disabled={occupe} className={`${BOUTON} sm:self-start`} onClick={() => void agir(async () => setAdresse(await acces.creer(type)))}>
               {occupe ? 'Un instant…' : 'Obtenir mon adresse'}
             </button>

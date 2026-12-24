@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import LogoMarque from '../composants/LogoMarque'
+import AccesRefuse from '../composants/AccesRefuse'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import { Aide, Coche, Ecran } from '../composants/Pictos'
 import { appelerRpc } from '../lib/api'
@@ -34,14 +35,7 @@ export default function SuiviAtelierPage() {
     )
   }
   if (formateur.statut === 'deconnecte') return <Navigate to="/formateur/connexion" replace />
-  if (formateur.statut === 'non_autorise') {
-    return (
-      <MiseEnPageParticipant>
-        <h1 className="text-3xl">Accès refusé</h1>
-        <p className="text-lg">Ce compte n'est pas encore autorisé comme formateur.</p>
-      </MiseEnPageParticipant>
-    )
-  }
+  if (formateur.statut === 'non_autorise') return <AccesRefuse email={formateur.email} />
   if (formateur.statut === 'erreur') {
     return (
       <MiseEnPageParticipant>
@@ -134,6 +128,29 @@ function useMaintenant(): number {
 
 const PETIT_BOUTON =
   'min-h-[44px] rounded-pilule border-2 border-vert bg-blanc px-4 text-base font-semibold text-vert transition-colors hover:bg-vert hover:text-blanc disabled:opacity-40'
+
+// « J'arrive » puis « Résolu » : seulement pour une personne qui a demandé de l'aide.
+function BoutonAide({ p, agir, large = false }: { p: SuiviParticipant; agir: (fonction: string, parametres: Record<string, unknown>) => Promise<void>; large?: boolean }) {
+  if (!p.bloque_depuis) return null
+  const taille = large ? 'min-h-[48px] w-full' : 'min-h-[44px]'
+  return p.en_route ? (
+    <button
+      type="button"
+      onClick={() => void agir('atelier_resolu', { p_participant: p.participant_id })}
+      className={`${taille} rounded-pilule border-2 border-blanc px-5 text-base font-semibold text-blanc`}
+    >
+      Résolu<span className="sr-only"> pour {p.pseudo}</span>
+    </button>
+  ) : (
+    <button
+      type="button"
+      onClick={() => void agir('atelier_en_route', { p_participant: p.participant_id })}
+      className={`${taille} rounded-pilule bg-blanc px-5 text-base font-semibold text-vertFonce`}
+    >
+      J'arrive<span className="sr-only"> chez {p.pseudo}</span>
+    </button>
+  )
+}
 
 function MiniEtapes({ n, etape, termine, clair = false }: { n: number; etape: number; termine: boolean; clair?: boolean }) {
   return (
@@ -291,7 +308,28 @@ function Suivi({ sessionId }: { sessionId: string }) {
           {participants.length === 0 ? (
             <p className="text-lg">Personne n'a encore commencé l'atelier.</p>
           ) : (
-            <table className="w-full border-separate border-spacing-y-1.5 text-left">
+            <>
+            {/* Téléphone : une carte par participant, le bouton toujours visible. */}
+            <ul aria-label="Progression de chaque participant" className="flex flex-col gap-2 md:hidden">
+              {participants.map((p) => {
+                const bloque = Boolean(p.bloque_depuis)
+                return (
+                  <li key={p.participant_id} className={`flex flex-col gap-2 rounded-champ px-4 py-3 ${bloque ? 'bg-vertFonce text-blanc' : 'border border-vertClair/70'}`}>
+                    <div className="flex flex-wrap items-center gap-2 text-base font-semibold">
+                      {bloque && <Aide taille={18} />}
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{p.pseudo}</span>
+                      {bloque && <span className="rounded-pilule border border-blanc px-2 py-0.5 text-xs font-bold">{p.en_route ? 'En route' : 'Bloqué'}</span>}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                      <MiniEtapes n={nbEtapes} etape={p.etape} termine={p.termine} clair={bloque} />
+                      <span>{p.termine ? 'Terminé' : `Étape ${Math.min(p.etape, nbEtapes)}, depuis ${dureeDepuis(p.maj_le, maintenant)}`}</span>
+                    </div>
+                    <BoutonAide p={p} agir={agir} large />
+                  </li>
+                )
+              })}
+            </ul>
+            <table className="hidden w-full border-separate border-spacing-y-1.5 text-left md:table">
               <caption className="sr-only">Progression de chaque participant</caption>
               <thead>
                 <tr className="text-xs font-bold uppercase tracking-wide text-discret">
@@ -324,30 +362,14 @@ function Suivi({ sessionId }: { sessionId: string }) {
                       </td>
                       <td className={`${cellule} px-3 py-3 text-base`}>{p.termine ? '—' : dureeDepuis(p.maj_le, maintenant)}</td>
                       <td className={`${cellule} rounded-r-champ px-3 py-2 text-right`}>
-                        {bloque && !p.en_route && (
-                          <button
-                            type="button"
-                            onClick={() => void agir('atelier_en_route', { p_participant: p.participant_id })}
-                            className="min-h-[44px] rounded-pilule bg-blanc px-5 text-base font-semibold text-vertFonce"
-                          >
-                            J'arrive<span className="sr-only"> chez {p.pseudo}</span>
-                          </button>
-                        )}
-                        {bloque && p.en_route && (
-                          <button
-                            type="button"
-                            onClick={() => void agir('atelier_resolu', { p_participant: p.participant_id })}
-                            className="min-h-[44px] rounded-pilule border-2 border-blanc px-5 text-base font-semibold text-blanc"
-                          >
-                            Résolu<span className="sr-only"> pour {p.pseudo}</span>
-                          </button>
-                        )}
+                        <BoutonAide p={p} agir={agir} />
                       </td>
                     </tr>
                   )
                 })}
               </tbody>
             </table>
+            </>
           )}
           <p className="text-sm text-discret">
             {nbTermines} sur {participants.length} {nbTermines > 1 ? 'ont' : 'a'} terminé.

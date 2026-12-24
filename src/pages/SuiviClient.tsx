@@ -135,12 +135,13 @@ function DemandeLien({ avis }: { avis: string | null }) {
       <Cadre>
         <h1 className="text-3xl md:text-4xl">Regardez vos emails</h1>
         <p className="text-lg">{envoye}</p>
-        <p className="text-lg">
-          Le lien est valable 15 minutes et ne fonctionne qu’une fois. Vous ne le voyez pas ? Regardez dans les courriers
-          indésirables.
+        <p className="text-lg [overflow-wrap:anywhere]">
+          Adresse saisie : <strong>{email.trim()}</strong>
         </p>
+        <p className="text-lg">Le lien est valable 15 minutes et ne fonctionne qu’une fois.</p>
+        <p className="text-lg">Rien reçu ? Vérifiez l’orthographe de l’adresse, puis les courriers indésirables.</p>
         <button type="button" className="self-start text-lg font-semibold text-vertFonce underline" onClick={() => setEnvoye(null)}>
-          Utiliser une autre adresse
+          Corriger ou changer d’adresse
         </button>
       </Cadre>
     )

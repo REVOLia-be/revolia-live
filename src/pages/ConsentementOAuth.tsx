@@ -65,10 +65,15 @@ export default function ConsentementOAuth() {
     return (
       <MiseEnPageParticipant>
         <h1 className="text-3xl">Accès refusé</h1>
+        {formateur.email && (
+          <p className="text-lg [overflow-wrap:anywhere]">
+            Tu es connecté avec <strong>{formateur.email}</strong>.
+          </p>
+        )}
         <p className="text-lg">Ce compte n'est pas encore autorisé comme formateur, donc tu ne peux pas connecter d'application.</p>
         <p className="text-lg">Demande à JF de t'ajouter, ou connecte-toi avec une autre adresse.</p>
         <Bouton variante="secondaire" onClick={() => void seDeconnecter()}>
-          Me connecter avec une autre adresse
+          Essayer une autre adresse
         </Bouton>
       </MiseEnPageParticipant>
     )

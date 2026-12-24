@@ -28,7 +28,8 @@ export function assurerConnexionAnonyme(): Promise<void> {
 export type StatutFormateur =
   | { statut: 'chargement' }
   | { statut: 'deconnecte' }
-  | { statut: 'non_autorise' }
+  /** email : l'adresse utilisée, pour que la personne voie si elle s'est trompée. */
+  | { statut: 'non_autorise'; email: string }
   | { statut: 'erreur'; erreur: unknown }
   /** nouveau : le compte vient d'être créé grâce à une invitation. */
   | { statut: 'ok'; id: string; email: string; est_admin: boolean; nouveau: boolean }
@@ -57,7 +58,7 @@ export function useFormateur(): StatutFormateur {
         }
         if (!actif) return
         if (error) setEtat({ statut: 'erreur', erreur: error })
-        else if (!fiche || !fiche.actif) setEtat({ statut: 'non_autorise' })
+        else if (!fiche || !fiche.actif) setEtat({ statut: 'non_autorise', email: utilisateur.email ?? '' })
         else setEtat({ statut: 'ok', id: fiche.id, email: fiche.email, est_admin: !!fiche.est_admin, nouveau })
       } catch (e) {
         if (actif) setEtat({ statut: 'erreur', erreur: e })
