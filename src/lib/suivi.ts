@@ -246,6 +246,10 @@ export interface ContactAdmin {
   agenda_lu_le: string | null
 }
 
+/** Contacts d'une séance qu'on peut vraiment prévenir : ceux dont l'accès n'est pas coupé. */
+export const contactsActifs = (o: OrganismeAdmin | null, s: SeanceAdmin) =>
+  s.contacts.filter((c) => !o?.contacts.some((x) => x.id === c.id && x.acces_coupe))
+
 export interface FormateurAdmin {
   id: string
   nom: string

@@ -218,6 +218,7 @@ function Console() {
         <FicheOrganisme
           key={organisme.id}
           organisme={organisme}
+          organismes={tableau.organismes}
           seances={seances.filter((s) => s.organisme?.id === organisme.id)}
           emails={tousEmails.filter((e) => e.organisme === organisme.nom)}
           seanceDepart={lire('ajout') || undefined}
