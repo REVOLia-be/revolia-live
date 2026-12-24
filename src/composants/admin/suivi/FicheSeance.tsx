@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { horaire, jourLong, PARTICIPANTS_ADMIN, participantsPrevus, statutTexte, type Alerte, type FormateurAdmin } from '../../../lib/suivi'
+import { horaire, jourLong, PARTICIPANTS_ADMIN, participantsPrevus, statutTexte, type Alerte, type FormateurAdmin, type InscriptionsAdmin } from '../../../lib/suivi'
 import Fenetre from '../../Fenetre'
 import { LienExterne } from '../../Pictos'
 import { Avis, BOUTON_LEGER, Ligne, Lignes, LIEN } from '../../suivi/Elements'
@@ -22,12 +22,15 @@ export default function FicheSeance({
   seance: s,
   formateurs,
   inscriptions,
+  reunion,
   pilotage,
 }: {
   seance: LigneSeance
   formateurs: FormateurAdmin[]
   /** Les inscriptions de cet organisme se font dans l'application. */
   inscriptions: boolean
+  /** Null : séance passée, annulée, ou inscriptions pas gérées ici. */
+  reunion: InscriptionsAdmin['seances'][string] | null
   pilotage: Pilotage
 }) {
   const [saisie, setSaisie] = useState(false)
@@ -100,6 +103,20 @@ export default function FicheSeance({
           <Ligne terme="Date">{jourLong(s.debut)}</Ligne>
           <Ligne terme="Horaire">{horaire(s)}</Ligne>
           <Ligne terme="Lieu">{s.en_ligne ? 'En ligne' : (s.lieu ?? 'Lieu à confirmer')}</Ligne>
+          {reunion?.en_ligne && (
+            <Ligne terme="Lien de réunion">
+              {reunion.lien ? (
+                <>
+                  <a className="underline underline-offset-4 [overflow-wrap:anywhere]" href={reunion.lien} target="_blank" rel="noopener noreferrer">
+                    {reunion.lien}
+                  </a>
+                  {!reunion.lien_connu && <span className="block text-sm font-semibold">Service pas reconnu : le rappel J-2 attendra ta validation. Vérifie l’adresse.</span>}
+                </>
+              ) : (
+                'Manquant : à mettre dans Notion, champ « url Zoom » (aussi pour Teams, Meet ou Circle)'
+              )}
+            </Ligne>
+          )}
           <Ligne terme="Participants">{participantsPrevus(s.participants_prevus)}</Ligne>
           <Ligne terme="Bon de commande">{s.numero_po ?? '—'}</Ligne>
           <Ligne terme="Inscriptions">{s.inscriptions_par === 'client' ? 'Gérées par le client' : s.inscriptions_par === 'revolia' ? 'Gérées par REVOLia' : '—'}</Ligne>

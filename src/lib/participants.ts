@@ -34,6 +34,12 @@ export interface ListeParticipants {
   lien?: { jeton: string; cree_le: string; etat: 'ouvert' | 'complet' | 'ferme'; en_attente: number } | null
   seances: JourFormation[]
   inscrits: Inscrit[]
+  /** REVOLia Live écrit aux participants de cet organisme (inscription, rappels, changements). */
+  emails_actifs?: boolean
+  /** Inscrits dont l'adresse ne marche pas. */
+  injoignables?: string[]
+  /** Emails déjà partis, le plus récent d'abord. `jour` : la séance concernée, null pour l'email d'inscription. */
+  envois?: { type: string; le: string; nombre: number; jour: string | null }[]
   /** Pour l'administration seulement. */
   historique: { id: number; quoi: string; personne: string | null; role: string; par: string; le: string; jour: string | null }[] | null
   /** Après un ajout. */

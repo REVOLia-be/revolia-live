@@ -113,7 +113,7 @@ select test.verifier(test.li_c('li-s2', 'complete')->'complete'->>'par' = 'Rita 
 reset role;
 select test.pf_qui('0f');
 set role authenticated;
-select test.verifier(public.suivi_admin_inscriptions()->'seances'->test.li_s('li-s1')::text = '{"inscrits":4,"complete":true}', 'console : nombre et liste complète');
+select test.verifier(public.suivi_admin_inscriptions()->'seances'->test.li_s('li-s1')::text @> '{"inscrits":4,"complete":true}', 'console : nombre et liste complète');
 select test.verifier(jsonb_array_length(test.li_e('li-s1', true)->'historique') >= 8 and test.li_e('li-s1', true)->'historique'->0->>'quoi' = 'complete', 'historique');
 select test.verifier(test.li_noms(test.li_e('li-s5', true, 'ajouter', test.li_p('Finn', 'Test'))) = 'Finn:1', 'l''administration inscrit avant confirmation');
 reset role;

@@ -87,7 +87,7 @@ select test.doit_echouer('select public.suivi_inscription_relire(current_setting
 select test.verifier(test.lk_titres(current_setting('test.zoe')) = 'Jour 1,Jour 2', 'ses deux jours');
 select test.verifier(public.suivi_mes_formations(current_setting('test.zoe'))::text !~* 'secrete|rita|fo un|places|prevus|_po', 'rien sur les autres');
 select test.verifier((select array_agg(distinct k order by k) from jsonb_array_elements(public.suivi_mes_formations(current_setting('test.zoe'))->'seances') j, jsonb_object_keys(j) k)
-  = array['debut', 'en_ligne', 'fin', 'horaire_a_confirmer', 'id', 'lieu', 'organisme', 'sequence', 'statut', 'titre'], 'champs prévus seulement');
+  = array['debut', 'en_ligne', 'fin', 'horaire_a_confirmer', 'id', 'lien', 'lieu', 'organisme', 'sequence', 'statut', 'titre'], 'champs prévus seulement');
 -- La connexion d'un participant n'ouvre ni la page de l'organisme ni la liste, et inversement.
 select test.doit_echouer('select public.suivi_mon_suivi(current_setting(''test.zoe''))', 'expiré');
 select test.doit_echouer('select public.suivi_participants_client(current_setting(''test.zoe''), test.li_s(''lk-s1''))', 'expiré');

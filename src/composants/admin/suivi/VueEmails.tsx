@@ -45,7 +45,7 @@ export default function VueEmails({
   const liste: Liste = demandee in listes ? demandee : 'a_valider'
   const vides: Record<Liste, string> = {
     a_valider: 'Aucun email n’attend ta validation.',
-    programmes: 'Aucun email programmé. Seuls les organismes en mode « Automatique » et les emails aux formateurs en ont.',
+    programmes: 'Aucun email programmé. Seuls les envois en mode « Automatique » et les emails aux formateurs en ont.',
     historique: 'Aucun email envoyé pour l’instant.',
   }
 
@@ -85,6 +85,7 @@ export default function VueEmails({
                   <span className="block text-sm text-gris [overflow-wrap:anywhere]">
                     {e.contact ?? 'Sans nom'}
                     {e.email && ` · ${e.email}`}
+                    {Boolean(e.injoignables) && ` · ${e.injoignables} adresse${e.injoignables! > 1 ? 's' : ''} qui ne marche${e.injoignables! > 1 ? 'nt' : ''} pas`}
                   </span>
                 </span>
                 <span className="min-w-0 text-sm text-gris [overflow-wrap:anywhere]">{resumeSeances(e)}</span>
