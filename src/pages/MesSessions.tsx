@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import { MenuActions, type ActionMenu } from '../composants/MenuActions'
@@ -14,7 +14,7 @@ import { lienReprise, lireModeAnimation } from '../lib/modeAnimation'
 import { supabase } from '../lib/supabase'
 
 // SESSIONS : retrouver une occurrence (date, heure, participants), reprendre la régie d'une session en cours,
-// consulter une session terminée (projection, export). Sélectionner une ligne n'ouvre que des DÉTAILS de lecture :
+// consulter une session terminée (résultats, projection, export). Sélectionner une ligne n'ouvre que des DÉTAILS de lecture :
 // rien ne se lance, rien ne se termine. Le statut est celui de la base (jamais déduit de la date ni du nombre de participants).
 
 interface LigneSession {
@@ -125,6 +125,7 @@ type Tri = 'recentes' | 'anciennes' | 'titre'
 const LIMITE = 1000 // plafond d'une lecture : au-delà, la liste ne montre que les plus récentes (et le dit)
 
 function ListeSessions() {
+  const navigate = useNavigate()
   const [sessions, setSessions] = useState<LigneSession[] | null>(null)
   const [erreurChargement, setErreurChargement] = useState<string | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -216,6 +217,7 @@ function ListeSessions() {
 
   const actionsMenu = (s: LigneSession): ActionMenu[] => [
     { libelle: 'Voir les détails', onChoisir: () => ouvrirDetail(s.id, document.getElementById(`ligne-${s.id}`)) },
+    { libelle: 'Voir les résultats', onChoisir: () => navigate(`/formateur/resultats/${s.id}`) },
     { libelle: 'Voir la projection', onChoisir: () => window.open(`/presenter/${s.id}`, `revolia-projection-${s.id}`) },
     { libelle: exportEnCours === s.id ? 'Export en cours…' : 'Exporter (CSV)', onChoisir: () => void exporter(s) },
     ...(enCours(s)
@@ -237,16 +239,9 @@ function ListeSessions() {
         {lienReprise(s.id).libelle}
       </Link>
     ) : (
-      <button
-        type="button"
-        className={classeLienSecondaire}
-        onClick={(e) => {
-          e.stopPropagation()
-          ouvrirDetail(s.id, e.currentTarget)
-        }}
-      >
+      <Link to={`/formateur/resultats/${s.id}`} className={classeLienSecondaire} onClick={(e) => e.stopPropagation()}>
         Consulter
-      </button>
+      </Link>
     )
 
   return (
@@ -577,9 +572,14 @@ function PanneauDetails({
               {lienReprise(s.id).libelle}
             </Link>
           ) : (
-            <a href={`/presenter/${s.id}`} target={`revolia-projection-${s.id}`} className={classeLien}>
-              Voir la projection
-            </a>
+            <>
+              <Link to={`/formateur/resultats/${s.id}`} className={classeLien}>
+                Voir les résultats
+              </Link>
+              <a href={`/presenter/${s.id}`} target={`revolia-projection-${s.id}`} className={classeLienSecondaire}>
+                Voir la projection
+              </a>
+            </>
           )}
           {enCours(s) &&
             (lireModeAnimation() === 'un_ecran' ? (
