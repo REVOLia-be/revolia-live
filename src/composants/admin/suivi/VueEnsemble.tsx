@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { delai, horaire, jourCourt, seanceAnnulee, type EmailAdmin, type OrganismeAdmin } from '../../../lib/suivi'
+import { delai, horaire, jourCourt, seanceAnnulee, type EmailAdmin, type InscriptionsAdmin, type OrganismeAdmin } from '../../../lib/suivi'
 import { BlocDate, LIEN } from '../../suivi/Elements'
 import { modeCourt, nomOrganisme, type LigneSeance, type Pilotage } from './commun'
-import { Manques, PastilleEmail, PastilleStatut } from './Pastilles'
+import { EtatListe, Manques, PastilleEmail, PastilleStatut } from './Pastilles'
 
 // Vue d'ensemble : ce qui attend une décision à gauche, ce qui arrive à droite. Chaque ligne ouvre sa fiche.
 
@@ -12,6 +12,7 @@ export default function VueEnsemble({
   emails: lus,
   seances,
   organismes,
+  listes,
   maintenant,
   pilotage,
   onVue,
@@ -20,6 +21,7 @@ export default function VueEnsemble({
   emails: EmailAdmin[] | null
   seances: LigneSeance[]
   organismes: OrganismeAdmin[]
+  listes: InscriptionsAdmin['seances']
   maintenant: number
   pilotage: Pilotage
   onVue: (vue: string, filtre?: string) => void
@@ -86,6 +88,7 @@ export default function VueEnsemble({
                       {[delai(s.debut, maintenant), horaire(s)].filter(Boolean).join(' · ')}
                     </span>
                     {!s.statut_client && <PastilleStatut seance={s} />}
+                    <EtatListe liste={listes[s.id]} />
                   </span>
                 </span>
               </button>

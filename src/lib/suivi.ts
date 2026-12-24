@@ -1,6 +1,7 @@
 // Suivi client (organismes de formation) : contrat avec la base, voir docs/SPEC-SUIVI-CLIENT.md.
 import { appelerRpc } from './api'
 import { supabase } from './supabase'
+import type { ListeParticipants } from './participants'
 import type { StatutClient } from './suiviVues'
 
 // Dates, regroupements, calendrier et exports : sans accès au serveur, testés par scripts/test-suivi-vues.mjs.
@@ -377,3 +378,28 @@ export const changerFormateur = (seance: string, formateur: string | null) =>
   appelerContacts<{ ok: true }>({ action: 'formateur', seance, formateur })
 
 export const seanceAnnulee = (s: Pick<SeanceAdmin, 'statut_client' | 'statut_notion'>) => s.statut_client === 'annulee' || /^annul/i.test(s.statut_notion)
+
+// --- Liste des participants d'une formation (docs/SPEC-PARTICIPANTS.md) ---
+export type ActionParticipants = 'lire' | 'ajouter' | 'corriger' | 'retirer' | 'remettre' | 'complete'
+/** Null : les inscriptions ne sont pas activées pour cet organisme, rien à afficher. */
+export type AccesParticipants = (seance: string, action?: ActionParticipants, donnees?: Record<string, unknown>) => Promise<ListeParticipants | null>
+export const participantsClient =
+  (connexion: string): AccesParticipants =>
+  (seance, action = 'lire', donnees = {}) =>
+    appelerRpc('suivi_participants_client', { p_connexion: connexion, p_seance: seance, p_action: action, p_donnees: donnees })
+const participantsEquipe =
+  (admin: boolean): AccesParticipants =>
+  (seance, action = 'lire', donnees = {}) =>
+    appelerRpc('suivi_participants_equipe', { p_seance: seance, p_admin: admin, p_action: action, p_donnees: donnees })
+export const PARTICIPANTS_ADMIN = participantsEquipe(true)
+export const PARTICIPANTS_FORMATEUR = participantsEquipe(false)
+
+export interface InscriptionsAdmin {
+  /** Organismes dont les inscriptions se font dans l'application. */
+  organismes: string[]
+  /** Leurs séances à venir. */
+  seances: Record<string, { inscrits: number; complete: boolean }>
+}
+export const lireInscriptions = () => appelerRpc<InscriptionsAdmin>('suivi_admin_inscriptions')
+export const reglerInscriptions = (organisme: string, actif: boolean) =>
+  appelerRpc<void>('suivi_admin_regler_inscriptions', { p_organisme: organisme, p_actif: actif })

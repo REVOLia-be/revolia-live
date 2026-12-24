@@ -37,4 +37,5 @@ psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99f_suivi_agenda.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99g_suivi_agenda_formateurs.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99h_suivi_disponibilites.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99i_accueil_formateurs.sql
+psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99j_suivi_participants.sql
 echo "✅ Tous les tests SQL sont passés."

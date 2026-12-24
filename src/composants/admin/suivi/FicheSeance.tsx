@@ -1,7 +1,9 @@
-import { horaire, jourLong, statutTexte, participantsPrevus, type Alerte, type FormateurAdmin } from '../../../lib/suivi'
+import { useState } from 'react'
+import { horaire, jourLong, PARTICIPANTS_ADMIN, participantsPrevus, statutTexte, type Alerte, type FormateurAdmin } from '../../../lib/suivi'
 import Fenetre from '../../Fenetre'
 import { LienExterne } from '../../Pictos'
 import { Avis, BOUTON_LEGER, Ligne, Lignes, LIEN } from '../../suivi/Elements'
+import Participants, { quitterSaisie } from '../../suivi/Participants'
 import { ActionsContact } from '../ContactsSuivi'
 import { lienNotion, nomOrganisme, useAction, type LigneSeance, type Pilotage } from './commun'
 import ChoixFormateur from './ChoixFormateur'
@@ -16,7 +18,19 @@ const CONSEILS: Partial<Record<Alerte, string>> = {
   lieu_a_confirmer: 'Dans Notion, encode le lieu (ou choisis « En ligne »).',
 }
 
-export default function FicheSeance({ seance: s, formateurs, pilotage }: { seance: LigneSeance; formateurs: FormateurAdmin[]; pilotage: Pilotage }) {
+export default function FicheSeance({
+  seance: s,
+  formateurs,
+  inscriptions,
+  pilotage,
+}: {
+  seance: LigneSeance
+  formateurs: FormateurAdmin[]
+  /** Les inscriptions de cet organisme se font dans l'application. */
+  inscriptions: boolean
+  pilotage: Pilotage
+}) {
+  const [saisie, setSaisie] = useState(false)
   const { occupe, erreur, info, agir } = useAction(pilotage.recharger)
   const o = s.organisme
   const conseils = s.manques.map((a) => CONSEILS[a]).filter(Boolean)
@@ -49,7 +63,8 @@ export default function FicheSeance({ seance: s, formateurs, pilotage }: { seanc
           <span>{s.visible ? `Le client voit : ${statutTexte({ ...s, statut: s.statut_client! }).toLowerCase()}` : 'Invisible pour le client'}</span>
         </span>
       }
-      onFermer={pilotage.fermer}
+      fermerDehors={!saisie}
+      onFermer={() => quitterSaisie(saisie) && pilotage.fermer()}
       pied={
         <div className="flex flex-wrap items-center gap-2">
           <a className={`${BOUTON_LEGER} max-sm:flex-1`} href={lienNotion(s.notion_id)} target="_blank" rel="noopener noreferrer">
@@ -57,7 +72,7 @@ export default function FicheSeance({ seance: s, formateurs, pilotage }: { seanc
             <LienExterne taille={16} />
           </a>
           {o && (
-            <button type="button" className={`${BOUTON_LEGER} max-sm:flex-1`} onClick={() => pilotage.ouvrir({ organisme: o.id })}>
+            <button type="button" className={`${BOUTON_LEGER} max-sm:flex-1`} onClick={() => quitterSaisie(saisie) && pilotage.ouvrir({ organisme: o.id })}>
               Voir l’organisme
             </button>
           )}
@@ -115,6 +130,7 @@ export default function FicheSeance({ seance: s, formateurs, pilotage }: { seanc
             )}
           </section>
         )}
+        {inscriptions && !s.annulee && <Participants tu seance={s.id} acces={PARTICIPANTS_ADMIN} onSaisie={setSaisie} onChangement={() => void pilotage.recharger()} />}
         {occupe && <p className="text-base">Enregistrement dans Notion…</p>}
         {info && <Avis>{info}</Avis>}
         {erreur && <Avis erreur>{erreur}</Avis>}
