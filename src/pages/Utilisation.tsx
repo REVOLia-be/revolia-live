@@ -173,7 +173,7 @@ function JournalUtilisation({ formateurId }: { formateurId: string }) {
       <div>
         <h1 className="text-4xl">Statistiques</h1>
         <p className="mt-1 text-base text-gris">
-          Tes quiz lancés, tes participants et les questions proposées par l'IA. REVOLia paie le coût de l'IA : rien ne t'est facturé.
+          Tes quiz lancés, tes participants et les questions proposées par l'IA.
         </p>
       </div>
 
