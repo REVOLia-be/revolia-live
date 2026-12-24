@@ -33,8 +33,8 @@ import { useParametres } from './useParametres'
 // et le détail d'une séance dans une fenêtre. Vouvoiement, vert REVOLia.
 // Ne montre jamais de montant, de facture, de lien de connexion en ligne ni de nom de formateur.
 
-// Adresse de contact (facultative, réglée au déploiement).
-const CONTACT = import.meta.env.VITE_SUIVI_CONTACT as string | undefined
+// Adresse montrée aux organismes (choix de JF, 24/12/2026) ; VITE_SUIVI_CONTACT la remplace au déploiement.
+const CONTACT = (import.meta.env.VITE_SUIVI_CONTACT as string | undefined) || 'suggest@revolia.be'
 
 type Filtre = 'a_venir' | 'a_confirmer' | 'realisees'
 interface Seance extends SeanceClient {
