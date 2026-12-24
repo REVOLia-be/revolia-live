@@ -46,6 +46,7 @@ L'outil reste **coopératif par défaut**. Le mode compétition est un choix exp
 - Score = somme des points. Rang = `rank()` sur le score décroissant (ex æquo = même rang). Les participants à 0 point sont classés aussi.
 - RPC `afficher_classement(p_session uuid, p_afficher boolean)` (formateur) : uniquement en mode compétition et en `etat = 'resultats'` ; met `affichage = 'classement'` ou `'resultats'`. Tout changement d'état (ouvrir_question, revenir…, passer_au_bilan) remet `affichage = 'resultats'`.
 - `etat_session` (si `mode_competition`) ajoute `competition: { affichage, top: [{rang, pseudo, score}] (5 premières places au plus — top visible par tous, formateur et participants), nb_classes }` et, pour le participant, `mon_classement: { score, rang, nb_classes, points_derniere_question }` (`points_derniere_question` = points gagnés à la question courante, une fois fermée ; null pendant la question). Jamais la liste complète, jamais les derniers.
+- **Petit groupe (24/12/2026, décision de JF)** : trois premières places sous dix participants, cinq à partir de dix, jamais un score de 0. Règle unique côté serveur, `classement_premiers`, pour l'écran, les téléphones et le podium. L'accueil annonce « Quiz avec points : les premiers pseudos seront affichés. » ; le téléphone dit « Ta place : 4 sur 23 ».
 - Bilan (mode compétition) : `bilan.podium` = top 5 avec scores.
 - Export CSV (formateur) : colonne `points` par réponse.
 

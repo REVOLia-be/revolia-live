@@ -218,7 +218,7 @@ reset role;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000a601', false);
 set role authenticated;
 select test.verifier(public.etat_session(current_setting('test.s2')::uuid)->'mon_score'
-  = '{"questions_posees": 3, "reponses_donnees": 3, "qcm_poses": 1, "qcm_justes": 1, "qcm_presque": 0, "contribution": 4}'::jsonb, 'mon_score : une réponse par question distincte (5 réponses envoyées)');
+  = '{"questions_posees": 3, "reponses_donnees": 3, "etapes_posees": 0, "etapes_faites": 0, "qcm_poses": 1, "qcm_justes": 1, "qcm_presque": 0, "contribution": 4}'::jsonb, 'mon_score : une réponse par question distincte (5 réponses envoyées)');
 reset role;
 
 -- ===== Archivage =====

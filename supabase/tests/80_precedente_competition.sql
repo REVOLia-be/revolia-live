@@ -93,7 +93,7 @@ select public.ouvrir_question(test.s());
 select test.verifier(test.ordre_courant(test.s()) = 1, 'Q1 ouverte');
 select test.verifier(public.etat_session(test.s())->'competition'->>'affichage' = 'resultats', 'competition.affichage = resultats');
 select test.verifier((public.etat_session(test.s())->'competition'->>'nb_classes')::int = 9, 'nb_classes = 9 participants');
-select test.verifier(jsonb_array_length(public.etat_session(test.s())->'competition'->'top') = 5, 'top limité à 5 (9 ex æquo à 0)');
+select test.verifier(jsonb_array_length(public.etat_session(test.s())->'competition'->'top') = 0, 'aucun point : personne n''est affiché');
 select test.verifier(public.etat_session(test.s())->'mon_classement' is null, 'le formateur n''a pas de mon_classement');
 select test.verifier((public.etat_session(test.s())->>'a_question_precedente')::boolean = false, 'Q1 ouverte : pas de précédente');
 
@@ -115,7 +115,7 @@ select test.verifier((select bool_and(points = 0) from public.reponses where que
 call test.devenir(:'uA');
 select test.verifier((public.etat_session(test.s())->'mon_classement'->>'score')::int = 0
                      and public.etat_session(test.s())->'mon_classement'->'points_derniere_question' = 'null'::jsonb, 'pendant la question : score 0 et points_derniere_question null');
-select test.verifier((public.etat_session(test.s())->'competition'->'top'->0->>'score')::int = 0, 'pendant la question : le top ne compte pas la question ouverte');
+select test.verifier(jsonb_array_length(public.etat_session(test.s())->'competition'->'top') = 0, 'pendant la question : le top ne compte pas la question ouverte');
 call test.devenir(:'uF');
 select public.fermer_question(test.s());
 reset role;
@@ -129,10 +129,10 @@ call test.devenir(:'uF');
 select test.verifier((public.etat_session(test.s())->'competition'->'top'->0->>'pseudo') = 'Alice'
                      and (public.etat_session(test.s())->'competition'->'top'->0->>'score')::int >= 990
                      and (public.etat_session(test.s())->'competition'->'top'->0->>'rang')::int = 1, 'top : Alice 1re');
-select test.verifier((select array_agg(x->>'rang' order by ord) from jsonb_array_elements(public.etat_session(test.s())->'competition'->'top') with ordinality t(x, ord)) = array['1','2','3','4','4'],
-                     'rangs ex æquo : 1, 2, 3, 4, 4 (rank)');
+select test.verifier((select array_agg(x->>'rang' order by ord) from jsonb_array_elements(public.etat_session(test.s())->'competition'->'top') with ordinality t(x, ord)) = array['1','2','3'],
+                     'neuf participants : trois premières places, sans les scores de 0');
 select test.verifier((select count(*) from jsonb_array_elements(public.etat_session(test.s())->'competition'->'top') x
-                      where (select array_agg(k order by k) from jsonb_object_keys(x) k) = array['pseudo','rang','score']) = 5,
+                      where (select array_agg(k order by k) from jsonb_object_keys(x) k) = array['pseudo','rang','score']) = 3,
                      'top : uniquement rang, pseudo et score (pas de participant_id)');
 call test.devenir(:'uB');
 select test.verifier((public.etat_session(test.s())->'mon_classement'->>'rang')::int = 4
@@ -295,12 +295,12 @@ select test.verifier((public.etat_session(test.s())->'competition'->>'nb_classes
 select public.afficher_classement(test.s(), true);
 select test.verifier(public.passer_au_bilan(test.s())->>'etat' = 'bilan', 'passage au bilan');
 select test.verifier(public.etat_session(test.s())->'competition'->>'affichage' = 'resultats', 'passer_au_bilan remet affichage = resultats');
-select test.verifier(jsonb_array_length(public.etat_session(test.s())->'bilan'->'podium') = 5, 'bilan.podium : 5 places');
+select test.verifier(jsonb_array_length(public.etat_session(test.s())->'bilan'->'podium') = 3, 'bilan.podium : 3 places sous dix participants');
 select test.verifier(public.etat_session(test.s())->'bilan'->'podium'->0->>'pseudo' = 'Alice'
                      and (public.etat_session(test.s())->'bilan'->'podium'->0->>'score')::int >= 3180
                      and (public.etat_session(test.s())->'bilan'->'podium'->0->>'rang')::int = 1, 'bilan.podium : Alice 1re avec son score total');
 select test.verifier((select count(*) from jsonb_array_elements(public.etat_session(test.s())->'bilan'->'podium') x
-                      where (select array_agg(k order by k) from jsonb_object_keys(x) k) = array['pseudo','rang','score']) = 5, 'podium : rang, pseudo, score uniquement');
+                      where (select array_agg(k order by k) from jsonb_object_keys(x) k) = array['pseudo','rang','score']) = 3, 'podium : rang, pseudo, score uniquement');
 select test.verifier(public.etat_session(test.s())->'bilan'->'jauge' is not null and public.etat_session(test.s())->'bilan'->'mentions' is not null, 'la jauge et les mentions du bilan sont toujours là');
 select test.doit_echouer(format('select public.revenir_question_precedente(%L)', test.s()), 'Impossible de revenir en arrière maintenant.');
 select test.doit_echouer(format('select public.afficher_classement(%L, true)', test.s()), 'avec les résultats');
@@ -362,3 +362,15 @@ select test.verifier((select points = 0 from public.reponses where session_id = 
 call test.devenir(:'uF'); select public.terminer_session(test.s());
 reset role;
 select test.verifier((select points >= 990 from public.reponses where session_id = test.s()), 'terminer_session ferme la question et calcule les points');
+
+-- ===== Petit groupe : trois places sous dix participants, cinq à partir de dix, jamais un score de 0 =====
+insert into auth.users (id) select ('88880000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid from generate_series(1, 9) i;
+insert into public.participants (session_id, utilisateur_id, pseudo)
+  select test.s(), ('88880000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, 'G' || i from generate_series(1, 8) i;
+insert into public.reponses (session_id, question_id, participant_id, valeur, est_correcte, temps_ms, points)
+  select test.s(), test.qid(test.s(), 1), p.id, '0', true, 1000, 100 * right(p.pseudo, 1)::int
+  from public.participants p where p.session_id = test.s() and p.pseudo in ('G1', 'G2', 'G3', 'G4', 'G5');
+select test.verifier((select count(*) from public.participants where session_id = test.s()) = 9 and jsonb_array_length(public.classement_premiers(test.s())) = 3, 'neuf participants : trois places');
+insert into public.participants (session_id, utilisateur_id, pseudo) values (test.s(), '88880000-0000-0000-0000-000000000009', 'G9');
+select test.verifier(jsonb_array_length(public.classement_premiers(test.s())) = 5, 'dix participants : cinq places');
+select test.verifier(not has_function_privilege('authenticated', 'public.classement_premiers(uuid)', 'execute'), 'classement_premiers : jamais appelable directement');

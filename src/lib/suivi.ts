@@ -319,7 +319,9 @@ export interface EmailAdmin {
   raison?: string | null
   bloque?: string | null
   erreur?: string | null
-  seances: { titre: string; debut: string | null }[] | null
+  seances: { id?: string; titre: string; debut: string | null }[] | null
+  /** Email écarté qui peut encore revenir « à valider ». */
+  reprenable?: boolean
 }
 
 export interface ReglagesEmails {
@@ -361,6 +363,8 @@ export async function envoyerEmail(id: string): Promise<{ envoye?: number; erreu
   return appelerEmails({ action: 'envoyer', ids: [id] }, 'L’email est validé mais n’a pas pu partir tout de suite : il partira au prochain passage.')
 }
 export const ecarterEmail = (id: string) => appelerRpc<void>('suivi_admin_decider_email', { p_email: id, p_envoyer: false })
+/** Un email écarté redevient « à valider » : rien ne part sans une nouvelle décision. */
+export const reprendreEmail = (id: string) => appelerRpc<void>('suivi_admin_reprendre_email', { p_email: id })
 export const apercuEmail = (id: string) =>
   appelerEmails<{
     sujet: string

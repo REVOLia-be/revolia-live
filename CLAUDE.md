@@ -7,7 +7,7 @@ Lis ce fichier en entier, puis `docs/PLAN.md`, avant d'écrire du code.
 Outil de quiz en direct pour les formations présentielles de REVOLia (débutants en IA : PME, indépendants, assistantes…).
 Le formateur pilote depuis la **régie** (`/formateur/regie/:id`, sur son ordinateur) et projette la **projection** (`/presenter/:id`, sans aucune commande) ; les participants rejoignent sur **smartphone** (QR code ou code court, pseudo, aucun compte). Voir `docs/SPEC-REGIE.md`.
 
-**L'outil est coopératif par défaut. Il n'y a JAMAIS de classement, de rang, de podium ni de comparaison entre personnes ou entre tables, SAUF dans le « mode compétition » optionnel, activé explicitement par le formateur quiz par quiz (décision de JF du 30/11/2026, voir `docs/SPEC-PRECEDENTE-COMPETITION.md` : top 5 projeté, rang personnel sur le téléphone uniquement, jamais la liste des derniers). Jamais de classement par tables.** La gamification coopérative reste toujours active :
+**L'outil est coopératif par défaut. Il n'y a JAMAIS de classement, de rang, de podium ni de comparaison entre personnes ou entre tables, SAUF dans le « mode compétition » optionnel, activé explicitement par le formateur quiz par quiz (décision de JF du 30/11/2026, voir `docs/SPEC-PRECEDENTE-COMPETITION.md` : cinq premières places projetées (trois sous dix participants, jamais un score de 0), rang personnel sur le téléphone uniquement, jamais la liste des derniers). Jamais de classement par tables.** La gamification coopérative reste toujours active :
 - une **jauge collective** que toute la salle remplit ensemble (paliers célébrés) ;
 - des **mentions individuelles** positives (« a répondu à tout », « plus belle progression », « réponse coup de cœur ») ;
 - un **bilan de salle** final.

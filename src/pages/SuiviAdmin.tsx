@@ -239,6 +239,8 @@ function Console() {
         <FicheEmail
           email={email}
           pile={pile}
+          seances={seances.filter((s) => email.seances?.some((x) => x.id === s.id))}
+          onSeance={(id) => pilotage.ouvrir({ seance: id })}
           recharger={recharger}
           onAller={(id) => changer({ email: id })}
           onFini={(message) => {

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { messageErreur } from '../../../lib/erreurs'
-import { apercuEmail, ecarterEmail, envoyerEmail, type EmailAdmin } from '../../../lib/suivi'
+import { apercuEmail, ecarterEmail, envoyerEmail, reprendreEmail, type EmailAdmin } from '../../../lib/suivi'
 import Fenetre from '../../Fenetre'
+import { LienExterne } from '../../Pictos'
 import { Avis, BOUTON, BOUTON_LEGER } from '../../suivi/Elements'
+import { lienNotion, type LigneSeance } from './commun'
 import { PastilleEmail } from './Pastilles'
 import { etatEmail } from './VueEmails'
 
@@ -12,6 +14,8 @@ const ETATS_PERSONNE = { envoye: 'Envoyé', echec: 'Pas parti', non_distribue: '
 export default function FicheEmail({
   email: e,
   pile,
+  seances,
+  onSeance,
   recharger,
   onAller,
   onFini,
@@ -20,6 +24,9 @@ export default function FicheEmail({
   email: EmailAdmin
   /** Emails qui attendent une décision, dans l'ordre. */
   pile: EmailAdmin[]
+  /** Séances de cet email, quand elles sont dans la console. */
+  seances: LigneSeance[]
+  onSeance: (id: string) => void
   recharger: () => Promise<void>
   onAller: (id: string) => void
   /** Plus rien à décider : la page affiche ce qui vient d'être fait. */
@@ -93,6 +100,21 @@ export default function FicheEmail({
     if (!r.envoye) throw new Error(r.erreur && participants ? 'Certains emails ne sont pas partis : le détail est ci-dessous. « Renvoyer » n’écrit qu’aux personnes manquantes.' : r.erreur ? 'L’email n’est pas parti : le service d’envoi l’a refusé. Réessaie dans un instant.' : 'L’email n’est pas encore parti. Vérifie la liste dans un instant.')
   }
 
+  // L'email revient dans « À valider » et sa fiche reste ouverte, prête à être relue.
+  async function reprendre() {
+    setOccupe(true)
+    setErreur(null)
+    setFait(null)
+    try {
+      await reprendreEmail(e.id)
+      setFait('Email remis à valider. Rien ne part sans ton accord.')
+    } catch (err) {
+      setErreur(messageErreur(err))
+    }
+    await recharger()
+    if (ouverte.current) setOccupe(false)
+  }
+
   return (
     <Fenetre
       large
@@ -112,7 +134,7 @@ export default function FicheEmail({
       pied={
         confirmer ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-base font-semibold">Ne pas envoyer cet email ? Il ne sera plus proposé.</p>
+            <p className="text-base font-semibold">Ne pas envoyer cet email ? Tu pourras le remettre à valider depuis « Historique ».</p>
             <div className="flex gap-2">
               <button type="button" className={BOUTON_LEGER} disabled={occupe} onClick={() => setConfirmer(false)} autoFocus>
                 Annuler
@@ -145,6 +167,10 @@ export default function FicheEmail({
               <button type="button" className={`${BOUTON} max-sm:w-full`} disabled={occupe || !apercu} onClick={() => void decider(envoyer, `Email envoyé à ${nom}.`)}>
                 {occupe ? 'Un instant…' : e.statut === 'erreur' ? `Renvoyer à ${nom}` : `Envoyer à ${nom}`}
               </button>
+            ) : e.statut === 'ecarte' && e.reprenable ? (
+              <button type="button" className={`${BOUTON} max-sm:w-full`} disabled={occupe} onClick={() => void reprendre()}>
+                {occupe ? 'Un instant…' : 'Remettre à valider'}
+              </button>
             ) : (
               <button type="button" className={BOUTON_LEGER} onClick={onFermer}>
                 Fermer
@@ -158,9 +184,25 @@ export default function FicheEmail({
         {fait && <Avis>{fait}</Avis>}
         {erreur && <Avis erreur>{erreur}</Avis>}
         {e.statut !== 'envoye' && e.statut !== 'ecarte' && blocage && (
-          <p className="rounded-champ border-2 border-soleil px-4 py-3 text-base">
-            <b className="font-semibold">Ne peut pas partir :</b> {blocage}
-          </p>
+          <div className="flex flex-col gap-3 rounded-champ border-2 border-soleil px-4 py-3 text-base">
+            <p>
+              <b className="font-semibold">Ne peut pas partir :</b> {blocage}
+            </p>
+            {seances.map((s) => (
+              <div key={s.id} className="flex flex-col gap-2">
+                {seances.length > 1 && <p className="font-semibold [overflow-wrap:anywhere]">{s.titre}</p>}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={BOUTON_LEGER} onClick={() => onSeance(s.id)}>
+                    Voir la séance
+                  </button>
+                  <a className={BOUTON_LEGER} href={lienNotion(s.notion_id)} target="_blank" rel="noopener noreferrer">
+                    Ouvrir dans Notion
+                    <LienExterne taille={16} />
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
         {e.statut === 'erreur' && e.erreur && <p className="text-sm">Détail : {e.erreur}</p>}
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-base">

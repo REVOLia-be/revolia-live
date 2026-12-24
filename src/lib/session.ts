@@ -125,7 +125,7 @@ export interface LigneClassement {
 /** Présent seulement si le quiz est en mode compétition. Jamais la liste complète ni les derniers. */
 export interface EtatCompetition {
   affichage: 'resultats' | 'classement'
-  top: LigneClassement[] // 5 places au plus
+  top: LigneClassement[] // 5 places au plus, 3 sous dix participants, jamais un score de 0
   nb_classes: number
 }
 
@@ -142,15 +142,13 @@ export function formaterScore(n: number): string {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
 }
 
-/** « 1re », « 4e » */
-export function formaterRang(rang: number): string {
-  return rang === 1 ? '1re' : `${rang}e`
-}
-
 /** Parcours personnel, côté participant uniquement, en état « bilan » ou « terminee ». Jamais affiché sur l'écran projeté. */
 export interface MonScore {
   questions_posees: number
   reponses_donnees: number
+  /** Ateliers : étapes proposées et étapes faites (absents tant que la base n'est pas à jour). */
+  etapes_posees?: number
+  etapes_faites?: number
   qcm_poses: number
   qcm_justes: number
   qcm_presque: number

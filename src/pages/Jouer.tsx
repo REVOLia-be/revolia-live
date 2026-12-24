@@ -23,7 +23,7 @@ import { supabase } from '../lib/supabase'
 import EncartRapport from '../composants/rapport/EncartRapport'
 import EcranAtelierParticipant from '../composants/atelier/EcranAtelierParticipant'
 import { GrilleChoixPhotos, PhotoQuestion, TuileResultat } from '../composants/PhotosParticipant'
-import { formaterRang, formaterScore, lettre, useEtatSession, type EtatSession, type MonClassement, type MonScore, type NomMention } from '../lib/session'
+import { formaterScore, lettre, useEtatSession, type EtatSession, type MonClassement, type MonScore, type NomMention } from '../lib/session'
 
 // Étape 1 : s'assurer qu'on est connecté et retrouver la session ACTUELLE du code.
 // On interroge toujours le serveur : si la session mémorisée dans le navigateur n'est plus la session actuelle
@@ -291,6 +291,7 @@ function Ecran({
         <p className="text-lg text-discret">
           {t('Garde cette page ouverte. La question arrive ici.', 'Gardez cette page ouverte. La question arrive ici.')}
         </p>
+        {etat.competition && <p className="text-lg font-semibold">Quiz avec points : les premiers pseudos seront affichés.</p>}
       </>
     )
   }
@@ -1296,28 +1297,40 @@ function encouragement(m: MonScore, t: (tu: string, vous: string) => string): st
     if (m.qcm_justes === m.qcm_poses) return t('Bravo, tu as tout trouvé !', 'Bravo, vous avez tout trouvé !')
     if (m.qcm_justes * 2 > m.qcm_poses) return t('Belle réussite : tu as bien avancé.', 'Belle réussite : vous avez bien avancé.')
   }
+  if (m.questions_posees === 0) return t("Chaque étape t'a fait avancer.", "Chaque étape vous a fait avancer.")
   return t("Chaque question t'a fait avancer.", "Chaque question vous a fait avancer.")
 }
 
 function Parcours({ score }: { score: MonScore }) {
   const t = useTexte()
+  const etapes = score.etapes_posees ?? 0
+  const faites = score.etapes_faites ?? 0
   return (
     <section aria-labelledby="titre-parcours" className="rounded-carte border border-trait bg-blanc px-[18px] py-4">
       <h2 id="titre-parcours" className="text-xl">{t('Ton parcours', 'Votre parcours')}</h2>
       <p className="mb-2 text-sm text-discret">{t('Visible seulement par toi', 'Visible seulement par vous')}</p>
       <ul className="flex flex-col gap-1.5 text-lg">
-        <li>
-          {t('Tu as répondu à', 'Vous avez répondu à')} <strong>{score.reponses_donnees}</strong> question{score.reponses_donnees > 1 ? 's' : ''} sur {score.questions_posees}
-        </li>
+        {score.questions_posees > 0 && (
+          <li>
+            {t('Tu as répondu à', 'Vous avez répondu à')} <strong>{score.reponses_donnees}</strong> question{score.reponses_donnees > 1 ? 's' : ''} sur {score.questions_posees}
+          </li>
+        )}
+        {etapes > 0 && (
+          <li>
+            {t('Tu as fait', 'Vous avez fait')} <strong>{faites}</strong> étape{faites > 1 ? 's' : ''} sur {etapes}
+          </li>
+        )}
         {score.qcm_poses > 0 && (
           <li>
             Bonnes réponses aux QCM : <strong>{score.qcm_justes}</strong> sur {score.qcm_poses}
             {score.qcm_presque > 0 && ` (et ${score.qcm_presque} presque)`}
           </li>
         )}
-        <li>
-          {t('Ta contribution', 'Votre contribution')} à la jauge de la salle : <strong>+{score.contribution}</strong>
-        </li>
+        {score.contribution > 0 && (
+          <li>
+            {t('Ta contribution', 'Votre contribution')} à la jauge de la salle : <strong>+{score.contribution}</strong>
+          </li>
+        )}
       </ul>
       <p className="mt-3 flex items-center gap-2 text-lg font-bold text-reussite">
         <Coche taille={20} />
@@ -1330,10 +1343,10 @@ function Parcours({ score }: { score: MonScore }) {
 // --- Mode compétition (téléphone) : toujours bienveillant, aucune couleur d'alerte --------------
 
 function phraseRang(c: MonClassement, t: (tu: string, vous: string) => string): string {
-  return t(`Tu es ${formaterRang(c.rang)} sur ${c.nb_classes}`, `Vous êtes ${formaterRang(c.rang)} sur ${c.nb_classes}`)
+  return `${t('Ta place', 'Votre place')} : ${c.rang} sur ${c.nb_classes}`
 }
 
-// En résultats : points gagnés à cette question, score et rang ; le top 5 quand le formateur projette le classement.
+// En résultats : points gagnés à cette question, score et place ; les premières places quand le formateur projette le classement.
 function BlocCompetition({ etat }: { etat: EtatSession }) {
   const t = useTexte()
   const c = etat.mon_classement
@@ -1346,7 +1359,7 @@ function BlocCompetition({ etat }: { etat: EtatSession }) {
     <section aria-label={t('Tes points', 'Vos points')} className="flex flex-col gap-3 rounded-carte border border-trait bg-blanc px-[18px] py-4">
       {points !== null && (
         <p className="font-titre text-2xl !font-extrabold text-vertFonce" data-testid="points-question">
-          {points > 0 ? `+${formaterScore(points)} point${points > 1 ? 's' : ''}` : '0 point cette fois — la prochaine sera la bonne !'}
+          {points > 0 ? `+${formaterScore(points)} point${points > 1 ? 's' : ''}` : '0 point cette fois, la prochaine sera la bonne !'}
         </p>
       )}
       <p className="text-lg">
@@ -1354,7 +1367,7 @@ function BlocCompetition({ etat }: { etat: EtatSession }) {
       </p>
       {top && top.length > 0 && (
         <div className="flex flex-col gap-2 border-t border-trait pt-3">
-          <h2 className="text-xl">Le top 5</h2>
+          <h2 className="text-xl">Les premières places</h2>
           <ol className="flex flex-col gap-2">
             {top.map((l) => {
               const moi = l.pseudo === monPseudo && l.rang === c.rang
@@ -1370,7 +1383,7 @@ function BlocCompetition({ etat }: { etat: EtatSession }) {
               )
             })}
           </ol>
-          {!dansLeTop && (
+          {!dansLeTop && c.score > 0 && (
             <p className="flex min-h-[44px] items-center gap-3 rounded-champ border-2 border-vert bg-doux px-3 py-1.5 text-lg font-bold">
               <span className="w-7 shrink-0 text-center font-titre">{c.rang}</span>
               <span className="min-w-0 flex-1 truncate">{monPseudo} {t('(toi)', '(vous)')}</span>

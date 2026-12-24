@@ -239,7 +239,7 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b
 set role authenticated;
 select test.verifier(jsonb_array_length(public.etat_session(current_setting('test.session')::uuid)->'bilan'->'mentions') = 2, 'B voit le bilan (progression + coup de cœur)');
 select test.verifier(public.etat_session(current_setting('test.session')::uuid)->'mon_score'
-  = '{"questions_posees": 9, "reponses_donnees": 8, "qcm_poses": 6, "qcm_justes": 3, "qcm_presque": 0, "contribution": 11}'::jsonb, 'B voit SON score (et seulement le sien)');
+  = '{"questions_posees": 9, "reponses_donnees": 8, "etapes_posees": 0, "etapes_faites": 0, "qcm_poses": 6, "qcm_justes": 3, "qcm_presque": 0, "contribution": 11}'::jsonb, 'B voit SON score (et seulement le sien)');
 select test.doit_echouer(format('select * from public.export_session(%L)', current_setting('test.session')), 'n''animes pas');
 reset role;
 
@@ -247,7 +247,7 @@ reset role;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
 set role authenticated;
 select test.verifier(public.etat_session(current_setting('test.session')::uuid)->'mon_score'
-  = '{"questions_posees": 9, "reponses_donnees": 8, "qcm_poses": 6, "qcm_justes": 4, "qcm_presque": 1, "contribution": 12}'::jsonb, 'A voit SON score');
+  = '{"questions_posees": 9, "reponses_donnees": 8, "etapes_posees": 0, "etapes_faites": 0, "qcm_poses": 6, "qcm_justes": 4, "qcm_presque": 1, "contribution": 12}'::jsonb, 'A voit SON score');
 reset role;
 
 -- ===== Participant C, jamais inscrit =====
