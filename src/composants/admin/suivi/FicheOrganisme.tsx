@@ -165,7 +165,7 @@ export default function FicheOrganisme({
                   !participantsIA
                     ? 'Claude et ChatGPT ne peuvent ni lire ni compléter ses listes.'
                     : emailsParticipants === 'automatique'
-                      ? 'Depuis ton connecteur d’administration : lire ses listes. Ajouter ou corriger quelqu’un se fait ici, car les emails partent seuls.'
+                      ? 'Depuis ton connecteur d’administration : lire ses listes. Un ajout ou une correction attend ton clic dans « À confirmer », car les emails partent seuls.'
                       : 'Depuis ton connecteur d’administration : lire et compléter ses listes. Ces données passent alors par Claude ou ChatGPT.'
                 }
                 onChange={(v) => void agir(() => reglerParticipantsIA(o.id, v))}

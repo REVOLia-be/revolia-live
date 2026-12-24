@@ -133,7 +133,7 @@ select test.doit_echouer(format('select test.ia_ok(%L)', :'p5'), 'expiré');
 select test.ia_pre('ajouter', 'ia-s3', test.ia_gens('Flo Six flo@exemple.be')) as p6 \gset
 reset role; select test.ia_app(''); select public.suivi_admin_regler_emails_participants(test.ia_org('li-o1'), 'automatique'); select test.ia_app('app-admin'); set role authenticated;
 select test.doit_echouer(format('select test.ia_ok(%L)', :'p6'), 'changé depuis');
-select test.doit_echouer('select test.ia_pre(''ajouter'', ''ia-s3'', test.ia_gens(''Flo Six flo@exemple.be''))', 'partent seuls');
+select test.verifier(x ? 'demande_id' and not x ? 'apercu_id' and x->>'emails' like '%partira tout seul%', 'emails automatiques : une demande à confirmer, pas un aperçu') from test.ia_pre('ajouter', 'ia-s3', test.ia_gens('Flo Six flo@exemple.be')) x;
 reset role; select test.ia_app(''); select public.suivi_admin_regler_emails_participants(test.ia_org('li-o1'), 'a_valider'); select test.ia_app('app-admin'); set role authenticated;
 select test.verifier(test.ia_pre('ajouter', 'ia-s3', test.ia_gens('Flo Six flo@exemple.be'))->>'emails' like '%attendra ta validation%', 'à valider : annoncé dans l''aperçu');
 select test.verifier(test.ia_nb() = 2, 'toujours deux personnes');
