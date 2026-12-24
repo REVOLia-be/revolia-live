@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
+import { reglerApplicationIA } from '../lib/administrationIA'
 import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
 import { supabase } from '../lib/supabase'
@@ -14,6 +15,7 @@ const CONSIGNE = 'Relance la connexion depuis Claude ou ChatGPT.'
 
 interface Demande {
   id: string
+  client: string
   application: string
   domaine: string
   email: string
@@ -71,7 +73,7 @@ export default function ConsentementOAuth() {
       </MiseEnPageParticipant>
     )
   }
-  return <Consentement identifiant={identifiant} email={formateur.email} />
+  return <Consentement identifiant={identifiant} email={formateur.email} estAdmin={formateur.est_admin} />
 }
 
 async function seDeconnecter() {
@@ -157,9 +159,10 @@ function Connexion() {
   )
 }
 
-function Consentement({ identifiant, email }: { identifiant: string; email: string }) {
+function Consentement({ identifiant, email, estAdmin }: { identifiant: string; email: string; estAdmin: boolean }) {
   const [demande, setDemande] = useState<Demande | null>(null)
   const [erreurChargement, setErreurChargement] = useState(false)
+  const [administration, setAdministration] = useState(false)
   const [enCours, setEnCours] = useState<'autoriser' | 'refuser' | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
 
@@ -174,6 +177,7 @@ function Consentement({ identifiant, email }: { identifiant: string; email: stri
         } else if ('authorization_id' in data) {
           setDemande({
             id: data.authorization_id,
+            client: data.client.id,
             application: data.client.name,
             domaine: domaineDe(data.redirect_uri),
             email: data.user.email || email,
@@ -192,9 +196,23 @@ function Consentement({ identifiant, email }: { identifiant: string; email: stri
   }, [identifiant, email])
 
   async function decider(choix: 'autoriser' | 'refuser') {
-    if (enCours) return
+    if (enCours || !demande) return
     setEnCours(choix)
     setErreur(null)
+    const administrer = estAdmin && administration && choix === 'autoriser'
+    if (administrer) {
+      try {
+        await reglerApplicationIA(demande.client, demande.application, true)
+      } catch (e) {
+        setEnCours(null)
+        setErreur(messageErreur(e))
+        return
+      }
+    }
+    // La connexion n'aboutit pas : l'autorisation d'administrer ne reste pas en place.
+    const abandonner = () => {
+      if (administrer) void reglerApplicationIA(demande.client, '', false).catch(() => undefined)
+    }
     try {
       const options = { skipBrowserRedirect: true }
       const { data, error } =
@@ -202,12 +220,14 @@ function Consentement({ identifiant, email }: { identifiant: string; email: stri
           ? await supabase.auth.oauth.approveAuthorization(identifiant, options)
           : await supabase.auth.oauth.denyAuthorization(identifiant, options)
       if (error || !data?.redirect_url) {
+        abandonner()
         setEnCours(null)
         setErreur(`La demande n'a pas pu aboutir : elle a peut-être expiré. ${CONSIGNE}`)
         return
       }
       window.location.assign(data.redirect_url)
     } catch {
+      abandonner()
       setEnCours(null)
       setErreur(`La demande n'a pas pu aboutir : elle a peut-être expiré. ${CONSIGNE}`)
     }
@@ -246,6 +266,15 @@ function Consentement({ identifiant, email }: { identifiant: string; email: stri
         </ul>
         <p className="text-lg">Elle ne pourra pas supprimer de quiz.</p>
       </Carte>
+      {estAdmin && (
+        <label className="flex min-h-[56px] cursor-pointer items-start gap-3 rounded-carte border border-trait bg-blanc p-4">
+          <input type="checkbox" checked={administration} onChange={(e) => setAdministration(e.target.checked)} className="mt-1 h-6 w-6 shrink-0 accent-vert" />
+          <span className="flex flex-col gap-1">
+            <span className="text-lg font-semibold">Autoriser aussi l'administration des formations</span>
+            <span className="text-base text-gris">À cocher seulement pour le connecteur d'administration : elle pourra consulter les formations et ajouter des participants, après ton accord.</span>
+          </span>
+        </label>
+      )}
       <p className="text-base">
         Connecté en tant que {demande.email}.{' '}
         <button type="button" onClick={() => void seDeconnecter()} className="text-vert underline">

@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/mcp", "/mcp/*", "/.well-known/*", "/agenda/*"],
+  "include": ["/mcp", "/mcp/*", "/mcp-administration", "/mcp-administration/*", "/.well-known/*", "/agenda/*"],
   "exclude": []
 }

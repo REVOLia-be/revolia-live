@@ -40,4 +40,5 @@ psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99i_accueil_formateurs.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99j_suivi_participants.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99k_suivi_lien_inscription.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99l_suivi_emails_participants.sql
+psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99m_admin_ia.sql
 echo "✅ Tous les tests SQL sont passés."

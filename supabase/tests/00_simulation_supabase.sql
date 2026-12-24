@@ -8,5 +8,8 @@ create table auth.users (id uuid primary key, email text, is_anonymous boolean n
                          created_at timestamptz not null default now(), email_confirmed_at timestamptz default now());
 create function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+-- Le contenu du jeton. « request.jwt.claims » comme en ligne ; les tests y mettent client_id pour jouer une application connectée.
+create function auth.jwt() returns jsonb language sql stable as
+  $$ select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb) $$;
 grant usage on schema auth to anon, authenticated;
 grant usage on schema public to anon, authenticated;
