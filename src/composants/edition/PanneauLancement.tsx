@@ -35,7 +35,7 @@ export default function PanneauLancement({
   const [erreur, setErreur] = useState<string | null>(null)
   const [enCours, setEnCours] = useState<string | null>(null) // date de lancement d'une session non terminée de ce quiz, à confirmer
 
-  // Avant de lancer : y a-t-il déjà une session non terminée pour ce quiz ? La relancer l'archiverait.
+  // Avant de lancer : y a-t-il déjà une session non terminée pour ce quiz ? La relancer la terminerait.
   async function verifierPuisLancer() {
     const onglet = onNouvelOnglet && preparerOnglet()
     setLancement(true)
@@ -148,11 +148,11 @@ export default function PanneauLancement({
       {enCours ? (
         <div role="alertdialog" aria-label="Confirmer le lancement" className="flex flex-col gap-3 rounded-champ border-2 border-vert p-4">
           <p className="text-lg font-semibold">
-            Une session de ce quiz est en cours (lancée le {enCours}). La lancer à nouveau l'archivera. Continuer ?
+            Une session de ce quiz est en cours (lancée le {enCours}). La lancer à nouveau la terminera. Continuer ?
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Bouton type="button" onClick={() => void lancer()} disabled={lancement}>
-              {lancement ? 'Lancement…' : 'Oui, lancer et archiver'}
+              {lancement ? 'Lancement…' : 'Oui, terminer et relancer'}
             </Bouton>
             <Bouton type="button" variante="secondaire" onClick={() => setEnCours(null)} disabled={lancement}>
               Non, annuler

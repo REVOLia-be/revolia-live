@@ -15,7 +15,7 @@ Validé par JF le 24/11/2026. Contrat entre la base et l'interface.
 - Éditeur : bloc « Code permanent » : code affiché en grand + QR code (`https://quiz.revolia.be/rejoindre/<CODE>`), champ pour le modifier, boutons « Télécharger le QR code » (PNG haute définition, pour l'imprimer sur les supports) et « Copier le lien ».
 - Mes quiz (carte et liste) : code visible.
 - Téléphone : `/rejoindre/<CODE>` et `/jouer/<CODE>` doivent toujours viser la session ACTUELLE du code. Si l'identifiant de session mémorisé dans le navigateur ne correspond plus à la session actuelle (ancienne formation), on l'oublie et on repasse par « Rejoindre » (nouveau pseudo). Message aimable si le quiz n'a pas encore commencé, avec bouton « Réessayer » (et nouvel essai automatique toutes les 10 s).
-- Mes sessions / admin : bouton « Archiver » sur une session non terminée (confirmation). Le lancement d'un quiz dont une session est en cours prévient : « Une session de ce quiz est en cours (lancée le …). La lancer à nouveau l'archivera. Continuer ? »
+- Quiz lancés / admin : bouton « Terminer la session » (« Archiver » jusqu'au 24/12/2026) sur une session non terminée (confirmation). Le lancement d'un quiz dont une session est en cours prévient : « Une session de ce quiz est en cours (lancée le …). La lancer à nouveau la terminera. Continuer ? »
 
 ## B. Question ouverte : plusieurs réponses par participant
 

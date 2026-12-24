@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Etincelle, mouvementReduit } from './elementsCelebration'
+import { PseudoProjete } from './BoutonMasquer'
 import { formaterScore, type LigneClassement } from '../../lib/session'
 
 // Briques du mode compétition sur l'écran projeté : top 5 animé et podium.
@@ -63,7 +64,7 @@ export function TopClassement({ top }: { top: LigneClassement[] }) {
             </span>
             <div className="min-w-0 flex-1">
               <p className={`flex items-center gap-[0.8vw] leading-tight ${premiere ? 'text-[1em] font-bold' : 'text-[0.8em] font-semibold'}`}>
-                <span className="min-w-0 truncate">{l.pseudo}</span>
+                <PseudoProjete pseudo={l.pseudo} />
                 {premiere && <Etincelle className="h-[0.8em] w-[0.8em] shrink-0 text-principale" />}
               </p>
               <div className={`mt-[0.6vh] h-[0.35em] overflow-hidden rounded-pilule ${premiere ? 'bg-doux' : 'bg-pVoileTrait'}`}>
@@ -99,7 +100,7 @@ export function Podium({ podium }: { podium: LigneClassement[] }) {
             <div key={`${l.rang}-${l.pseudo}`} className="flex w-[26%] flex-col items-center">
               <div className="entree-classement mb-[1vh] flex max-w-full flex-col items-center text-center" style={{ animationDelay: `${delais[i] + 500}ms` }}>
                 {l.rang === 1 && <Etincelle className="mb-[0.4vh] h-[0.9em] w-[0.9em] text-pAccent" />}
-                <span className={`max-w-full truncate font-bold ${l.rang === 1 ? 'text-[1.05em]' : 'text-[0.8em]'}`}>{l.pseudo}</span>
+                <PseudoProjete pseudo={l.pseudo} className={`font-bold ${l.rang === 1 ? 'text-[1.05em]' : 'text-[0.8em]'}`} />
                 <span className="font-titre text-[0.8em] text-pAccent">
                   <Compteur valeur={l.score} delaiMs={delais[i] + 500} />
                 </span>
@@ -123,7 +124,9 @@ export function Podium({ podium }: { podium: LigneClassement[] }) {
           {suite.map((l) => (
             <li key={`${l.rang}-${l.pseudo}`} className="entree-classement flex items-center gap-[1vw] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[1.2vw] py-[1vh]" style={{ animationDelay: '1900ms' }}>
               <span className="flex h-[1.4em] w-[1.4em] shrink-0 items-center justify-center rounded-pilule bg-pPastille text-[0.7em] font-bold text-pSurPastille">{l.rang}</span>
-              <span className="min-w-0 flex-1 truncate text-[0.7em] font-semibold">{l.pseudo}</span>
+              <span className="min-w-0 flex-1 text-[0.7em] font-semibold">
+                <PseudoProjete pseudo={l.pseudo} />
+              </span>
               <span className="shrink-0 font-titre text-[0.7em] text-pAccent">{formaterScore(l.score)}</span>
             </li>
           ))}

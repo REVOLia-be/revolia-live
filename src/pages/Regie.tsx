@@ -9,6 +9,7 @@ import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
 import { useRetourFin } from '../lib/essai'
 import { messageErreur } from '../lib/erreurs'
+import { useMasques } from '../lib/masquage'
 import { useTitreOnglet } from '../lib/titreOnglet'
 import { exporterSession } from '../lib/exporter'
 import { dureeEffective, useSecondesRestantes } from '../lib/horloge'
@@ -551,6 +552,7 @@ function Moderation({
   onExclure: (p: ParticipantListe) => void
   onAction: (fonction: string, parametres: Record<string, unknown>) => void
 }) {
+  const { masques, basculer } = useMasques(sessionId)
   const reponses = etat.etat === 'resultats' && etat.question?.type === 'ouverte' ? etat.resultats?.reponses ?? [] : []
   const atelier = etat.question?.type === 'atelier' && etat.etat === 'resultats' // pendant l'atelier, le lien est dans Pilotage
   return (
@@ -585,6 +587,21 @@ function Moderation({
           </ul>
         </div>
       )}
+      {masques.mots.length > 0 && (
+        <div className="mb-5">
+          <h3 className="mb-2 text-lg">Mots masqués à l'écran ({masques.mots.length})</h3>
+          <ul className="flex flex-col">
+            {masques.mots.map((mot) => (
+              <li key={mot} className="flex items-center justify-between gap-3 border-b border-trait py-1">
+                <span className="min-w-0 truncate text-base">{mot}</span>
+                <button type="button" onClick={() => basculer('mots', mot, false)} className="min-h-[44px] shrink-0 px-2 text-base font-semibold underline">
+                  Réafficher<span className="sr-only"> {mot}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <h3 className="mb-2 text-lg">Participants ({participants.length})</h3>
       {participants.length === 0 ? (
         <p className="text-base">Personne n'est dans la salle pour l'instant.</p>
@@ -592,7 +609,12 @@ function Moderation({
         <ul className="grid max-h-[18rem] grid-cols-1 gap-x-4 overflow-y-auto sm:grid-cols-2">
           {participants.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 border-b border-trait py-1">
-              <span className="min-w-0 truncate text-base">{p.pseudo}</span>
+              <span className="min-w-0 flex-1 truncate text-base">{p.pseudo}</span>
+              {masques.participants.includes(p.id) && (
+                <button type="button" onClick={() => basculer('participants', p.id, false)} className="min-h-[44px] shrink-0 px-2 text-base font-semibold underline">
+                  Réafficher<span className="sr-only"> le pseudo {p.pseudo} à l'écran</span>
+                </button>
+              )}
               {etat.etat !== 'terminee' && (
                 <button type="button" onClick={() => onExclure(p)} className="min-h-[44px] shrink-0 px-2 text-base font-semibold underline">
                   Exclure<span className="sr-only"> {p.pseudo}</span>
