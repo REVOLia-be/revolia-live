@@ -10,6 +10,9 @@ export const PROPRIETES = {
   heureDebut: 'Heure début',
   heureFin: 'Heure fin',
   lieu: 'Lieu',
+  // Lien de la réunion en ligne, quel que soit le service (Zoom, Teams, Meet, Circle…).
+  lienReunion: 'url Zoom',
+  lienCampus: 'url revolia campus',
   modalite: 'Modalité',
   participants: 'Nombre de participants',
   numeroPo: 'Numéro PO',
@@ -44,6 +47,8 @@ export interface LigneSeance {
   heure_debut: string | null
   heure_fin: string | null
   lieu: string | null
+  // Lien pour les participants inscrits (docs/SPEC-PARTICIPANTS.md). Absent : champs pas trouvés, l'application garde ce qu'elle sait.
+  lien_reunion?: string | null
   modalite: 'presentiel' | 'en_ligne' | null
   participants_prevus: number | null
   numero_po: string | null
@@ -148,6 +153,18 @@ export function inscriptions(t: string): 'client' | 'revolia' | null {
   return null
 }
 
+// Lien de réunion utilisable par un participant. Refusés : le lien d'animateur de Zoom (il donne la main sur la réunion)
+// et les adresses d'images, parfois collées dans ce champ.
+export function lienReunion(t: string): string | null {
+  const brut = /https:\/\/[^\s<>"]+/i.exec(t)?.[0].replace(/[.,;)\]]+$/, '')
+  if (!brut || brut.length > 1000 || !URL.canParse(brut)) return null
+  const u = new URL(brut)
+  if (u.username || u.password) return null
+  if (/(^|\.)zoom\.(us|com)$/i.test(u.hostname) && (/^\/s\//i.test(u.pathname) || u.searchParams.has('zak'))) return null
+  if (/\.(png|jpe?g|gif|svg|webp|ico)$/i.test(u.pathname) || /\/logo\/?$/i.test(u.pathname)) return null
+  return u.href
+}
+
 export function convertirCommande(page: PageNotion): LigneSeance {
   const pr = page.properties ?? {}
   const P = PROPRIETES
@@ -168,6 +185,10 @@ export function convertirCommande(page: PageNotion): LigneSeance {
     heure_debut: heure(texte(pr[P.heureDebut])),
     heure_fin: heure(texte(pr[P.heureFin])),
     lieu: texte(pr[P.lieu]) || null,
+    lien_reunion:
+      pr[P.lienReunion] || pr[P.lienCampus]
+        ? (lienReunion(texte(pr[P.lienReunion])) ?? lienReunion(texte(pr[P.lienCampus])) ?? lienReunion(texte(pr[P.lieu])))
+        : undefined,
     modalite: modalite(texte(pr[P.modalite])),
     participants_prevus: typeof nombre === 'number' && Number.isFinite(nombre) && nombre >= 0 ? Math.round(nombre) : null,
     numero_po: texte(pr[P.numeroPo]) || null,

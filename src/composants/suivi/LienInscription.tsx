@@ -4,7 +4,7 @@ import { adresseInscription, type ActionParticipants } from '../../lib/suivi'
 import { BOUTON, BOUTON_LEGER, LIEN } from './Elements'
 
 // Lien commun d'une formation : à coller dans son propre message. Chaque personne s'y inscrit, puis confirme depuis sa
-// boîte mail. L'application n'envoie rien aux participants d'elle-même. Voir docs/SPEC-PARTICIPANTS.md.
+// boîte mail. Voir docs/SPEC-PARTICIPANTS.md.
 export default function LienInscription({
   liste,
   tu,

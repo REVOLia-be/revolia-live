@@ -5,7 +5,7 @@ Copie la base Notion « Commandes » dans le suivi client (voir `docs/SPEC-SUIVI
 - `notion.ts` : conversion d'une page Notion en ligne simple (sans réseau). Tests : `node --experimental-strip-types scripts/test-synchro-notion.mjs`.
 - `index.ts` : lit les commandes dont la date est dans les 30 derniers jours ou à venir, puis les pages reliées (organismes, contacts, séquences), et confie le tout à la fonction SQL `suivi_importer` (qui compare, tient le journal et masque ce qui a disparu).
 - Appelée toutes les 15 minutes par pg_cron (`supabase/deploiement/planifier_synchro_notion.sql`, en-tête `x-synchro-secret`) et par le bouton « Synchroniser maintenant » de la console (administrateur connecté).
-- Seuls titre, statut, dates et heures, lieu, modalité, nombre de participants, numéro de bon de commande, inscriptions, organisme, contact (nom + email) et séquence sortent de Notion. De la base « Formateurs » : nom et email, pour les rappels (jamais montrés au client). Jamais les montants, coûts, factures ou liens Zoom.
+- Seuls titre, statut, dates et heures, lieu, modalité, nombre de participants, numéro de bon de commande, inscriptions, organisme, contact (nom + email), séquence et lien de réunion sortent de Notion. De la base « Formateurs » : nom et email, pour les rappels (jamais montrés au client). Jamais les montants, coûts ou factures. Le lien de réunion (champ « url Zoom », sinon « url revolia campus », sinon une adresse dans « Lieu ») ne va qu'aux participants inscrits ; le lien d'animateur est refusé.
 
 ## Secrets (Supabase, Edge Functions, Secrets)
 

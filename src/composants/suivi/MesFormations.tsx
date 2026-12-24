@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { estAdresseReunion, horaire, jourLong, lieuInconnu, type PageParticipant, type SeanceParticipant } from '../../lib/suivi'
 import { Cadre } from './Cadre'
-import { BlocDate } from './Elements'
+import { BlocDate, BOUTON } from './Elements'
 
 // « Mes formations » : ce que voit un participant connecté. Ses séances seulement, en lecture seule :
 // jamais les autres inscrits, ni montant, ni nom de formateur. Voir docs/SPEC-PARTICIPANTS.md.
@@ -77,6 +77,7 @@ function Liste({ seances, attenue = false }: { seances: SeanceParticipant[]; att
       {seances.map((s) => {
         const enLigne = s.en_ligne || estAdresseReunion(s.lieu)
         const annulee = s.statut === 'annulee'
+        const lien = s.lien && /^https:\/\//.test(s.lien) ? s.lien : null
         return (
           <li key={s.id} className="flex items-start gap-4 rounded-carte border border-trait bg-blanc p-4">
             <BlocDate iso={s.debut} attenue={attenue || annulee} />
@@ -90,8 +91,13 @@ function Liste({ seances, attenue = false }: { seances: SeanceParticipant[]; att
               {!annulee && (
                 <p>
                   {enLigne ? 'En ligne' : lieuInconnu(s) ? 'Lieu à confirmer' : s.lieu}
-                  {enLigne && !attenue && <span className="block text-gris">Votre organisme de formation vous communique le lien de connexion.</span>}
+                  {enLigne && !attenue && !lien && <span className="block text-gris">Le lien de connexion s’affichera ici dès qu’il sera prêt.</span>}
                 </p>
+              )}
+              {lien && !attenue && !annulee && (
+                <a className={`${BOUTON} mt-3 max-sm:w-full`} href={lien} target="_blank" rel="noopener noreferrer">
+                  Rejoindre la réunion
+                </a>
               )}
             </div>
           </li>

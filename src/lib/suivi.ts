@@ -120,6 +120,8 @@ export type PageInscription = { etat: 'ferme' } | ({ etat: 'ouvert' | 'complet' 
 export type DemandeInscription = FormationInscription & { prenom: string; nom: string; email: string }
 export type SeanceParticipant = Pick<SeanceClient, 'id' | 'titre' | 'sequence' | 'statut' | 'debut' | 'fin' | 'horaire_a_confirmer' | 'lieu' | 'en_ligne'> & {
   organisme: string
+  /** Lien de la réunion en ligne, pour les personnes inscrites seulement. */
+  lien: string | null
 }
 export interface PageParticipant {
   email: string
@@ -279,6 +281,7 @@ export const lirePageContactAdmin = (id: string) =>
 export type TypeEmail =
   | 'confirmation' | 'rappel_j7' | 'rappel_j2' | 'modification' | 'annulation'
   | 'formateur_j7' | 'formateur_j2' | 'formateur_modification' | 'formateur_annulation'
+  | 'participant_inscription' | 'participant_j7' | 'participant_j2' | 'participant_modification' | 'participant_annulation'
 
 export const LIBELLES_EMAIL: Record<TypeEmail, string> = {
   confirmation: 'Confirmation',
@@ -290,6 +293,11 @@ export const LIBELLES_EMAIL: Record<TypeEmail, string> = {
   formateur_j2: 'Formateur J-2',
   formateur_modification: 'Formateur : changement',
   formateur_annulation: 'Formateur : annulation',
+  participant_inscription: 'Participants : inscription',
+  participant_j7: 'Participants J-7',
+  participant_j2: 'Participants J-2',
+  participant_modification: 'Participants : changement',
+  participant_annulation: 'Participants : annulation',
 }
 
 export interface EmailAdmin {
@@ -299,7 +307,10 @@ export interface EmailAdmin {
   envoyer_apres?: string
   quand?: string
   organisme: string | null
+  /** Email à des participants : « 12 participants ». */
   contact: string | null
+  /** Adresses qui ne marchent pas (emails aux participants). */
+  injoignables?: number
   email: string | null
   raison?: string | null
   bloque?: string | null
@@ -347,7 +358,16 @@ export async function envoyerEmail(id: string): Promise<{ envoye?: number; erreu
 }
 export const ecarterEmail = (id: string) => appelerRpc<void>('suivi_admin_decider_email', { p_email: id, p_envoyer: false })
 export const apercuEmail = (id: string) =>
-  appelerEmails<{ sujet: string; html: string; a: string | null; repondre_a: string | null; copie_cachee: string | null; bloque: string | null }>(
+  appelerEmails<{
+    sujet: string
+    html: string
+    a: string | null
+    repondre_a: string | null
+    copie_cachee: string | null
+    bloque: string | null
+    /** Email à des participants : l'aperçu est celui de la première personne qui n'a pas encore reçu le sien. */
+    personnes?: { nom: string; email: string; statut: 'envoye' | 'echec' | 'non_distribue' | 'ecarte' | null; erreur: string | null }[]
+  }>(
     { action: 'apercu', id },
     'L’aperçu n’a pas pu être préparé. Réessaie dans un instant.',
   )
@@ -442,9 +462,13 @@ export const PARTICIPANTS_FORMATEUR = participantsEquipe(false)
 export interface InscriptionsAdmin {
   /** Organismes dont les inscriptions se font dans l'application. */
   organismes: string[]
-  /** Leurs séances à venir. */
-  seances: Record<string, { inscrits: number; complete: boolean }>
+  /** Emails à leurs participants. */
+  emails: Record<string, ModeEmail>
+  /** Leurs séances à venir. `lien_connu` : Zoom, Teams, Meet, Webex ou Circle. */
+  seances: Record<string, { inscrits: number; complete: boolean; en_ligne: boolean; lien: string | null; lien_connu: boolean }>
 }
 export const lireInscriptions = () => appelerRpc<InscriptionsAdmin>('suivi_admin_inscriptions')
 export const reglerInscriptions = (organisme: string, actif: boolean) =>
   appelerRpc<void>('suivi_admin_regler_inscriptions', { p_organisme: organisme, p_actif: actif })
+export const reglerEmailsParticipants = (organisme: string, mode: ModeEmail) =>
+  appelerRpc<void>('suivi_admin_regler_emails_participants', { p_organisme: organisme, p_mode: mode })

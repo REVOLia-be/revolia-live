@@ -1,8 +1,9 @@
 // Gabarits des emails du suivi client (jalon 2). Fonctions pures, sans réseau : testées par
 // scripts/test-gabarit-suivi.mjs. HTML en tableaux + styles en ligne (Gmail / Outlook),
 // largeur 560, vouvoiement, couleurs REVOLia. Tout texte inséré est échappé.
-// Jamais de lien Zoom, de montant ni de nom de formateur : les données reçues n'en contiennent pas.
+// Jamais de lien de réunion, de montant ni de nom de formateur : les données reçues n'en contiennent pas.
 // Les emails aux formateurs (types formateur_…) sont à part : tutoiement, voir emailFormateur.
+// Les emails aux participants (types participant_…) sont dans gabarit-participants.ts, avec le même habillage.
 
 const POLICE = "'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif"
 const POLICE_TITRE = "Figtree,'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif"
@@ -114,7 +115,7 @@ function lieuTexte(s: { lieu?: string | null; en_ligne?: boolean; modalite?: str
   return s.lieu?.trim() || 'Lieu à confirmer'
 }
 
-const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+export const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
 // --- Sujets ---
 function nomPrestation(d: DonneesEmail): string {
@@ -180,7 +181,7 @@ function carteSeance(s: SeanceEmail, avecParticipants: boolean): string {
   return carte(s.titre, lignes)
 }
 
-function lignesDate(s: EtatSeance & { en_ligne?: boolean }): [string, string][] {
+export function lignesDate(s: EtatSeance & { en_ligne?: boolean }): [string, string][] {
   return [
     ['Date', majuscule(jourLong(s.debut))],
     ['Horaire', majuscule(horaire(s))],
@@ -188,7 +189,7 @@ function lignesDate(s: EtatSeance & { en_ligne?: boolean }): [string, string][] 
   ]
 }
 
-function carte(titre: string, lignes: [string, string][]): string {
+export function carte(titre: string, lignes: [string, string][]): string {
   const contenu = lignes
     .map(
       ([t, v]) =>
@@ -211,7 +212,7 @@ function carteTexte(s: SeanceEmail, avecParticipants: boolean): string {
 }
 
 // Tableau « Avant / Maintenant » : seulement ce qui a changé.
-function changements(avant: EtatSeance, apres: EtatSeance): { html: string[]; text: string[] } {
+export function changements(avant: EtatSeance, apres: EtatSeance): { html: string[]; text: string[] } {
   const quand = (e: EtatSeance) => `${majuscule(jourLong(e.debut))}, ${horaire(e)}`
   const lignes: [string, string, string][] = []
   if (quand(avant) !== quand(apres)) lignes.push(['Date et horaire', quand(avant), quand(apres)])
@@ -234,15 +235,15 @@ ${rangees}</table></td></tr></table>`
 
 // Annulation : « annulée » ressort en rouge sur une étiquette blanche, dans le titre du bandeau.
 // Pas de rouge directement sur le vert : contraste de 1,3:1, illisible, surtout pour un daltonien.
-function enteteAnnulation(html: string): string {
+export function enteteAnnulation(html: string): string {
   return html.replace('annulée</p>', `<span style="background:#ffffff;color:${ROUGE};border-radius:8px;padding:0 10px 2px;white-space:nowrap;">annulée</span></p>`)
 }
 
-function paragraphe(t: string): string {
+export function paragraphe(t: string): string {
   return `<p style="margin:0 0 16px;">${t}</p>`
 }
 
-function bouton(lien: string, texte: string): string {
+export function bouton(lien: string, texte: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr><td bgcolor="${VERT}" style="background:${VERT};border-radius:12px;">
 <a href="${echapper(lien)}" style="display:inline-block;padding:15px 26px;font-family:${POLICE};font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;">${echapper(texte)}</a>
 </td></tr></table>`
@@ -256,15 +257,20 @@ function enveloppe(titre: string, corps: string, d: DonneesEmail): string {
     : `Vous recevez cet email en tant que personne de contact pour cette formation${organisme}. Pour toute question, répondez simplement à cet email.
 Vos coordonnées servent uniquement au suivi de vos formations et sont conservées 5&nbsp;ans.`
   const bandeau = formateur ? entete(titreEntete(d), estChangement(d) ? 'Info aux formateurs' : 'Rappel aux formateurs') : entete(titreEntete(d))
+  return cadre(titre, estAnnulation(d) ? enteteAnnulation(bandeau) : bandeau, corps, `${formateur ? 'À bientôt' : 'Bien cordialement'},<br>${echapper(d.reglages.signature || 'REVOLia')}`, pied)
+}
+
+// Page complète. Tout est déjà échappé, sauf le titre.
+export function cadre(titre: string, bandeau: string, corps: string, salutation: string, pied: string): string {
   return `<!doctype html>
 <html lang="fr">${tete(titre)}
 <body style="margin:0;padding:0;background:${FOND};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FOND};"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:16px;">
-${estAnnulation(d) ? enteteAnnulation(bandeau) : bandeau}
+${bandeau}
 <tr><td style="padding:28px;font-family:${POLICE};font-size:16px;line-height:1.55;color:${ENCRE};">
 ${corps}
-<p style="margin:8px 0 0;">${formateur ? 'À bientôt' : 'Bien cordialement'},<br>${echapper(d.reglages.signature || 'REVOLia')}</p>
+<p style="margin:8px 0 0;">${salutation}</p>
 </td></tr>
 <tr><td style="padding:0 28px 28px;font-family:${POLICE};font-size:12px;line-height:1.5;color:${GRIS};">
 <div style="border-top:1px solid ${FILET};font-size:0;line-height:0;height:20px;">&nbsp;</div>

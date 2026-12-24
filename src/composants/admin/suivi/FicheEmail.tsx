@@ -6,6 +6,8 @@ import { Avis, BOUTON, BOUTON_LEGER } from '../../suivi/Elements'
 import { PastilleEmail } from './Pastilles'
 import { etatEmail } from './VueEmails'
 
+const ETATS_PERSONNE = { envoye: 'Envoyé', echec: 'Pas parti', non_distribue: 'Adresse qui ne marche pas', ecarte: 'Pas envoyé, à ta demande' }
+
 // Relire un email puis décider. Après une décision, le suivant s'ouvre : on traite la pile sans revenir à la liste.
 export default function FicheEmail({
   email: e,
@@ -41,7 +43,8 @@ export default function FicheEmail({
     return () => {
       actif = false
     }
-  }, [e.id])
+    // Après un envoi raté, l'aperçu dit qui n'a pas reçu le sien.
+  }, [e.id, e.statut === 'erreur'])
 
   const rang = pile.findIndex((x) => x.id === e.id)
   const precedent = rang > 0 ? pile[rang - 1] : null
@@ -49,6 +52,7 @@ export default function FicheEmail({
   const blocage = e.bloque ?? e.raison ?? null
   const peutEnvoyer = (e.statut === 'a_valider' || e.statut === 'programme' || e.statut === 'erreur') && !e.bloque
   const peutEcarter = e.statut === 'a_valider' || e.statut === 'programme' || e.statut === 'erreur'
+  const participants = e.type.startsWith('participant_')
   const nom = e.contact || e.email || 'cette personne'
 
   // Fiche fermée pendant l'envoi : l'email part quand même, mais on ne rouvre rien et on ne change plus de page.
@@ -86,7 +90,7 @@ export default function FicheEmail({
   async function envoyer() {
     const r = await envoyerEmail(e.id)
     // La fonction répond même quand l'email n'est pas parti : on ne l'annonce jamais « envoyé » à tort.
-    if (!r.envoye) throw new Error(r.erreur ? 'L’email n’est pas parti : le service d’envoi l’a refusé. Réessaie dans un instant.' : 'L’email n’est pas encore parti. Vérifie la liste dans un instant.')
+    if (!r.envoye) throw new Error(r.erreur && participants ? 'Certains emails ne sont pas partis : le détail est ci-dessous. « Renvoyer » n’écrit qu’aux personnes manquantes.' : r.erreur ? 'L’email n’est pas parti : le service d’envoi l’a refusé. Réessaie dans un instant.' : 'L’email n’est pas encore parti. Vérifie la liste dans un instant.')
   }
 
   return (
@@ -167,6 +171,20 @@ export default function FicheEmail({
           <dt className="text-gris">Organisme</dt>
           <dd className="[overflow-wrap:anywhere]">{e.organisme ?? 'Inconnu'}</dd>
         </dl>
+        {apercu?.personnes && apercu.personnes.length > 0 && (
+          <details className="rounded-champ border border-trait px-4 text-base" open={apercu.personnes.some((p) => p.statut === 'echec' || p.statut === 'non_distribue')}>
+            <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold">Destinataires ({apercu.personnes.length})</summary>
+            <ul className="flex flex-col gap-1.5 pb-3 text-sm">
+              {apercu.personnes.map((p) => (
+                <li key={`${p.email}-${p.nom}`} className="[overflow-wrap:anywhere]">
+                  <b className="font-semibold">{p.nom}</b> · {p.email}
+                  {p.statut && <span className="block text-gris">{[ETATS_PERSONNE[p.statut], p.erreur].filter(Boolean).join(' : ')}</span>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {participants && apercu && <p className="text-sm text-gris">Chaque personne reçoit son propre email, avec son prénom et ses séances. Exemple :</p>}
         {apercu ? (
           // Aperçu isolé : aucun script, aucun lien actif. « allow-same-origin » sert seulement à lire sa hauteur,
           // pour que l'email défile avec la fenêtre au lieu d'avoir sa propre barre.

@@ -8,6 +8,7 @@ import {
   horaire,
   jourCourt,
   reglerContact,
+  reglerEmailsParticipants,
   reglerInscriptions,
   reglerOrganisme,
   type ContactAdmin,
@@ -31,6 +32,7 @@ export default function FicheOrganisme({
   emails,
   seanceDepart,
   inscriptions,
+  emailsParticipants,
   pilotage,
 }: {
   organisme: OrganismeAdmin
@@ -40,6 +42,7 @@ export default function FicheOrganisme({
   seanceDepart?: string
   /** Null : réglage pas encore lu. */
   inscriptions: boolean | null
+  emailsParticipants: ModeEmail
   pilotage: Pilotage
 }) {
   const { occupe, erreur, info, agir } = useAction(pilotage.recharger)
@@ -89,7 +92,7 @@ export default function FicheOrganisme({
         </section>
 
         {inscriptions !== null && (
-          <section aria-label="Inscriptions">
+          <section aria-label="Inscriptions" className="flex flex-col gap-3">
             <Interrupteur
               actif={inscriptions}
               disabled={occupe}
@@ -101,6 +104,29 @@ export default function FicheOrganisme({
               }
               onChange={(v) => void agir(() => reglerInscriptions(o.id, v))}
             />
+            {inscriptions && (
+              <label className="flex flex-col gap-1">
+                <span className="text-base font-semibold">Emails aux participants</span>
+                <select
+                  className="min-h-[48px] rounded-champ border border-trait bg-blanc px-3 text-base"
+                  value={emailsParticipants}
+                  disabled={occupe}
+                  onChange={(e) => {
+                    const mode = e.target.value as ModeEmail
+                    void agir(() => reglerEmailsParticipants(o.id, mode))
+                  }}
+                >
+                  <option value="jamais">Jamais : l’organisme s’en charge</option>
+                  <option value="a_valider">À valider : un clic par séance</option>
+                  <option value="automatique">Automatique : inscriptions et rappels partent seuls</option>
+                </select>
+                <span className="text-sm text-gris">
+                  {emailsParticipants === 'jamais'
+                    ? 'Aucun email ne part vers les participants.'
+                    : 'Une confirmation une heure après l’inscription, un rappel 7 jours et 2 jours avant (avec le lien de réunion). Un changement ou une annulation attend toujours ta validation.'}
+                </span>
+              </label>
+            )}
           </section>
         )}
 
