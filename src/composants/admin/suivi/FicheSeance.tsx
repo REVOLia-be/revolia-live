@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { horaire, jourLong, PARTICIPANTS_ADMIN, participantsPrevus, statutTexte, type Alerte, type FormateurAdmin, type InscriptionsAdmin } from '../../../lib/suivi'
+import { contactsActifs, horaire, jourLong, PARTICIPANTS_ADMIN, participantsPrevus, statutTexte, type Alerte, type FormateurAdmin, type InscriptionsAdmin } from '../../../lib/suivi'
 import Fenetre from '../../Fenetre'
 import { LienExterne } from '../../Pictos'
 import { Avis, BOUTON_LEGER, Ligne, Lignes, LIEN } from '../../suivi/Elements'
@@ -37,8 +37,9 @@ export default function FicheSeance({
   const { occupe, erreur, info, agir } = useAction(pilotage.recharger)
   const o = s.organisme
   const conseils = s.manques.map((a) => CONSEILS[a]).filter(Boolean)
+  const actifs = contactsActifs(o, s)
   // Sans contact, la solution se trouve dans l'encadré qui signale le manque.
-  const dansEncadre = !s.annulee && s.manques.includes('contact_manquant') && s.contacts.length === 0
+  const dansEncadre = !s.annulee && s.manques.includes('contact_manquant') && actifs.length === 0
   const actions = o && (
     <div className="flex flex-col gap-1">
       <ActionsContact
@@ -51,7 +52,7 @@ export default function FicheSeance({
       />
       {!s.annulee && (
         <button type="button" className={`${LIEN} self-start`} disabled={occupe} onClick={() => pilotage.ouvrir({ organisme: o.id, ajout: s.id })}>
-          {s.contacts.length === 0 ? 'Choisir une autre personne' : 'Ajouter une personne'}
+          {actifs.length === 0 ? 'Choisir une autre personne' : 'Ajouter une personne'}
         </button>
       )}
     </div>
@@ -138,10 +139,12 @@ export default function FicheSeance({
                     {s.contacts.map((c) => (
                       <li key={c.id} className="[overflow-wrap:anywhere]">
                         <b className="font-semibold">{c.nom}</b> · {c.email ?? 'pas d’email dans Notion'}
+                        {!actifs.includes(c) && <b className="font-semibold"> · accès coupé</b>}
                       </li>
                     ))}
                   </ul>
                 )}
+                {s.contacts.length > 0 && actifs.length === 0 && <p className="text-base">Personne n’est prévenu pour cette séance.</p>}
                 {!dansEncadre && actions}
               </>
             )}
