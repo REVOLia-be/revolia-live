@@ -4,6 +4,7 @@ import { joursAbsents, PLACES_PAR_DEFAUT, TEXTE_INFORMATION, type Inscrit, type 
 import { jourCourt, type AccesParticipants, type ActionParticipants } from '../../lib/suivi'
 import { Avis, BOUTON, BOUTON_LEGER, LIEN } from './Elements'
 import GrilleParticipants from './GrilleParticipants'
+import LienInscription from './LienInscription'
 
 // « Participants » : la même liste sur la page de l'organisme (vouvoiement), dans « Mon planning » du formateur
 // et dans la console (tutoiement). Rien ne s'affiche si l'organisme n'a pas les inscriptions. Voir docs/SPEC-PARTICIPANTS.md.
@@ -131,6 +132,7 @@ export default function Participants({
                 <div className="min-w-0 [overflow-wrap:anywhere]">
                   <p className="font-semibold leading-snug">{nomComplet(i)}</p>
                   <p className="text-sm text-gris">{i.email ?? 'Sans email'}</p>
+                  {i.partage && <p className="text-sm text-gris">Adresse partagée avec une autre personne : pas d’accès à « Mes formations »</p>}
                   {joursAbsents(i, jours).length > 0 && (
                     <p className="text-sm font-semibold">
                       {joursAbsents(i, jours).length === 1 ? 'Ne vient pas le ' : 'Ne vient pas : '}
@@ -203,6 +205,8 @@ export default function Participants({
             Ajouter des participants
           </button>
         ))}
+
+      {modifiable && !ajout && <LienInscription liste={liste} tu={tu} occupe={occupe} agir={agir} />}
 
       {liste.complete ? (
         <div className="flex flex-wrap items-center justify-between gap-x-4 rounded-champ border-2 border-juste bg-blanc px-4 py-2 text-base">
@@ -385,6 +389,9 @@ const LIBELLES_HISTORIQUE: Record<string, string> = {
   remise_jour: 'remis pour un jour',
   complete: 'Liste déclarée complète',
   rouverte: 'Liste plus complète',
+  lien_cree: 'Lien d’inscription créé',
+  lien_remplace: 'Lien d’inscription remplacé',
+  lien_arrete: 'Lien d’inscription arrêté',
 }
 
 function Historique({ lignes }: { lignes: NonNullable<ListeParticipants['historique']> }) {

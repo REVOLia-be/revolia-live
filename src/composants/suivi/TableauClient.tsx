@@ -57,12 +57,15 @@ export default function TableauClient({
   page,
   connexion,
   onDeconnexion,
+  onMesFormations,
   apercu,
 }: {
   page: PageSuivi
   /** Absente dans l'aperçu administrateur : pas d'abonnement agenda à la place de la personne. */
   connexion?: string
   onDeconnexion?: () => void
+  /** La même adresse est aussi inscrite comme participante. */
+  onMesFormations?: () => void
   apercu?: { peutSeConnecter: boolean }
 }) {
   const maintenant = Date.parse(page.maintenant)
@@ -147,6 +150,11 @@ export default function TableauClient({
             {onDeconnexion && (
               <div className="flex min-w-0 items-center gap-4">
                 <span className="hidden truncate text-base sm:block">{page.email}</span>
+                {onMesFormations && (
+                  <button type="button" className="min-h-[44px] shrink-0 text-base font-semibold underline underline-offset-4 focus-visible:outline-blanc" onClick={onMesFormations}>
+                    Mes formations
+                  </button>
+                )}
                 <button type="button" className="min-h-[44px] shrink-0 text-base font-semibold underline underline-offset-4 focus-visible:outline-blanc" onClick={onDeconnexion}>
                   Se déconnecter
                 </button>

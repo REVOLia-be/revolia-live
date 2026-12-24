@@ -46,19 +46,21 @@ export interface PageSuivi {
 
 // --- Connexion du client : lien reçu par email (15 min, une fois) → connexion de 30 jours ---
 // Seule la connexion est gardée sur l'appareil ; le serveur n'en connaît que l'empreinte.
-const CLE_CONNEXION = 'revolia-suivi-connexion'
+// Deux espaces, deux connexions : le suivi d'un organisme et « Mes formations » d'un participant.
+const CLES = { responsable: 'revolia-suivi-connexion', participant: 'revolia-participant-connexion' } as const
+export type Espace = keyof typeof CLES
 
-export function connexionEnregistree(): string | null {
+export function connexionEnregistree(espace: Espace = 'responsable'): string | null {
   try {
-    return localStorage.getItem(CLE_CONNEXION)
+    return localStorage.getItem(CLES[espace])
   } catch {
     return null
   }
 }
-function enregistrerConnexion(jeton: string | null) {
+function enregistrerConnexion(espace: Espace, jeton: string | null) {
   try {
-    if (jeton) localStorage.setItem(CLE_CONNEXION, jeton)
-    else localStorage.removeItem(CLE_CONNEXION)
+    if (jeton) localStorage.setItem(CLES[espace], jeton)
+    else localStorage.removeItem(CLES[espace])
   } catch {
     /* stockage indisponible (navigation privée stricte) : connexion le temps de la page */
   }
@@ -67,33 +69,76 @@ function enregistrerConnexion(jeton: string | null) {
 // Préfixe des pages : « / » sur suivi.revolia.be, « /suivi/ » ailleurs.
 export const racineSuivi = () => (estSiteSuivi() ? '/' : '/suivi/')
 
-export async function demanderLien(email: string): Promise<string> {
-  const { data, error } = await supabase.functions.invoke('suivi-acces', { body: { email } })
+// Fonction Edge « suivi-acces » : la seule qui envoie un email depuis ces pages.
+async function appelerAcces(corps: Record<string, unknown>): Promise<{ message?: string }> {
+  const { data, error } = await supabase.functions.invoke('suivi-acces', { body: corps })
   if (error) {
     let message = "La demande n'a pas pu partir. Vérifiez votre connexion et réessayez."
     try {
-      const corps = await (error as { context?: Response }).context?.json()
-      if (corps?.erreur) message = corps.erreur
+      const recu = await (error as { context?: Response }).context?.json()
+      if (recu?.erreur) message = recu.erreur
     } catch {
       /* corps illisible : message par défaut */
     }
     throw new Error(message)
   }
-  return (data as { message?: string })?.message ?? 'Si votre adresse est connue, vous allez recevoir un email avec votre lien.'
+  return data as { message?: string }
 }
 
+export const demanderLien = async (email: string): Promise<string> =>
+  (await appelerAcces({ email }))?.message ?? 'Si votre adresse est connue, vous allez recevoir un email avec votre lien.'
+
+/** Le lien reçu par email ouvre les espaces de cette adresse. L'espace qu'elle n'a pas est fermé sur cet appareil. */
 export async function ouvrirLien(jetonLien: string): Promise<void> {
-  const connexion = await appelerRpc<string>('suivi_ouvrir_lien', { p_jeton: jetonLien })
-  enregistrerConnexion(connexion)
+  const acces = await appelerRpc<Record<Espace, string | null>>('suivi_ouvrir_acces', { p_jeton: jetonLien })
+  enregistrerConnexion('responsable', acces.responsable)
+  enregistrerConnexion('participant', acces.participant)
 }
 
 export const lireSuivi = (connexion: string) => appelerRpc<PageSuivi>('suivi_mon_suivi', { p_connexion: connexion })
 
-export async function seDeconnecter(connexion: string | null): Promise<void> {
-  enregistrerConnexion(null)
-  if (connexion) await appelerRpc<void>('suivi_se_deconnecter', { p_connexion: connexion }).catch(() => undefined)
+export const oublierConnexion = (espace: Espace) => enregistrerConnexion(espace, null)
+/** Ferme les deux espaces sur cet appareil. */
+export async function seDeconnecter(): Promise<void> {
+  const responsable = connexionEnregistree('responsable')
+  const participant = connexionEnregistree('participant')
+  oublierConnexion('responsable')
+  oublierConnexion('participant')
+  await Promise.allSettled([
+    responsable && appelerRpc<void>('suivi_se_deconnecter', { p_connexion: responsable }),
+    participant && appelerRpc<void>('suivi_participant_se_deconnecter', { p_connexion: participant }),
+  ])
 }
-export const oublierConnexion = () => enregistrerConnexion(null)
+
+// --- Participants : inscription par le lien commun d'une formation, puis « Mes formations » (docs/SPEC-PARTICIPANTS.md) ---
+export interface FormationInscription {
+  organisme: string
+  titre: string
+  jours: { titre: string; debut: string | null; fin: string | null; horaire_a_confirmer: boolean }[]
+}
+export type PageInscription = { etat: 'ferme' } | ({ etat: 'ouvert' | 'complet' } & FormationInscription)
+export type DemandeInscription = FormationInscription & { prenom: string; nom: string; email: string }
+export type SeanceParticipant = Pick<SeanceClient, 'id' | 'titre' | 'sequence' | 'statut' | 'debut' | 'fin' | 'horaire_a_confirmer' | 'lieu' | 'en_ligne'> & {
+  organisme: string
+}
+export interface PageParticipant {
+  email: string
+  seances: SeanceParticipant[]
+}
+
+export const adresseInscription = (jeton: string) => `${ADRESSE_SUIVI}/inscription/${jeton}`
+export const lireInscription = (jeton: string) => appelerRpc<PageInscription>('suivi_inscription_lire', { p_jeton: jeton })
+export const demanderInscription = async (inscription: { jeton: string; prenom: string; nom: string; email: string }): Promise<void> => {
+  await appelerAcces({ inscription })
+}
+export const relireInscription = (jeton: string) => appelerRpc<DemandeInscription>('suivi_inscription_relire', { p_jeton: jeton })
+/** Faux : l'adresse sert déjà à une autre personne, inscrite sans accès à « Mes formations ». */
+export async function confirmerInscription(jeton: string): Promise<boolean> {
+  const { connexion } = await appelerRpc<{ connexion: string | null }>('suivi_inscription_confirmer', { p_jeton: jeton })
+  if (connexion) enregistrerConnexion('participant', connexion)
+  return connexion !== null
+}
+export const lireMesFormations = (connexion: string) => appelerRpc<PageParticipant>('suivi_mes_formations', { p_connexion: connexion })
 
 // --- Abonnement agenda : une adresse secrète par agenda, montrée une seule fois ---
 export type TypeAgenda = 'google' | 'outlook' | 'apple' | 'autre'
@@ -380,7 +425,7 @@ export const changerFormateur = (seance: string, formateur: string | null) =>
 export const seanceAnnulee = (s: Pick<SeanceAdmin, 'statut_client' | 'statut_notion'>) => s.statut_client === 'annulee' || /^annul/i.test(s.statut_notion)
 
 // --- Liste des participants d'une formation (docs/SPEC-PARTICIPANTS.md) ---
-export type ActionParticipants = 'lire' | 'ajouter' | 'corriger' | 'retirer' | 'remettre' | 'complete'
+export type ActionParticipants = 'lire' | 'ajouter' | 'corriger' | 'retirer' | 'remettre' | 'complete' | 'lien_creer' | 'lien_remplacer' | 'lien_arreter'
 /** Null : les inscriptions ne sont pas activées pour cet organisme, rien à afficher. */
 export type AccesParticipants = (seance: string, action?: ActionParticipants, donnees?: Record<string, unknown>) => Promise<ListeParticipants | null>
 export const participantsClient =

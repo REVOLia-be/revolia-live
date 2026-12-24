@@ -1,6 +1,6 @@
 # Participants d'une formation
 
-Plan validé par JF le 24/12/2026, en trois étapes : 1. la liste (ce document) ; 2. le lien d'inscription et l'espace « Mes formations » ; 3. les emails aux participants.
+Plan validé par JF le 24/12/2026, en trois étapes : 1. la liste ; 2. le lien d'inscription et l'espace « Mes formations » ; 3. les emails aux participants.
 Rien à voir avec la table `participants`, qui contient les pseudos des quiz en direct.
 
 ## Étape 1 : la liste
@@ -17,19 +17,41 @@ Rien à voir avec la table `participants`, qui contient les pseudos des quiz en 
 
 - **Saisie** : grille Nom / Prénom / Email, copier-coller depuis un tableur, import CSV avec modèle. Rien n'est enregistré avant « Ajouter ». Un import ajoute, il ne supprime jamais.
 - **Doublons** : même nom avec la même adresse (ou une adresse manquante d'un côté) = déjà inscrit. Une adresse partagée par deux personnes est acceptée et signalée.
-- **Changer l'adresse** d'une personne crée une nouvelle inscription : ce qui sera attaché à l'ancienne adresse (étape 2) ne suivra jamais.
+- **Changer l'adresse** d'une personne crée une nouvelle inscription : les séances de « Mes formations » restent à l'ancienne boîte mail, elles ne suivent jamais.
 - **Places** : le nombre indiqué dans Notion, sinon 15. Au-delà : un avertissement, pas un blocage. 300 personnes maximum par formation.
 - **Jours passés** : ils ne changent plus, sauf pour l'administration.
 - **« Ma liste est complète »** : visible dans la console, et le rappel J-7 à l'organisme ne réclame plus la liste.
 - Une séance rattachée après coup à un parcours reçoit les inscrits du parcours si elle n'en a pas ; une personne présente des deux côtés devient une seule ligne.
+
+## Étape 2 : le lien d'inscription et « Mes formations »
+
+**Lien commun par formation.** Le responsable, le formateur ou l'administration le crée dans la fiche d'une séance, puis le colle dans son propre message : l'application n'écrit pas aux participants. Il se remplace ou s'arrête à tout moment ; les demandes pas encore confirmées tombent avec lui.
+
+1. `suivi.revolia.be/inscription/<jeton>` : titre, jours, horaires et organisme. Jamais de lieu, de lien de réunion ni de nom. La personne tape prénom, nom et email.
+2. Elle reçoit un email « Confirmez votre inscription » (24 heures, une seule fois). Le nom tapé n'y figure pas : tant que la boîte n'est pas confirmée, n'importe qui a pu l'écrire.
+3. `…/inscription/confirmer#<jeton>` : elle relit le nom, puis clique. C'est seulement là qu'elle est inscrite et connectée pour 30 jours.
+
+- Le lien se ferme seul quand les places sont prises (nombre indiqué dans Notion, sinon 15), quand la liste est déclarée complète, quand la formation est finie ou annulée, ou quand les inscriptions sont éteintes pour l'organisme.
+- Limites : 3 demandes par adresse et par heure (5 par jour), 60 par lien et par heure (200 par jour), 300 par heure en tout.
+
+**« Mes formations »** (`suivi.revolia.be`, `src/composants/suivi/MesFormations.tsx`) : date, horaire, lieu, « En ligne » sans le lien de réunion (étape 3), « Annulée » le cas échéant. Une personne ajoutée à la main ou par fichier s'y connecte aussi, avec son adresse. Une adresse à la fois responsable et participante a les deux espaces.
+
+**Personne ne récupère le profil d'un autre**
+- Un profil appartient à une boîte mail : il n'y a ni compte ni mot de passe, seulement la preuve qu'on lit cette boîte.
+- Boîte partagée : l'accès va à la première personne inscrite avec cette adresse. Les suivantes restent sur la liste, sans accès, et la fiche le signale.
+- La réponse est la même, et part aussi vite, que l'adresse soit connue ou non (l'email part après la réponse).
+- Le serveur ne garde que l'empreinte des jetons de confirmation et de connexion. Le lien commun est gardé en clair : il doit pouvoir être recopié, et il n'ouvre qu'un formulaire.
+
+Mise en production, dans cet ordre : migration ; fonction `suivi-acces` (sans vérification JWT) ; fusion.
 
 ## Données et sécurité
 
 - Tables `suivi_inscrits`, `suivi_inscriptions`, `suivi_listes_completes`, `suivi_inscrits_journal` : aucune lecture ni écriture directe. Deux portes d'entrée revérifient les droits à chaque demande : `suivi_participants_client` et `suivi_participants_equipe`.
 - Une liste appartient à l'organisme : si une séance change d'organisme dans Notion, aucun nom ne suit.
 - Seulement nom, prénom et email. Jamais envoyés à Notion. Le client ne voit jamais le nom d'un formateur (« REVOLia » à la place).
+- Étape 2 : `suivi_liens_inscription`, `suivi_demandes_inscription`, `suivi_connexions_participant`, mêmes règles.
 - Historique des ajouts, corrections et retraits : administration seulement.
 - Tout est effacé 12 mois après la dernière séance (`suivi_purger_inscrits`, chaque nuit).
 - L'organisme informe les personnes qu'il inscrit : texte à copier dans la fiche.
 
-Tests : `supabase/tests/99j_suivi_participants.sql` et `scripts/test-participants.mjs`.
+Tests : `supabase/tests/99j_suivi_participants.sql`, `99k_suivi_lien_inscription.sql` et `scripts/test-participants.mjs`.
