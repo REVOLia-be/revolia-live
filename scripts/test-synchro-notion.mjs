@@ -1,7 +1,7 @@
 // Tests de la conversion Notion → suivi client (supabase/functions/synchro-notion/notion.ts).
 // Lancer : node --experimental-strip-types scripts/test-synchro-notion.mjs
 import assert from 'node:assert/strict'
-import { convertirCommande, debutFenetre, emailPage, heure, inscriptions, modalite, nomContact, nomFormateur, titrePage } from '../supabase/functions/synchro-notion/notion.ts'
+import { convertirCommande, debutFenetre, emailPage, heure, inscriptions, lienReunion, modalite, nomContact, nomFormateur, titrePage } from '../supabase/functions/synchro-notion/notion.ts'
 
 const riche = (t) => [{ plain_text: t }]
 
@@ -28,9 +28,9 @@ const page = {
     Formateurs: { type: 'relation', relation: [{ id: 'f-1' }] },
     'Inscriptions gérées par': { type: 'select', select: { name: 'Client' } },
     'Participants remplis?': { type: 'checkbox', checkbox: true },
-    // Jamais copiés :
+    'url Zoom': { type: 'url', url: 'https://zoom.exemple/j/1' },
+    // Jamais copié :
     Montant: { type: 'number', number: 1200 },
-    'url Zoom': { type: 'url', url: 'https://zoom.exemple/secret' },
   },
 }
 const l = convertirCommande(page)
@@ -55,7 +55,19 @@ assert.deepEqual(l.formateurs, ['f-1'])
 assert.equal(convertirCommande({ id: 'p0', properties: {} }).formateurs, null, 'base « Formateurs » pas partagée : null, pas une liste vide')
 assert.equal(nomFormateur({ id: 'f', properties: { Nom: { type: 'title', title: riche('Exemple') }, Prénom: { type: 'rich_text', rich_text: riche('Dominique') } } }), 'Dominique Exemple')
 assert.ok(!JSON.stringify(l).includes('1200'), 'montant jamais copié')
-assert.ok(!JSON.stringify(l).includes('zoom'), 'lien Zoom jamais copié')
+assert.equal(l.lien_reunion, 'https://zoom.exemple/j/1')
+
+// Lien de réunion : le premier utilisable entre « url Zoom », « url revolia campus » et une adresse dans « Lieu ».
+const lien = (zoom, campus, lieu) =>
+  convertirCommande({ id: 'p', properties: { 'url Zoom': { type: 'url', url: zoom }, 'url revolia campus': { type: 'url', url: campus }, Lieu: { type: 'rich_text', rich_text: riche(lieu ?? '') } } }).lien_reunion
+assert.equal(lien(null, 'https://communaute.revolia.be/c/x'), 'https://communaute.revolia.be/c/x')
+assert.equal(lien(null, null, 'Teams : https://teams.microsoft.com/l/meetup-join/x.'), 'https://teams.microsoft.com/l/meetup-join/x')
+assert.equal(lien(null, null, 'via Zoom'), null, 'champ vide : lien effacé')
+assert.equal(convertirCommande({ id: 'p', properties: {} }).lien_reunion, undefined, 'champs absents : rien à changer')
+for (const refuse of ['http://zoom.us/j/1', 'https://us02web.zoom.us/s/1?zak=x', 'https://us02web.zoom.us/j/1?zak=x', 'https://exemple.be/logo', 'https://exemple.be/a.png', 'https://zoom.us@exemple.be/', 'javascript:alert(1)', '']) {
+  assert.equal(lienReunion(refuse), null, `refusé : ${refuse}`)
+}
+assert.equal(lienReunion('https://us02web.zoom.us/j/1?pwd=a.b'), 'https://us02web.zoom.us/j/1?pwd=a.b')
 
 // Ligne avec horodatage complet, sans les nouveaux champs (pas encore créés dans Notion).
 const l2 = convertirCommande({

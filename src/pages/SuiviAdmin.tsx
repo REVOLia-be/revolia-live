@@ -210,7 +210,7 @@ function Console() {
       {vue === 'organismes' && <VueOrganismes organismes={tableau.organismes} seances={seances} pilotage={pilotage} />}
       {vue === 'emails' && emails && <VueEmails emails={tousEmails} lire={lire} changer={changer} pilotage={pilotage} onReglages={() => setReglages(true)} />}
 
-      {seance && <FicheSeance key={seance.id} seance={seance} formateurs={tableau.formateurs} inscriptions={Boolean(seance.organisme && inscriptions?.organismes.includes(seance.organisme.id))} pilotage={pilotage} />}
+      {seance && <FicheSeance key={seance.id} seance={seance} formateurs={tableau.formateurs} inscriptions={Boolean(seance.organisme && inscriptions?.organismes.includes(seance.organisme.id))} reunion={inscriptions?.seances[seance.id] ?? null} pilotage={pilotage} />}
       {!seance && organisme && (
         <FicheOrganisme
           key={organisme.id}
@@ -219,6 +219,7 @@ function Console() {
           emails={tousEmails.filter((e) => e.organisme === organisme.nom)}
           seanceDepart={lire('ajout') || undefined}
           inscriptions={inscriptions && inscriptions.organismes.includes(organisme.id)}
+          emailsParticipants={inscriptions?.emails?.[organisme.id] ?? 'jamais'}
           pilotage={pilotage}
         />
       )}

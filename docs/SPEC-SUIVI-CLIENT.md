@@ -11,7 +11,7 @@ Validé par JF le 20/12/2026 (plan « Suivi client — plan du jalon 1 »). Prem
 
 ## Règles décidées par JF
 - Le client ne voit une séance qu'à partir de « Confirmé » (Facturé et Payé = « Confirmée », jamais le mot « facturé »). Pré-réservations invisibles. Une annulation n'est montrée que si la séance avait été confirmée.
-- Jamais : montant, coût, facture, lien Zoom, nom de formateur.
+- Jamais : montant, coût, facture, lien de réunion, nom de formateur. (Le lien de réunion va seulement aux participants inscrits : `docs/SPEC-PARTICIPANTS.md`.)
 - Participants : « participants prévus » ; « jusqu'à 15 » si le nombre n'est pas connu. « Inscriptions gérées par : Client / REVOLia » (bouton d'encodage des participants prévu plus tard).
 - Organisme = relation « Organismes de formation » (plusieurs organismes reliés = à vérifier, rien n'est montré).
 - Pas d'import du passé : une séance inconnue dont la date est passée est ignorée.

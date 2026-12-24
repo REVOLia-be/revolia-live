@@ -133,6 +133,7 @@ export default function Participants({
                   <p className="font-semibold leading-snug">{nomComplet(i)}</p>
                   <p className="text-sm text-gris">{i.email ?? 'Sans email'}</p>
                   {i.partage && <p className="text-sm text-gris">Adresse partagée avec une autre personne : pas d’accès à « Mes formations »</p>}
+                  {liste.injoignables?.includes(i.id) && <p className="text-sm font-semibold">Cette adresse ne marche pas : {vous('corrigez-la pour que la personne reçoive ses emails.', 'à corriger pour que la personne reçoive ses emails.')}</p>}
                   {joursAbsents(i, jours).length > 0 && (
                     <p className="text-sm font-semibold">
                       {joursAbsents(i, jours).length === 1 ? 'Ne vient pas le ' : 'Ne vient pas : '}
@@ -207,6 +208,8 @@ export default function Participants({
         ))}
 
       {modifiable && !ajout && <LienInscription liste={liste} tu={tu} occupe={occupe} agir={agir} />}
+
+      {liste.emails_actifs && <EmailsPartis liste={liste} tu={tu} />}
 
       {liste.complete ? (
         <div className="flex flex-wrap items-center justify-between gap-x-4 rounded-champ border-2 border-juste bg-blanc px-4 py-2 text-base">
@@ -362,6 +365,38 @@ function Modifier({
         </p>
       )}
     </form>
+  )
+}
+
+const LIBELLES_ENVOI: Record<string, string> = {
+  participant_inscription: 'Confirmation d’inscription',
+  participant_j7: 'Rappel une semaine avant',
+  participant_j2: 'Rappel deux jours avant',
+  participant_modification: 'Changement',
+  participant_annulation: 'Annulation',
+}
+
+function EmailsPartis({ liste, tu }: { liste: ListeParticipants; tu: boolean }) {
+  const envois = liste.envois ?? []
+  return (
+    <div role="group" aria-label="Emails aux participants" className="flex flex-col gap-1 rounded-champ border border-trait p-4 text-base">
+      <h4 className="text-base font-semibold">Emails aux participants</h4>
+      <p className="text-sm text-gris">
+        REVOLia écrit aux personnes qui ont une adresse email : inscription, rappels, changements. {tu ? 'Leurs réponses vont à l’organisme.' : 'Leurs réponses arrivent au contact de la formation.'}
+      </p>
+      {envois.length === 0 ? (
+        <p>Aucun email envoyé pour l’instant.</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {envois.map((e) => (
+            <li key={`${e.type}-${e.le}`}>
+              <b className="font-semibold">{LIBELLES_ENVOI[e.type] ?? 'Email'}</b>
+              {e.jour && liste.seances.length > 1 && ` pour le ${jourCourt(e.jour)}`} · {pluriel(e.nombre, 'personne')}, {jourCourt(e.le)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
