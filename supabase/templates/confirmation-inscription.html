@@ -1,55 +1,28 @@
 <!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>Bienvenue sur REVOLia Live</title>
-</head>
-<body style="margin:0;padding:0;background:#f2f8f5;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Un clic pour confirmer ton adresse et découvrir ton espace formateur.</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f8f5;">
-  <tr>
-    <td align="center" style="padding:32px 16px;">
-      <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;">
-        <tr>
-          <td style="background:#030159;padding:28px 36px;">
-            <img src="https://quiz.revolia.be/marque/logo-blanc.png" width="120" alt="REVOLia" style="display:block;width:120px;height:auto;border:0;">
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:36px 36px 8px 36px;font-family:Poppins,Arial,Helvetica,sans-serif;color:#004d3d;">
-            <h1 style="margin:0 0 16px 0;font-size:24px;line-height:32px;font-weight:600;color:#004d3d;">Bienvenue sur REVOLia LiveBonjourBonjour, content de te revoir&nbsp;!nbsp;! Ton lien de connexion est prêtnbsp;!</h1>
-            <p style="margin:0 0 24px 0;font-size:16px;line-height:26px;">Ton espace formateur est prêt. Pour le premier accès, il suffit de confirmer ton adresse email en cliquant sur le bouton ci-dessous. Ensuite, tu te connecteras toujours de la même façon, sans mot de passe.</p>
-          </td>
-        </tr>
-        <tr>
-          <td align="left" style="padding:0 36px 28px 36px;">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-              <tr>
-                <td align="center" style="background:#00824d;border-radius:9999px;">
-                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:16px 32px;font-family:Poppins,Arial,Helvetica,sans-serif;font-size:17px;line-height:22px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:9999px;">Confirmer et accéder à mes quiz</a>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:0 36px 32px 36px;font-family:Poppins,Arial,Helvetica,sans-serif;color:#004d3d;">
-            <p style="margin:0 0 12px 0;font-size:14px;line-height:22px;">Ce lien ne fonctionne qu'<strong>une seule fois</strong> et pendant une durée limitée. S'il a expiré, aucun souci&nbsp;: redemande-en un depuis la page de connexion.</p>
-            <p style="margin:0;font-size:14px;line-height:22px;">Ce n'est pas toi qui as fait la demande&nbsp;? Tu peux ignorer cet email en toute tranquillité&nbsp;: personne ne pourra se connecter à ta place sans ce lien.</p>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:20px 36px;background:#f2f8f5;font-family:Poppins,Arial,Helvetica,sans-serif;color:#4d7f74;font-size:12px;line-height:19px;">
-            Le bouton ne marche pas&nbsp;? Copie cette adresse dans ton navigateur&nbsp;:<br>
-            <a href="{{ .ConfirmationURL }}" style="color:#00824d;word-break:break-all;">{{ .ConfirmationURL }}</a><br><br>
-            REVOLia · Formations à l'IA · <a href="https://quiz.revolia.be" style="color:#00824d;">quiz.revolia.be</a>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>Bienvenue sur REVOLia Live</title>
+<style>@media screen{@font-face{font-family:'Figtree';font-weight:800;src:url(https://quiz.revolia.be/fonts/figtree-latin-800-normal.woff2) format('woff2');}@font-face{font-family:'Instrument Sans';font-weight:400;src:url(https://quiz.revolia.be/fonts/instrument-sans-latin-400-normal.woff2) format('woff2');}@font-face{font-family:'Instrument Sans';font-weight:700;src:url(https://quiz.revolia.be/fonts/instrument-sans-latin-700-normal.woff2) format('woff2');}}</style>
+<!--[if mso]><style>td,p,a{font-family:Arial,sans-serif !important;}</style><![endif]--></head>
+<body style="margin:0;padding:0;background:#f3f6f4;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f6f4;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:16px;">
+<tr><td bgcolor="#00824d" style="background:#00824d;border-radius:16px 16px 0 0;padding:24px 28px 28px;">
+<img src="https://quiz.revolia.be/marque/logo-email.png" width="140" height="50" alt="REVOLia" style="display:block;border:0;width:140px;height:50px;font-family:Figtree,'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif;font-size:22px;font-weight:800;color:#ffffff;">
+<p style="margin:24px 0 6px;font-family:'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#ffffff;">REVOLia Live</p>
+<p style="margin:0;font-family:Figtree,'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif;font-size:28px;line-height:1.15;font-weight:800;color:#ffffff;">Bienvenue sur REVOLia Live</p>
+</td></tr>
+<tr><td style="padding:28px;font-family:'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#111114;">
+<p style="margin:0 0 16px;">Bonjour,</p>
+<p style="margin:0 0 24px;">Ton espace formateur est prêt. Confirme ton adresse pour y entrer. Ensuite, tu te connecteras toujours de la même façon, sans mot de passe.</p>
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#00824d" style="background:#00824d;border-radius:12px;">
+<a href="https://quiz.revolia.be/formateur/entrer#jeton={{ .TokenHash }}&amp;suite={{ .RedirectTo }}" style="display:inline-block;padding:15px 26px;font-family:'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;">Confirmer et entrer</a>
+</td></tr></table>
+<p style="margin:24px 0 0;font-size:14px;color:#55605a;">Ce lien ne fonctionne qu’une seule fois et pendant un temps limité. S’il a expiré, demandes-en un nouveau depuis la page de connexion. Il est personnel&nbsp;: ne le transfère pas.</p>
+<p style="margin:12px 0 0;font-size:14px;color:#55605a;">Tu n’as rien demandé&nbsp;? Ignore simplement cet email.</p>
+</td></tr>
+<tr><td style="padding:0 28px 20px;font-family:'Instrument Sans',Poppins,'Trebuchet MS',Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#55605a;">
+<div style="border-top:1px solid #d9e2dd;font-size:0;line-height:0;height:20px;">&nbsp;</div>
+<p style="margin:0 0 8px;font-weight:700;color:#111114;">REVOLia · formations à l’intelligence artificielle</p>
+</td></tr>
 </table>
-</body>
-</html>
+</td></tr></table>
+</body></html>
