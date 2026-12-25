@@ -82,12 +82,12 @@ export function construireEmail(d: { nom?: string | null; lien: string; minutes:
     sujet: 'Votre lien de connexion au suivi REVOLia',
     titre: 'Votre lien de connexion',
     prenom,
-    message: 'Voici votre lien pour consulter vos formations avec REVOLia\u00a0: dates, horaires, lieux et confirmations.',
+    message: 'Voici votre lien pour retrouver vos formations avec REVOLia\u00a0: dates, horaires, lieux et confirmations. Pas de mot de passe à retenir.',
     bouton: 'Ouvrir mon suivi',
     lien: d.lien,
     precisions: [
-      `Ce lien est valable ${d.minutes}\u00a0minutes et ne fonctionne qu'une seule fois. Il est personnel\u00a0: merci de ne pas le transférer. Vous resterez connecté pendant 30\u00a0jours sur cet appareil.`,
-      "Vous n'avez rien demandé\u00a0? Ignorez simplement cet email.",
+      `Ce lien est valable ${d.minutes}\u00a0minutes et ne fonctionne qu'une seule fois. Trop tard\u00a0? Demandez-en simplement un nouveau. Il est personnel\u00a0: merci de le garder pour vous. La connexion reste ensuite ouverte 30\u00a0jours sur cet appareil.`,
+      "Vous n'avez rien demandé\u00a0? Pas d'inquiétude, vous pouvez ignorer cet email.",
     ],
   })
 }
@@ -99,12 +99,12 @@ export function construireInscription(d: { titre: string; organisme: string; lie
     sujet: `Confirmez votre inscription\u00a0: ${d.titre.replace(/\s+/g, ' ').slice(0, 120)}`,
     titre: 'Confirmez votre inscription',
     prenom: '',
-    message: `Une inscription à la formation «\u00a0${d.titre}\u00a0», organisée par ${d.organisme}, a été demandée avec votre adresse email. Il reste une étape\u00a0: la confirmer.`,
+    message: `Nous avons reçu une demande d’inscription à la formation «\u00a0${d.titre}\u00a0», organisée par ${d.organisme}, avec votre adresse email. Plus qu’une étape\u00a0: confirmer que c’est bien vous.`,
     bouton: 'Confirmer mon inscription',
     lien: d.lien,
     precisions: [
-      "Ce lien est valable 24\u00a0heures et ne fonctionne qu'une seule fois. Il est personnel\u00a0: merci de ne pas le transférer.",
-      "Vous n'avez rien demandé\u00a0? Ignorez cet email\u00a0: sans confirmation, personne n'est inscrit.",
+      "Ce lien est valable 24\u00a0heures et ne fonctionne qu'une seule fois. Il est personnel\u00a0: merci de le garder pour vous.",
+      "Vous n'avez rien demandé\u00a0? Pas d'inquiétude, vous pouvez ignorer cet email\u00a0: sans confirmation, personne n'est inscrit.",
     ],
   })
 }

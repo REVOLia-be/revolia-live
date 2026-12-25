@@ -31,7 +31,7 @@ for (const [k, e] of Object.entries(emails)) {
   assert.ok(!/montant|€|undefined|null|formateur|\(e\)/i.test(e.html + e.text + e.sujet), `${k} : rien d’inattendu`)
   if (process.argv[2]) writeFileSync(`${process.argv[2]}/participant_${k}.html`, e.html)
 }
-assert.equal(emails.inscription.sujet, 'Votre inscription : Parcours IA')
+assert.equal(emails.inscription.sujet, 'Votre inscription est enregistrée : Parcours IA')
 assert.ok(emails.inscription.html.includes('Le lien de connexion vous sera envoyé'), 'en ligne sans lien : on dit quand il arrive')
 assert.ok(!emails.j7.html.includes('semaine') && emails.j7.html.includes('jeudi 14 janvier 2027'), 'J-7 : la date, pas « dans une semaine »')
 assert.ok(emails.j2.html.includes('href="https://us02web.zoom.us/j/1?pwd=a&amp;x=1"') && emails.j2.text.includes(LIEN), 'J-2 : lien cliquable et en clair')

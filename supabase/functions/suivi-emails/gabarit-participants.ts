@@ -41,17 +41,17 @@ export function construireEmailParticipant(d: DonneesParticipant, site: string):
   const [sujet, titre, intro] = ((): [string, string, string] => {
     switch (d.type) {
       case 'participant_inscription':
-        return [`Votre inscription : ${nom}`, 'Votre inscription est enregistrée', `Votre inscription à cette formation${par} est bien enregistrée. Voici ${d.seances.length > 1 ? 'vos dates' : 'les informations utiles'} :`]
+        return [`Votre inscription est enregistrée : ${nom}`, 'Votre inscription est enregistrée', `Bienvenue ! Votre inscription à cette formation${par} est bien enregistrée. Voici ${d.seances.length > 1 ? 'vos dates' : 'les informations utiles'} :`]
       case 'participant_j7':
-        return [`Rappel : ${nom}, ${jour}`, 'Votre formation approche', `Petit rappel : votre formation${par} a lieu ${jour}. Voici les informations utiles :`]
+        return [`Dans quelques jours : ${nom}, ${jour}`, 'Votre formation approche', `Votre formation${par} a lieu ${jour}. Voici de quoi vous organiser tranquillement :`]
       case 'participant_j2':
-        return [`À bientôt : ${nom}, ${jour}`, 'À très bientôt', `Votre formation a lieu ${jour}. Voici tout ce qu’il vous faut pour y participer :`]
+        return [`À très bientôt : ${nom}, ${jour}`, 'À très bientôt', `C’est presque le moment : votre formation a lieu ${jour}. Voici tout ce qu’il vous faut pour y participer l’esprit tranquille :`]
       case 'participant_modification':
-        if (maintenue) return [`Finalement maintenue : ${nom}, ${jour}`, 'Votre formation est maintenue', 'Cette formation avait été annulée. Elle a finalement bien lieu :']
+        if (maintenue) return [`Finalement maintenue : ${nom}, ${jour}`, 'Votre formation est maintenue', 'Bonne nouvelle : cette formation avait été annulée, mais elle a finalement bien lieu. Voici les informations utiles :']
         if (!tableau.html.length && lienChange) return [`Nouveau lien de connexion : ${nom}, ${jour}`, 'Le lien de connexion a changé', 'Le lien pour rejoindre votre formation a changé. L’ancien ne sert plus, voici le nouveau :']
-        return [`Changement : ${nom}, ${jour}`, 'Votre formation a changé', 'Un changement concerne une formation à laquelle vous participez. Voici les nouvelles informations :']
+        return [`Changement : ${nom}, ${jour}`, 'Votre formation a changé', 'Il y a du changement pour une formation à laquelle vous participez. Voici les nouvelles informations, pour vous organiser au mieux :']
       case 'participant_annulation':
-        return [`Annulée : ${nom}, ${jour}`, 'Votre formation est annulée', `La formation prévue ${jour}${par} est annulée. Vous ne devez donc pas vous déplacer ni vous connecter.`]
+        return [`Annulée : ${nom}, ${jour}`, 'Votre formation est annulée', `La formation prévue ${jour}${par} est annulée. Vous ne devez donc pas vous déplacer ni vous connecter. Nous sommes désolés pour ce contretemps.`]
     }
   })()
 
@@ -65,7 +65,7 @@ export function construireEmailParticipant(d: DonneesParticipant, site: string):
     text.push(`• ${x.titre}`, ...lignes.map(([t, v]) => `  ${t} : ${v}`))
     if (!annulation && x.lien && /^https:\/\//.test(x.lien)) {
       const adresse = `<a href="${echapper(x.lien)}" style="color:#00824d;word-break:break-all;">${echapper(x.lien)}</a>`
-      html.push(bouton(x.lien, 'Rejoindre la réunion'), `<p style="margin:-8px 0 20px;font-size:14px;">Le bouton ne s’ouvre pas ? Copiez cette adresse : ${adresse}<br>Elle est réservée aux personnes inscrites : merci de ne pas la transférer.</p>`)
+      html.push(bouton(x.lien, 'Rejoindre la réunion'), `<p style="margin:-8px 0 20px;font-size:14px;">Le bouton ne s’ouvre pas ? Copiez cette adresse : ${adresse}<br>Elle est réservée aux personnes inscrites : merci de la garder pour vous.</p>`)
       text.push(`  Rejoindre la réunion : ${x.lien}`, '  (adresse réservée aux personnes inscrites)')
     }
   }
@@ -74,19 +74,21 @@ export function construireEmailParticipant(d: DonneesParticipant, site: string):
     text.push('', t)
   }
   if (!annulation) {
-    if (d.seances.some((x) => x.en_ligne && !x.lien)) suite('Le lien de connexion vous sera envoyé par email peu avant la formation.')
-    suite('Un empêchement ou une question ? Répondez simplement à cet email.')
-    html.push(paragraphe('Vos dates, horaires et lieux restent disponibles dans «\u00a0Mes formations\u00a0», avec votre adresse email.'), bouton(site, 'Voir mes formations'))
-    text.push('', `Vos dates, horaires et lieux, avec votre adresse email : ${site}`)
+    if (d.seances.some((x) => x.en_ligne && !x.lien)) suite('Le lien de connexion vous sera envoyé par email peu avant la formation. Vous n’avez rien à faire d’ici là.')
+    if (d.type === 'participant_inscription' || d.type === 'participant_j7') suite('Venez avec vos questions, même les plus simples : elles sont toutes les bienvenues.')
+    suite(`Un empêchement ou une question ? Répondez simplement à cet email.${d.type === 'participant_j2' ? ' Nous nous réjouissons de vous accueillir.' : ''}`)
+    html.push(paragraphe('Vos dates, horaires et lieux restent à portée de main dans «\u00a0Mes formations\u00a0». Il suffit d’indiquer votre adresse email.'), bouton(site, 'Voir mes formations'))
+    text.push('', `Vos dates, horaires et lieux restent à portée de main dans «\u00a0Mes formations\u00a0». Il suffit d’indiquer votre adresse email : ${site}`)
   } else suite('Une question ? Répondez simplement à cet email.')
 
   const signature = d.organisme ? `REVOLia, pour ${d.organisme}` : 'REVOLia'
+  const salutation = annulation ? 'Bien à vous,' : 'À bientôt,'
   const pied = `Vous recevez cet email parce que vous participez à cette formation${d.organisme ? `, organisée par ${d.organisme}` : ''}. Vos nom, prénom et adresse email servent uniquement à l’organisation de vos formations et sont effacés 12 mois après la dernière séance.`
-  text.push('', 'Bien cordialement,', signature, '', pied)
+  text.push('', salutation, signature, '', pied)
   const bandeau = entete(titre, 'Votre formation')
   return {
     sujet: sujet.replace(/\s+/g, ' '),
-    html: cadre(sujet, annulation ? enteteAnnulation(bandeau) : bandeau, html.join('\n'), `Bien cordialement,<br>${echapper(signature)}`, echapper(pied)),
+    html: cadre(sujet, annulation ? enteteAnnulation(bandeau) : bandeau, html.join('\n'), `${salutation}<br>${echapper(signature)}`, echapper(pied)),
     text: text.join('\n'),
   }
 }

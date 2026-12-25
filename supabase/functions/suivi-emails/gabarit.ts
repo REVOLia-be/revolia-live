@@ -129,13 +129,13 @@ export function sujet(d: DonneesEmail): string {
   const s = d.seances[0]
   switch (d.type) {
     case 'confirmation':
-      return d.seances.length > 1 ? `Confirmation de votre parcours : ${nom}` : `Confirmation de votre formation : ${nom}`
+      return d.seances.length > 1 || !s?.debut ? `C’est confirmé : ${nom}` : `C’est confirmé : ${nom}, ${jourLong(s.debut)}`
     case 'rappel_j7':
-      return `Rappel : ${nom}, ${jourLong(s?.debut)}`
+      return `Dans quelques jours : ${nom}, ${jourLong(s?.debut)}`
     case 'rappel_j2':
-      return `À bientôt : ${nom}, ${jourLong(s?.debut)}`
+      return `À très bientôt : ${nom}, ${jourLong(s?.debut)}`
     case 'modification':
-      return `Modification de votre formation : ${nom}`
+      return `Du changement pour votre formation : ${nom}`
     case 'annulation':
       return `Annulation de votre formation : ${nom}, ${jourLong(s?.debut)}`
     case 'formateur_j7':
@@ -155,17 +155,17 @@ export function titreEntete(d: DonneesEmail): string {
     case 'confirmation':
       return d.seances.length > 1 ? 'Votre parcours est confirmé' : 'Votre formation est confirmée'
     case 'rappel_j7':
-      return 'Votre formation dans une semaine'
-    case 'rappel_j2':
       return 'Votre formation approche'
+    case 'rappel_j2':
+      return 'À très bientôt'
     case 'modification':
-      return 'Votre formation a été modifiée'
+      return 'Du changement pour votre formation'
     case 'annulation':
       return 'Votre formation est annulée'
     case 'formateur_j7':
-      return 'Une formation à donner'
-    case 'formateur_j2':
       return 'Ta formation approche'
+    case 'formateur_j2':
+      return 'C’est bientôt à toi'
     case 'formateur_modification':
       return maintenue(d) ? 'Ta formation est maintenue' : 'Ta formation a changé'
     case 'formateur_annulation':
@@ -253,11 +253,11 @@ function enveloppe(titre: string, corps: string, d: DonneesEmail): string {
   const organisme = d.organisme ? ` (${echapper(d.organisme)})` : ''
   const formateur = pourFormateur(d)
   const pied = formateur
-    ? `Tu reçois cet email parce que cette formation t’est attribuée chez REVOLia. Un changement ou une question ? Réponds simplement à cet email.`
-    : `Vous recevez cet email en tant que personne de contact pour cette formation${organisme}. Pour toute question, répondez simplement à cet email.
+    ? `Tu reçois cet email parce que cette formation t’est attribuée chez REVOLia.`
+    : `Vous recevez cet email en tant que personne de contact pour cette formation${organisme}.
 Vos coordonnées servent uniquement au suivi de vos formations et sont conservées 5&nbsp;ans.`
   const bandeau = formateur ? entete(titreEntete(d), estChangement(d) ? 'Info aux formateurs' : 'Rappel aux formateurs') : entete(titreEntete(d))
-  return cadre(titre, estAnnulation(d) ? enteteAnnulation(bandeau) : bandeau, corps, `${formateur ? 'À bientôt' : 'Bien cordialement'},<br>${echapper(d.reglages.signature || 'REVOLia')}`, pied)
+  return cadre(titre, estAnnulation(d) ? enteteAnnulation(bandeau) : bandeau, corps, `${formateur ? 'À bientôt' : 'Bien à vous'},<br>${echapper(d.reglages.signature || 'REVOLia')}`, pied)
 }
 
 // Page complète. Tout est déjà échappé, sauf le titre.
@@ -294,12 +294,14 @@ function emailFormateur(d: DonneesEmail, bonjour: string): { sujet: string; html
   const avant = d.details?.avant ?? {}
   const annulation = d.type === 'formateur_annulation'
   const intro = annulation
-    ? `La formation prévue ${jourLong(avant.debut ?? s?.debut)} est annulée. Tu ne dois donc plus la donner.`
+    ? `La formation prévue ${jourLong(avant.debut ?? s?.debut)} est annulée. Tu ne dois donc plus la donner et tu peux libérer ton agenda. On est désolés pour ce contretemps.`
     : maintenue(d)
-      ? 'Cette formation avait été annulée. Elle a finalement bien lieu, et c’est toujours toi qui la donnes.'
+      ? 'Bonne nouvelle : cette formation avait été annulée, mais elle a finalement bien lieu. Et c’est toujours toi qui la donnes.'
       : d.type === 'formateur_modification'
-        ? 'Une formation que tu donnes a changé depuis notre dernier email.'
-        : `Petit rappel : tu donnes cette formation ${jourLong(s?.debut)}.`
+        ? 'Une formation que tu donnes a changé depuis notre dernier email. Voici les nouvelles informations :'
+        : d.type === 'formateur_j7'
+          ? `Un petit mot pour te rappeler que tu donnes cette formation ${jourLong(s?.debut)}. Voici ce qui est prévu :`
+          : `C’est presque le moment : tu donnes cette formation ${jourLong(s?.debut)}. Voici l’essentiel, pour arriver l’esprit tranquille :`
   const html = [paragraphe(echapper(bonjour)), paragraphe(echapper(intro))]
   const text = [bonjour, '', intro, '']
   if (d.type === 'formateur_modification' && !maintenue(d)) {
@@ -316,17 +318,25 @@ function emailFormateur(d: DonneesEmail, bonjour: string): { sujet: string; html
     html.push(carte(x.titre, lignes))
     text.push(`• ${x.titre}`, ...lignes.map(([t, v]) => `  ${t} : ${v}`))
   }
-  const suite =
-    d.type === 'formateur_modification'
-      ? 'Pense à mettre ton agenda à jour. Si ça ne te convient pas, réponds vite à cet email.'
-      : !annulation && d.seances.some((x) => x.en_ligne)
-        ? 'Il te manque le lien de connexion ? Réponds à cet email.'
-        : null
-  if (suite) {
-    html.push(paragraphe(suite))
-    text.push('', suite)
+  const suite = (t: string) => {
+    html.push(paragraphe(t))
+    text.push('', t)
   }
-  text.push('', 'À bientôt,', d.reglages.signature || 'REVOLia', '', 'Un changement ou une question ? Réponds simplement à cet email.')
+  if (!annulation && d.type !== 'formateur_modification' && d.seances.some((x) => x.en_ligne)) suite('Il te manque le lien de connexion ? Réponds à cet email.')
+  switch (d.type) {
+    case 'formateur_j7':
+      suite('S’il te manque quelque chose pour la préparer, ou si tu as un empêchement, réponds simplement à cet email. Et merci de t’en occuper.')
+      break
+    case 'formateur_j2':
+      suite('Un imprévu ou une question ? Réponds vite à cet email. Sinon, bonne formation, et merci !')
+      break
+    case 'formateur_modification':
+      suite('Pense à mettre ton agenda à jour. Et si ça ne te convient pas, réponds vite à cet email : on cherchera une solution ensemble.')
+      break
+    default:
+      suite('Une question ? Réponds simplement à cet email.')
+  }
+  text.push('', 'À bientôt,', d.reglages.signature || 'REVOLia')
   const titre = sujet(d)
   return { sujet: titre, html: enveloppe(titre, html.join('\n'), d), text: text.join('\n') }
 }
@@ -343,23 +353,28 @@ export function construireEmail(d: DonneesEmail): { sujet: string; html: string;
   const html: string[] = [paragraphe(echapper(bonjour))]
   const text: string[] = [bonjour, '']
   const plusieurs = d.seances.length > 1
+  const suite = (t: string) => {
+    html.push(paragraphe(t))
+    text.push('', t)
+  }
   const lienSuivi = () => {
-    html.push(paragraphe(`Retrouvez à tout moment vos formations, leurs dates et leurs lieux sur votre espace de suivi, avec votre adresse email.`))
-    html.push(bouton(site, 'Voir mon suivi'))
-    text.push('', `Retrouvez à tout moment vos formations sur votre espace de suivi, avec votre adresse email : ${site}`)
+    const t = 'Vos dates, horaires et lieux restent à portée de main dans votre espace de suivi. Il suffit d’indiquer votre adresse email.'
+    html.push(paragraphe(t), bouton(site, 'Voir mon suivi'))
+    text.push('', `${t} ${site}`)
   }
 
   switch (d.type) {
     case 'confirmation': {
       const intro = plusieurs
-        ? 'Nous avons le plaisir de vous confirmer les journées suivantes :'
-        : 'Nous avons le plaisir de vous confirmer la formation suivante :'
+        ? 'Bonne nouvelle : votre parcours est confirmé, et nous nous en réjouissons. Voici les journées prévues :'
+        : 'Bonne nouvelle : votre formation est confirmée, et nous nous en réjouissons. Voici ce qui est prévu :'
       html.push(paragraphe(intro))
       text.push(intro, '')
       for (const s of d.seances) {
         html.push(carteSeance(s, true))
         text.push(carteTexte(s, true))
       }
+      suite('Un détail à corriger, une question ? Répondez simplement à cet email.')
       lienSuivi()
       break
     }
@@ -368,8 +383,8 @@ export function construireEmail(d: DonneesEmail): { sujet: string; html: string;
       const s = d.seances[0]
       const intro =
         d.type === 'rappel_j7'
-          ? `Votre formation a lieu dans une semaine, ${jourLong(s?.debut)}. Voici le récapitulatif :`
-          : `Votre formation approche : elle a lieu ${jourLong(s?.debut)}. Voici le récapitulatif :`
+          ? `Rendez-vous ${jourLong(s?.debut)} pour votre formation. Voici un récapitulatif, pour tout avoir sous la main :`
+          : `C’est presque le moment : votre formation a lieu ${jourLong(s?.debut)}. Voici l’essentiel :`
       html.push(paragraphe(echapper(intro)))
       text.push(intro, '')
       for (const x of d.seances) {
@@ -377,15 +392,14 @@ export function construireEmail(d: DonneesEmail): { sujet: string; html: string;
         text.push(carteTexte(x, d.type === 'rappel_j7'))
       }
       if (d.type === 'rappel_j7' && d.seances.some((x) => x.inscriptions_par === 'client' && !x.participants_remplis)) {
-        const p = 'Merci de nous transmettre la liste des participants si ce n’est pas encore fait.'
+        const p = 'Si ce n’est pas encore fait, pouvez-vous nous transmettre la liste des participants ? Elle nous aide à bien préparer la formation. Merci d’avance !'
         html.push(paragraphe(`<b>${echapper(p)}</b>`))
         text.push('', p)
       }
       if (d.type === 'rappel_j2') {
-        const p = 'Nous nous réjouissons de vous retrouver.'
-        html.push(paragraphe(p))
-        text.push('', p)
+        suite('Un imprévu ou une question d’ici là ? Répondez simplement à cet email. Nous nous réjouissons de vous retrouver.')
       } else {
+        suite('Une question, un changement de votre côté ? Répondez simplement à cet email.')
         lienSuivi()
       }
       break
@@ -394,7 +408,7 @@ export function construireEmail(d: DonneesEmail): { sujet: string; html: string;
       const s = d.seances[0]
       const avant = d.details?.avant ?? {}
       const apres = d.details?.apres ?? {}
-      const intro = `Un changement concerne votre formation « ${s?.titre ?? ''} ». Voici les nouvelles informations :`
+      const intro = `Il y a du changement pour votre formation « ${s?.titre ?? ''} ». Voici les nouvelles informations, pour vous organiser au mieux :`
       html.push(paragraphe(echapper(intro)))
       text.push(intro, '')
       const { html: tableau, text: liste } = changements(avant, { ...apres, horaire_a_confirmer: s?.horaire_a_confirmer })
@@ -404,20 +418,22 @@ export function construireEmail(d: DonneesEmail): { sujet: string; html: string;
         html.push(carteSeance(s, true))
         text.push('', carteTexte(s, true))
       }
+      suite('Si ce changement vous pose problème, dites-le-nous en répondant à cet email : nous chercherons une solution ensemble.')
       lienSuivi()
       break
     }
     case 'annulation': {
-      const intro = 'Nous vous confirmons l’annulation de la formation suivante :'
+      const intro = 'Nous vous confirmons que la formation suivante est annulée :'
       html.push(paragraphe(intro))
       text.push(intro, '')
       for (const s of d.seances) {
         html.push(carteSeance(s, false))
         text.push(carteTexte(s, false))
       }
+      suite('Vous aimeriez en parler ou envisager une autre date ? Répondez simplement à cet email. Nous serons heureux de vous retrouver.')
       break
     }
   }
-  text.push('', 'Bien cordialement,', d.reglages.signature || 'REVOLia', '', 'Pour toute question, répondez simplement à cet email.')
+  text.push('', 'Bien à vous,', d.reglages.signature || 'REVOLia')
   return { sujet: titre, html: enveloppe(titre, html.join('\n'), d), text: text.join('\n') }
 }
