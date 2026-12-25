@@ -11,7 +11,7 @@ export const DUREE_PAR_DEFAUT = (type: unknown) => (estExercice(type) ? DUREE_EX
 export function exercicePropose(type: TypeExercice, brut: unknown): Exercice | null {
   if (!brut || typeof brut !== 'object') return null
   const e = brut as Record<string, unknown>
-  const utile = type === 'trous' ? { texte: e.texte, intrus: e.intrus } : type === 'relier' ? { paires: e.paires } : { cases: e.cases, cartes: e.cartes }
+  const utile = type === 'trous' ? { texte: e.texte, intrus: e.intrus } : type === 'relier' ? { paires: e.paires } : type === 'classer' ? { cases: e.cases, cartes: e.cartes } : { source: e.source, passages: e.passages }
   const exercice = validerExercice(type, utile).exercice
   if (!exercice) return null
   // Plus strict que la base : une case sans aucune carte serait déroutante.
