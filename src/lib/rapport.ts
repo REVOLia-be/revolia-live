@@ -4,6 +4,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { appelerRpc } from './api'
 import { supabase } from './supabase'
+import type { ContenuExercice } from './exercices'
 import type { TypeQuestion } from './session'
 
 // --- Formats ---------------------------------------------------------------------------------
@@ -32,8 +33,10 @@ export interface QuestionRapport {
   choix: string[] | null
   images_choix: string[] | null
   /** Texte(s) ou indice(s) selon le type : QCM = indices, échelle = nombre, nuage / ouverte = textes. */
-  mes_reponses: (string | number)[] | null
-  /** Seulement pour un QCM dont la question est fermée. */
+  mes_reponses: (string | number | null)[] | null
+  /** Exercices : contenu mélangé ; `mes_reponses` et `bonnes_reponses` ont alors un indice par élément. */
+  exercice?: ContenuExercice | null
+  /** QCM et exercices, seulement quand la question est fermée. */
   bonnes_reponses: number[] | null
   explication: string | null
   etapes: EtapeRapport[] | null

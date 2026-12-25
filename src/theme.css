@@ -62,6 +62,17 @@
   --couleur-menthe: #6ee3b0;
   --couleur-soleil: #f5d76e;
   --couleur-corail: #ffb38a;
+  /* Exercice « Relier » : une couleur douce par lien (toujours doublée d'un numéro), et son trait plus soutenu. */
+  --lien-1: color-mix(in srgb, var(--couleur-lilas) 45%, var(--couleur-papier));
+  --lien-2: color-mix(in srgb, var(--couleur-ciel) 40%, var(--couleur-papier));
+  --lien-3: color-mix(in srgb, var(--couleur-soleil) 45%, var(--couleur-papier));
+  --lien-4: color-mix(in srgb, var(--couleur-corail) 42%, var(--couleur-papier));
+  --lien-5: color-mix(in srgb, var(--couleur-menthe) 40%, var(--couleur-papier));
+  --trait-lien-1: color-mix(in srgb, var(--couleur-lilas) 60%, var(--couleur-encre));
+  --trait-lien-2: color-mix(in srgb, var(--couleur-ciel) 60%, var(--couleur-encre));
+  --trait-lien-3: color-mix(in srgb, var(--couleur-soleil) 60%, var(--couleur-encre));
+  --trait-lien-4: color-mix(in srgb, var(--couleur-corail) 60%, var(--couleur-encre));
+  --trait-lien-5: color-mix(in srgb, var(--couleur-menthe) 60%, var(--couleur-encre));
   --couleur-revolia: #00824d; /* vert REVOLia (charte de marque) : suivi client et ses emails, texte blanc 4,9:1 */
   --couleur-annulation: #b3261e; /* mention « Annulée » du suivi clients, et rien d'autre : texte blanc 6,5:1 */
   --couleur-mascotte: #008c46; /* vert du fichier maître de la mascotte (jamais sous du texte) */

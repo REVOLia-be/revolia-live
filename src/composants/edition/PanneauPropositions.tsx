@@ -6,6 +6,8 @@ import Bouton from '../Bouton'
 import Carte from '../Carte'
 import { messageErreur } from '../../lib/erreurs'
 import { supabase } from '../../lib/supabase'
+import ResumeExercice from '../exercices/ResumeExercice'
+import { estExercice, type ExerciceAuteur } from '../../lib/exercices'
 import { TYPES, estSondage, type QuestionEdition, type TypeQuestion } from './modele'
 
 type Niveau = 'decouverte' | 'intermediaire' | 'expert'
@@ -36,6 +38,7 @@ interface Proposition {
   libelle_max: string | null
   duree_secondes: number
   explication: string | null
+  exercice?: ExerciceAuteur | null
 }
 
 interface Ligne {
@@ -67,6 +70,7 @@ function versEdition(p: Proposition): QuestionEdition {
     maxReponses: 1,
     image: null,
     imagesChoix: null,
+    exercice: p.exercice ?? null,
     etapes: [],
   }
 }
@@ -408,6 +412,7 @@ export default function PanneauPropositions({ onAjouter, onFermer }: Props) {
                   })}
                 </ul>
               )}
+              {estExercice(l.courante.type) && l.courante.exercice && <ResumeExercice type={l.courante.type} exercice={l.courante.exercice} />}
               {l.courante.explication && (
                 <p className="rounded-champ border-2 border-l-8 border-vertFonce px-3 py-2 text-base">
                   <span className="font-semibold">Pourquoi ? </span>

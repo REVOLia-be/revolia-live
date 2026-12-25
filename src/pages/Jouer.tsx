@@ -25,6 +25,9 @@ import { supabase } from '../lib/supabase'
 import EncartRapport from '../composants/rapport/EncartRapport'
 import EcranAtelierParticipant from '../composants/atelier/EcranAtelierParticipant'
 import { GrilleChoixPhotos, PhotoQuestion, TuileResultat } from '../composants/PhotosParticipant'
+import SaisieExercice from '../composants/exercices/SaisieExercice'
+import CorrectionExercice from '../composants/exercices/CorrectionExercice'
+import { estExercice, formaterContribution, libelleReponseExercice, type ReponseExercice } from '../lib/exercices'
 import { formaterScore, lettre, useEtatSession, type EtatSession, type MonClassement, type MonScore, type NomMention } from '../lib/session'
 
 // Étape 1 : s'assurer qu'on est connecté et retrouver la session ACTUELLE du code.
@@ -348,7 +351,7 @@ function Ecran({
     }
     // Sondage : pas de bonne réponse, donc l'écran « Merci ! » (comme une échelle ou un nuage).
     const resultatsQuestion =
-      etat.question.type === 'qcm_multiple' ? <EcranResultatsMultiple etat={etat} /> : etat.question.type === 'qcm' ? <EcranResultats etat={etat} /> : <EcranResultatsLibre etat={etat} />
+      estExercice(etat.question.type) ? <EcranResultatsExercice etat={etat} /> : etat.question.type === 'qcm_multiple' ? <EcranResultatsMultiple etat={etat} /> : etat.question.type === 'qcm' ? <EcranResultats etat={etat} /> : <EcranResultatsLibre etat={etat} />
     return (
       <>
         {resultatsQuestion}
@@ -408,7 +411,7 @@ function EcranQuestion({
   const participantId = etat.moi?.participant_id
   useEffect(() => {
     if (!etat.a_repondu || rappel !== null || !participantId) return
-    if (!['qcm', 'qcm_multiple', 'sondage', 'sondage_multiple', 'echelle', 'nuage', 'ouverte'].includes(question.type)) return
+    if (!['qcm', 'qcm_multiple', 'sondage', 'sondage_multiple', 'echelle', 'nuage', 'ouverte', 'trous', 'relier', 'classer'].includes(question.type)) return
     let actif = true
     void supabase
       .from('reponses')
@@ -418,7 +421,7 @@ function EcranQuestion({
       .limit(1)
       .maybeSingle()
       .then(({ data }) => {
-        const valeur = data?.valeur as number | number[] | string | null | undefined
+        const valeur = data?.valeur as number | ReponseExercice | string | null | undefined
         if (actif && valeur != null) setRappel(libelleReponse(question, valeur))
       })
     return () => {
@@ -429,7 +432,7 @@ function EcranQuestion({
 
   const maxReponses = question.type === 'ouverte' ? Math.max(1, question.max_reponses ?? 1) : 1
   // Réponse que le réseau n'a pas laissé partir : elle est renvoyée toute seule (le serveur n'en garde qu'une par personne).
-  const [enAttente, setEnAttente] = useState<number | number[] | string | null>(null)
+  const [enAttente, setEnAttente] = useState<number | ReponseExercice | string | null>(null)
   useEffect(() => {
     if (enAttente === null || envoi || aRepondu || connexionPerdue) return
     const minuteur = window.setTimeout(() => void repondre(enAttente), 1500)
@@ -437,7 +440,7 @@ function EcranQuestion({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enAttente, envoi, aRepondu, connexionPerdue])
 
-  async function repondre(valeur: number | number[] | string): Promise<boolean> {
+  async function repondre(valeur: number | ReponseExercice | string): Promise<boolean> {
     if (envoi) return false
     setEnvoi(true)
     setErreur(null)
@@ -467,7 +470,7 @@ function EcranQuestion({
 
   // Fin du temps : si une réponse était prête (texte tapé, cases cochées) mais pas encore envoyée,
   // on l'envoie automatiquement (le serveur accepte encore 2 secondes après la fin).
-  const brouillon = useRef<number[] | string | null>(null)
+  const brouillon = useRef<ReponseExercice | string | null>(null)
   const envoiAutomatique = useRef(false)
   useEffect(() => {
     if (!tempsEcoule || aRepondu || envoiAutomatique.current || brouillon.current === null) return
@@ -475,7 +478,7 @@ function EcranQuestion({
     void repondre(brouillon.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tempsEcoule, aRepondu])
-  const garderBrouillon = (valeur: number[] | string) => {
+  const garderBrouillon = (valeur: ReponseExercice | string) => {
     brouillon.current = (typeof valeur === 'string' ? valeur.trim() : valeur.length) ? valeur : null
   }
 
@@ -545,7 +548,7 @@ function EcranQuestion({
     <>
       {question.image && <PhotoQuestion chemin={question.image} />}
       {question.enonce.trim() ? (
-        <h1 className={`entree-douce leading-tight [overflow-wrap:anywhere] ${tailleEnonce(question.enonce)}`}>{question.enonce}</h1>
+        <h1 className={`entree-douce leading-tight [overflow-wrap:anywhere] ${estExercice(question.type) ? 'text-2xl' : tailleEnonce(question.enonce)}`}>{question.enonce}</h1>
       ) : (
         <h1 className="sr-only">Question {question.ordre}</h1>
       )}
@@ -618,6 +621,7 @@ function EcranQuestion({
       {(question.type === 'qcm_multiple' || question.type === 'sondage_multiple') && (
         <ChoixMultiples question={question} bloque={bloque} onValider={repondre} onBrouillon={garderBrouillon} />
       )}
+      {estExercice(question.type) && <SaisieExercice question={question} bloque={bloque} onValider={repondre} onBrouillon={garderBrouillon} />}
       {question.type === 'echelle' && (
         <div className="flex flex-col gap-2">
           <div className="grid grid-cols-5 gap-2">
@@ -679,7 +683,8 @@ function tailleEnonce(texte: string): string {
 }
 
 // Rappel lisible de ce que la personne a envoyé.
-function libelleReponse(question: NonNullable<EtatSession['question']>, valeur: number | number[] | string): string {
+function libelleReponse(question: NonNullable<EtatSession['question']>, valeur: number | ReponseExercice | string): string {
+  if (estExercice(question.type)) return question.exercice && Array.isArray(valeur) ? libelleReponseExercice(question.type, question.exercice, valeur) : ''
   // Proposition en photo sans légende : « A » seulement (pas de tiret orphelin).
   // Sondage sans photo : le texte seul (aucune lettre n'est affichée, ni ici ni à l'écran).
   const sansLettre = (question.type === 'sondage' || question.type === 'sondage_multiple') && !question.images_choix
@@ -692,7 +697,7 @@ function libelleReponse(question: NonNullable<EtatSession['question']>, valeur: 
         ? `Photo ${lettre(i)}`
         : lettre(i)
   if ((question.type === 'qcm_multiple' || question.type === 'sondage_multiple') && Array.isArray(valeur)) {
-    return [...valeur].sort((a, b) => a - b).map(nom).join(' ; ')
+    return (valeur as number[]).slice().sort((a, b) => a - b).map(nom).join(' ; ')
   }
   if (typeof valeur === 'number' && (question.type === 'qcm' || question.type === 'sondage')) return nom(valeur)
   if (question.type === 'echelle') return `${valeur} sur 5`
@@ -962,7 +967,7 @@ function EcranResultatsMultiple({ etat }: { etat: EtatSession }) {
   if (!resultats || !resultats.bonnes_reponses) return <h1 className="text-3xl">{t("Regarde l'écran", "Regardez l'écran")}</h1>
 
   const bonnes = resultats.bonnes_reponses
-  const mes = Array.isArray(resultats.ma_reponse) ? resultats.ma_reponse : []
+  const mes = Array.isArray(resultats.ma_reponse) ? (resultats.ma_reponse as number[]) : []
   const aRepondu = Array.isArray(resultats.ma_reponse)
   const exact = aRepondu && resultats.est_correcte === true
   const presque = aRepondu && !exact && resultats.presque === true
@@ -1002,6 +1007,43 @@ function EcranResultatsMultiple({ etat }: { etat: EtatSession }) {
           ))}
         </div>
       )}
+      {etat.celebration && <EncartCelebration texte={etat.celebration} />}
+      <BlocPourquoi texte={resultats.explication} />
+      <Attente etat={etat} />
+    </>
+  )
+}
+
+// Phrases à trous, relier, classer : la part juste compte, on la nomme toujours (« 4 sur 5 »).
+function EcranResultatsExercice({ etat }: { etat: EtatSession }) {
+  const t = useTexte()
+  const question = etat.question!
+  const resultats = etat.resultats
+  if (!resultats?.solution || !question.exercice || !estExercice(question.type)) return <h1 className="text-3xl">{t("Regarde l'écran", "Regardez l'écran")}</h1>
+
+  const detail = resultats.mon_detail ?? null
+  const justes = detail?.filter(Boolean).length ?? 0
+  const exact = detail !== null && justes === detail.length
+  const contribution = formaterContribution(resultats.ma_contribution ?? 1)
+
+  return (
+    <>
+      <Mascotte etat={exact ? 'bravo' : 'encouragement'} taille={132} anime />
+      {exact ? (
+        <Statut pastille="coche" tracee titre="Tout est juste !" sous={`+${contribution} pour la salle`} />
+      ) : detail && justes > 0 ? (
+        <Statut pastille="ampoule" titre={`${justes} sur ${detail.length}`} sous={`+${contribution} pour la salle`} />
+      ) : detail ? (
+        <Statut pastille="ampoule" titre="Pas tout à fait" sous={`+${contribution} pour la salle quand même`} />
+      ) : (
+        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
+      )}
+      <CorrectionExercice
+        type={question.type}
+        contenu={question.exercice}
+        solution={resultats.solution}
+        reponse={Array.isArray(resultats.ma_reponse) ? resultats.ma_reponse : null}
+      />
       {etat.celebration && <EncartCelebration texte={etat.celebration} />}
       <BlocPourquoi texte={resultats.explication} />
       <Attente etat={etat} />
@@ -1360,13 +1402,13 @@ function Parcours({ score }: { score: MonScore }) {
         )}
         {score.qcm_poses > 0 && (
           <li>
-            Bonnes réponses aux QCM : <strong>{score.qcm_justes}</strong> sur {score.qcm_poses}
+            Bonnes réponses : <strong>{score.qcm_justes}</strong> sur {score.qcm_poses}
             {score.qcm_presque > 0 && ` (et ${score.qcm_presque} presque)`}
           </li>
         )}
         {score.contribution > 0 && (
           <li>
-            {t('Ta contribution', 'Votre contribution')} à la jauge de la salle : <strong>+{score.contribution}</strong>
+            {t('Ta contribution', 'Votre contribution')} à la jauge de la salle : <strong>+{formaterContribution(score.contribution)}</strong>
           </li>
         )}
       </ul>

@@ -1,12 +1,24 @@
 // Modèle d'édition d'un quiz + validation qui reflète les contraintes CHECK de la base.
 
 import { LIMITES_ATELIER, estLienHttps, type FichierAtelier, type LienAtelier, type PromptAtelier } from '../../lib/atelier'
+import {
+  CONSIGNE_EXERCICE,
+  DUREE_EXERCICE,
+  estExercice,
+  nettoyerExercice,
+  nouvelExercice,
+  validerExercice,
+  type ExerciceAuteur,
+} from '../../lib/exercices'
 
-export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
+export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
 
 export const TYPES: { valeur: TypeQuestion; libelle: string }[] = [
   { valeur: 'qcm', libelle: 'Choix multiple (une bonne réponse)' },
   { valeur: 'qcm_multiple', libelle: 'Choix multiple (plusieurs bonnes réponses)' },
+  { valeur: 'trous', libelle: 'Phrases à trous' },
+  { valeur: 'relier', libelle: 'Relier des éléments' },
+  { valeur: 'classer', libelle: 'Classer dans des cases' },
   { valeur: 'sondage', libelle: 'Sondage (un seul choix)' },
   { valeur: 'sondage_multiple', libelle: 'Sondage (plusieurs choix)' },
   { valeur: 'nuage', libelle: 'Nuage de mots' },
@@ -57,6 +69,8 @@ export interface QuestionEdition {
   // « Propositions en photos » (QCM) : null = option désactivée ; sinon une entrée par proposition, '' = photo pas encore ajoutée.
   // Toujours de la même longueur que `choix` et dans le même ordre.
   imagesChoix: string[] | null
+  /** Phrases à trous, relier, classer : le contenu de l'exercice, réponses comprises (null pour les autres types). */
+  exercice: ExerciceAuteur | null
   /** Atelier seulement : étapes dans l'ordre. `enonce` = titre de l'atelier, `explication` = consigne générale (facultative). */
   etapes: EtapeEdition[]
 }
@@ -204,18 +218,19 @@ export function nouvelleQuestion(type: TypeQuestion): QuestionEdition {
   return {
     id: crypto.randomUUID(),
     type,
-    enonce: '',
+    enonce: estExercice(type) ? CONSIGNE_EXERCICE[type] : '',
     choix: type === 'qcm' || type === 'sondage' ? ['', ''] : estMultiple(type) ? ['', '', ''] : [],
     bonne: null,
     bonnes: [],
     annoncerNombre: true,
     libelleMin: '',
     libelleMax: '',
-    duree: 30,
+    duree: estExercice(type) ? DUREE_EXERCICE[type] : 30,
     explication: '',
     maxReponses: 1,
     image: null,
     imagesChoix: null,
+    exercice: estExercice(type) ? nouvelExercice(type) : null,
     etapes: type === 'atelier' ? [nouvelleEtape()] : [],
   }
 }
@@ -227,6 +242,7 @@ export function dupliquerQuestion(q: QuestionEdition): QuestionEdition {
     id: crypto.randomUUID(),
     etapes: q.etapes.map((e) => ({ ...e, id: crypto.randomUUID(), fichiers: [...e.fichiers], liens: [...e.liens], prompts: [...e.prompts] })),
     choix: [...q.choix], bonnes: [...q.bonnes], imagesChoix: q.imagesChoix ? [...q.imagesChoix] : null,
+    exercice: q.exercice ? structuredClone(q.exercice) : null,
   }
 }
 
@@ -330,6 +346,7 @@ export interface LigneQuestion {
   max_reponses?: number | null
   image_question?: string | null
   images_choix?: string[] | null
+  exercice?: ExerciceAuteur | null
 }
 
 export function depuisLigne(l: LigneQuestion, etapes: EtapeEdition[] = []): QuestionEdition {
@@ -348,6 +365,7 @@ export function depuisLigne(l: LigneQuestion, etapes: EtapeEdition[] = []): Ques
     maxReponses: l.max_reponses ?? 1,
     image: l.image_question ?? null,
     imagesChoix: l.images_choix ?? null,
+    exercice: l.exercice ?? null,
     etapes,
   }
 }
@@ -374,6 +392,7 @@ export function versLigne(q: QuestionEdition, quizId: string, ordre: number) {
     max_reponses: q.type === 'ouverte' ? q.maxReponses : 1,
     image_question: atelier ? null : q.image || null,
     images_choix: qcm && q.imagesChoix ? q.imagesChoix.map((c) => c.trim()) : null,
+    exercice: estExercice(q.type) && q.exercice ? nettoyerExercice(q.type, q.exercice) : null,
   }
 }
 
@@ -385,6 +404,8 @@ export interface ErreursQuestion {
   explication?: string
   maxReponses?: string
   photosChoix?: string
+  /** Phrases à trous, relier, classer : ce qu'il reste à corriger. */
+  exercice?: string
   /** Atelier : au moins une étape. */
   etapes?: string
   /** Atelier : une entrée par étape (même ordre). */
@@ -428,6 +449,10 @@ export function validerQuestion(q: QuestionEdition): ErreursQuestion {
         e.bonne = 'Coche au moins 2 bonnes réponses. Pour une seule bonne réponse, passe la question en « une bonne réponse ».'
       }
     }
+  }
+  if (estExercice(q.type)) {
+    const erreur = validerExercice(q.type, q.exercice)
+    if (erreur) e.exercice = erreur
   }
   if (q.type === 'echelle') {
     if (q.libelleMin.trim().length > LIMITES.libelleEchelle || q.libelleMax.trim().length > LIMITES.libelleEchelle) {
