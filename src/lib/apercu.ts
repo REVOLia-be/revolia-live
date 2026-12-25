@@ -5,6 +5,7 @@
 // (appelerRpc y est bloqué), sans session, sans participant et avec une horloge figée.
 // La bonne réponse n'est JAMAIS transmise : l'aperçu montre l'état « avant réponse », comme le voit la salle.
 import type { QuestionEdition } from '../composants/edition/modele'
+import { contenuPourApercu, estExercice } from './exercices'
 import type { ChartesSession, OrganisateurSession } from './charte'
 import type { EtatSession, QuestionCourante } from './session'
 import type { ModeProjection } from './projection'
@@ -39,6 +40,7 @@ export function questionPourApercu(q: QuestionEdition, numero: number): Question
     image: q.image,
     images_choix: propositions && q.imagesChoix ? q.imagesChoix.map((c) => c || '') : null,
     choix: propositions ? q.choix : null,
+    exercice: estExercice(q.type) && q.exercice ? contenuPourApercu(q.type, q.exercice) : null,
     libelle_min: q.type === 'echelle' ? q.libelleMin : null,
     libelle_max: q.type === 'echelle' ? q.libelleMax : null,
     duree_secondes: q.duree,

@@ -118,7 +118,7 @@ function SectionChiffres({ bilan }: { bilan: Bilan }) {
       <Chiffre valeur={bilan.nb_participants} libelle={bilan.nb_participants > 1 ? 'participants' : 'participant'} />
       <Chiffre valeur={bilan.nb_reponses} libelle={bilan.nb_reponses > 1 ? 'réponses' : 'réponse'} />
       {bilan.taux_reussite_qcm != null && (
-        <Chiffre valeur={`${bilan.taux_reussite_qcm} %`} libelle="de bonnes réponses aux QCM" />
+        <Chiffre valeur={`${bilan.taux_reussite_qcm} %`} libelle="de bonnes réponses" />
       )}
     </div>
   )

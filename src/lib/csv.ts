@@ -4,7 +4,7 @@
 
 export interface LigneExport {
   question_ordre: number
-  question_type: 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'nuage' | 'ouverte' | 'echelle'
+  question_type: 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'nuage' | 'ouverte' | 'echelle'
   question: string
   pseudo: string
   table_nom: string | null
@@ -14,6 +14,8 @@ export interface LigneExport {
   repondu_le: string
   /** Mode compétition : points gagnés par cette réponse (absent sinon). */
   points?: number | null
+  /** Exercices : part juste de la réponse, de 0 à 1 (absent ou null sinon). */
+  score?: number | string | null
 }
 
 // Propositions d'une question QCM par numéro d'ordre : sert à nommer « Photo A », « Photo B »… les propositions
@@ -40,6 +42,9 @@ const TYPES: Record<LigneExport['question_type'], string> = {
   qcm_multiple: 'Choix multiple (plusieurs réponses)',
   sondage: 'Sondage (un choix)',
   sondage_multiple: 'Sondage (plusieurs choix)',
+  trous: 'Phrases à trous',
+  relier: 'Relier',
+  classer: 'Classer',
   nuage: 'Nuage de mots',
   ouverte: 'Question ouverte',
   echelle: 'Échelle',
@@ -65,6 +70,14 @@ function formaterTemps(valeur: number | string | null): string {
   const n = Number(valeur)
   if (Number.isNaN(n)) return ''
   return n.toFixed(1).replace('.', ',')
+}
+
+// « Oui », « Non », ou « En partie (80 %) » pour un exercice réussi en partie.
+function formaterCorrecte(l: LigneExport): string {
+  if (l.est_correcte === null || l.est_correcte === undefined) return ''
+  if (l.est_correcte) return 'Oui'
+  const part = Math.round(Number(l.score ?? 0) * 100)
+  return part > 0 ? `En partie (${part} %)` : 'Non'
 }
 
 const photoN = (i: number) => `Photo ${String.fromCharCode(65 + i)}`
@@ -107,7 +120,7 @@ export function construireCsv(lignes: LigneExport[], photos: Map<number, Proposi
       l.pseudo ?? '',
       l.table_nom ?? '',
       reponsePhoto(l.reponse, l.question_type, photos.get(l.question_ordre)) ?? '',
-      l.est_correcte === null || l.est_correcte === undefined ? '' : l.est_correcte ? 'Oui' : 'Non',
+      formaterCorrecte(l),
       formaterTemps(l.temps_secondes),
       formaterDateCsv(l.repondu_le),
       ...(avecPoints ? [String(l.points ?? 0)] : []),

@@ -261,6 +261,15 @@
 }
 .entree-douce { animation: entree-douce 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
+/* Exercices (phrases à trous, relier, classer) : élément tenu, sa copie sous le doigt, cible survolée. */
+.exo-fantome {
+  position: fixed; z-index: 60; margin: 0; pointer-events: none; rotate: -2deg; opacity: 0.96;
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--couleur-encre) 35%, transparent);
+}
+.exo-pris { opacity: 0.25; }
+.exo-survol { outline: 4px solid var(--couleur-vert-clair); outline-offset: 2px; }
+.exo-element { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
 /* Petit libellé au-dessus d'un titre (« Question 3 sur 10 », « Bilan de la salle ») : capitales courtes, très gras. */
 .surtitre {
   font-family: var(--police-titre);

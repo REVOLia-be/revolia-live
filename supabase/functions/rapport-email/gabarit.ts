@@ -109,7 +109,7 @@ export function construireEmail(d: DonneesRapport): { html: string; text: string
   const largeur = deux ? '48%' : '100%'
   const stats: string[] = []
   if (nbQ !== null) stats.push(statistique(String(nbQ), nbQ > 1 ? 'questions explorées ensemble' : 'question explorée ensemble', largeur))
-  if (nbB !== null) stats.push(statistique(String(nbB), nbB > 1 ? 'bonnes réponses aux QCM' : 'bonne réponse aux QCM', largeur))
+  if (nbB !== null) stats.push(statistique(String(nbB), nbB > 1 ? 'bonnes réponses' : 'bonne réponse', largeur))
   const blocStats = stats.length === 0 ? '' : `<tr><td class="px" style="padding:22px 44px 8px;">
  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
   ${stats.join(`\n  <td class="statgap" width="4%" style="font-size:0;line-height:0;">&nbsp;</td>\n  `)}
@@ -208,7 +208,7 @@ ${pied}
   ]
   if (ligneDate) lignes.push(ligneDate)
   if (nbQ !== null) lignes.push(`${nbQ} question(s) explorée(s) ensemble`)
-  if (nbB !== null) lignes.push(`${nbB} bonne(s) réponse(s) aux QCM`)
+  if (nbB !== null) lignes.push(`${nbB} bonne(s) réponse(s)`)
   lignes.push(
     '',
     'Voir mon rapport complet (tes réponses, les bonnes réponses et le « Pourquoi ? » de chaque question) :',

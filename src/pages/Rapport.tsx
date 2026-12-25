@@ -5,6 +5,8 @@ import Photo from '../composants/Photo'
 import { Ampoule } from '../composants/Pictos'
 import ProchainesEtapes from '../composants/rapport/ProchainesEtapes'
 import { messageErreur } from '../lib/erreurs'
+import CorrectionExercice from '../composants/exercices/CorrectionExercice'
+import { elementsJustes, estExercice, type ReponseExercice } from '../lib/exercices'
 import { formaterDate, lireRapportParJeton, type QuestionRapport, type RapportComplet } from '../lib/rapport'
 
 // Page publique du rapport : accessible sans connexion, grâce au jeton secret du lien. Imprimable (« Enregistrer en PDF »).
@@ -14,6 +16,9 @@ const TYPES: Record<string, string> = {
   qcm_multiple: 'QCM · plusieurs réponses',
   sondage: 'Sondage',
   sondage_multiple: 'Sondage · plusieurs choix',
+  trous: 'Phrases à trous',
+  relier: 'Relier',
+  classer: 'Classer',
   nuage: 'Nuage de mots · pas de bonne réponse',
   echelle: 'Échelle · pas de bonne réponse',
   ouverte: 'Question ouverte · pas de bonne réponse',
@@ -33,7 +38,11 @@ function aRepondu(q: QuestionRapport): boolean {
 }
 
 function qcmJuste(q: QuestionRapport): boolean | null {
-  if (!estQcm(q) || !q.bonnes_reponses) return null
+  if (!q.bonnes_reponses) return null
+  if (estExercice(q.type) && q.exercice) {
+    return elementsJustes(q.type, q.exercice, q.bonnes_reponses, (q.mes_reponses ?? []) as ReponseExercice).every(Boolean)
+  }
+  if (!estQcm(q)) return null
   const mes = new Set(indices(q))
   return mes.size === q.bonnes_reponses.length && q.bonnes_reponses.every((b) => mes.has(b))
 }
@@ -86,13 +95,13 @@ function Document({ rapport }: { rapport: RapportComplet }) {
   const questions = rapport.questions ?? []
   const { jour, date } = formaterDate(rapport.date)
   const nbReponses = questions.filter(aRepondu).length
-  const qcm = questions.filter((q) => estQcm(q) && q.bonnes_reponses)
+  const qcm = questions.filter((q) => (estQcm(q) || estExercice(q.type)) && q.bonnes_reponses)
   const qcmJustes = qcm.filter((q) => qcmJuste(q)).length
   const toutRepondu = questions.length > 0 && nbReponses === questions.length
   const prenom = rapport.pseudo ?? ''
   const stats = [
     { valeur: String(questions.length), libelle: 'questions explorées ensemble' },
-    ...(qcm.length > 0 ? [{ valeur: `${qcmJustes}/${qcm.length}`, libelle: 'bonnes réponses aux QCM' }] : []),
+    ...(qcm.length > 0 ? [{ valeur: `${qcmJustes}/${qcm.length}`, libelle: 'bonnes réponses' }] : []),
     { valeur: `${nbReponses}/${questions.length}`, libelle: 'questions auxquelles tu as répondu' },
   ]
 
@@ -227,6 +236,16 @@ function PhotoRapport({ chemin, alt, className = '' }: { chemin: string; alt: st
 
 function ReponsesQuestion({ q }: { q: QuestionRapport }) {
   if (estQcm(q)) return <ListeChoix q={q} />
+  if (estExercice(q.type)) {
+    if (!q.exercice || !q.bonnes_reponses) return null
+    const reponse = (q.mes_reponses ?? []) as ReponseExercice
+    return (
+      <div className="mt-[18px]">
+        <CorrectionExercice type={q.type} contenu={q.exercice} solution={q.bonnes_reponses} reponse={reponse.length > 0 ? reponse : null} />
+        {reponse.length === 0 && <p className="mt-3 text-sm text-sourdine">Tu n'as pas répondu à cette question.</p>}
+      </div>
+    )
+  }
   const mes = (q.mes_reponses ?? []).map(String).filter((t) => t.trim())
 
   if (q.type === 'echelle') return <Echelle q={q} valeur={Number(q.mes_reponses?.[0])} />

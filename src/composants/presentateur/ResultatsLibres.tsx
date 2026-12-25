@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { QuestionCourante, ResultatsQuestion } from '../../lib/session'
 import { useMasquage } from '../../lib/masquage'
 import BoutonMasquer from './BoutonMasquer'
+import { ResultatsExerciceProjetes } from '../exercices/ExerciceProjete'
+import { estExercice } from '../../lib/exercices'
 import NuageDeMots from './NuageDeMots'
 
 interface Props {
@@ -11,8 +13,11 @@ interface Props {
   dense?: boolean
 }
 
-// Résultats des questions sans bonne réponse : nuage, ouverte, échelle.
+// Résultats qui ne sont pas une liste de propositions : exercices, nuage, ouverte, échelle.
 export default function ResultatsLibres({ question, resultats, dense = false }: Props) {
+  if (estExercice(question.type)) {
+    return question.exercice ? <ResultatsExerciceProjetes type={question.type} contenu={question.exercice} resultats={resultats} /> : null
+  }
   if (question.type === 'nuage') return <NuageDeMots mots={resultats.mots ?? []} />
   if (question.type === 'echelle') return <BarresEchelle question={question} resultats={resultats} />
   return <MurDeCartes resultats={resultats} dense={dense} />
