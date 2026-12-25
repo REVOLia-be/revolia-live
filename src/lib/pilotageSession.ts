@@ -36,6 +36,10 @@ interface Options {
   pageMur: (sens: 1 | -1) => void
   /** Fermeture de la question à la fin du temps (désactivée dans l'aperçu miniature de la régie). */
   fermetureAuto?: boolean
+  /** Mise en scène avant l'ouverture d'une question (décompte 3, 2, 1) : la commande part ensuite, le temps de réponse est entier. */
+  avantOuverture?: () => Promise<void>
+  /** Termine l'animation en cours, s'il y en a une (vrai) : l'action principale n'est alors pas exécutée. */
+  terminerAnimation?: () => boolean
 }
 
 export function usePilotageSession(o: Options) {
@@ -55,6 +59,8 @@ export function usePilotageSession(o: Options) {
     setInfo(null)
   }, [etape])
 
+  const avantOuverture = useRef(o.avantOuverture)
+  avantOuverture.current = o.avantOuverture
   const commande = useCallback(
     async (nom: CommandePilotage) => {
       if (!etat || enCoursRef.current) return
@@ -64,6 +70,7 @@ export function usePilotageSession(o: Options) {
       setErreurReseau(false)
       setInfo(null)
       try {
+        if (nom === 'ouvrir_question') await avantOuverture.current?.()
         await piloter(sessionId, nom, etapeDe(etat))
       } catch (e) {
         if (estCommandeDepassee(e)) setInfo("La session avait déjà avancé (double clic ou autre écran) : rien n'a été changé, l'affichage est à jour.")
@@ -130,7 +137,19 @@ export function usePilotageSession(o: Options) {
   const allerSection = (i: number) => o.choisirSectionBilan(Math.max(0, Math.min(i, derniereSection)))
 
   // --- Action principale et actions secondaires de l'étape courante -------------------------------
-  const actions = etat ? actionsDuMoment(etat) : { principale: null, secondaires: [] as Action[] }
+  // Pendant une animation (la révélation), « Suivant » la termine d'abord : la réponse n'est jamais sautée.
+  const brutes = etat ? actionsDuMoment(etat) : { principale: null, secondaires: [] as Action[] }
+  const faire = brutes.principale?.faire
+  const actions = {
+    principale: brutes.principale && {
+      ...brutes.principale,
+      faire: () => {
+        if (!enCoursRef.current && o.terminerAnimation?.()) return
+        faire?.()
+      },
+    },
+    secondaires: brutes.secondaires,
+  }
   function actionsDuMoment(e: EtatSession): { principale: Action | null; secondaires: Action[] } {
     const q = e.question
     const dernier = !q || q.ordre >= e.nb_questions

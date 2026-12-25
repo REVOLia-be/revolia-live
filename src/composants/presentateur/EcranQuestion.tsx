@@ -1,22 +1,27 @@
+import { Fragment, useEffect, useRef } from 'react'
 import Photo from '../Photo'
 import ZonesEcran from './ZonesEcran'
 import ContenuAjuste from './ContenuAjuste'
 import { aPropositions, estSondage, lettre, type EtatSession } from '../../lib/session'
 import { useTexte } from '../../lib/adresse'
-import { dureeEffective } from '../../lib/horloge'
+import { dureeEffective, lireDate } from '../../lib/horloge'
+import { sons } from '../../lib/sons'
 import HorlogeRonde from '../HorlogeRonde'
+import { useScene } from '../scene/Scene'
 
 interface Props {
   etat: EtatSession
   secondes: number | null
   /** Question ouverte à réponses multiples : nombre total de réponses reçues (null = pas encore connu). */
   totalReponses?: number | null
+  /** Heure du serveur − heure de l'ordinateur, en ms (pour vider l'horloge sans à-coups). */
+  decalage?: number
 }
 
 // Part de la largeur donnée à la photo de la question quand elle est à côté des propositions, selon la disposition (0 = la plus aérée).
 const LARGEUR_PHOTO = ['w-[42%]', 'w-[34%]', 'w-[28%]']
 
-export default function EcranQuestion({ etat, secondes, totalReponses = null }: Props) {
+export default function EcranQuestion({ etat, secondes, totalReponses = null, decalage = 0 }: Props) {
   const t = useTexte()
   const question = etat.question!
   const qcm = aPropositions(question.type) // QCM ou sondage : les propositions s'affichent
@@ -25,6 +30,75 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null }: 
   const aEnonce = question.enonce.trim().length > 0
   const nbChoix = question.choix?.length ?? 0
   const multiples = question.type === 'ouverte' && (question.max_reponses ?? 1) > 1
+
+  // --- Scène vivante : le sable de l'horloge, et une lumière par personne qui a répondu (sans dire qui, ni quoi) ---
+  const { moteur } = useScene()
+  const horloge = useRef<HTMLDivElement>(null)
+  const places = useRef<HTMLDivElement>(null)
+  const attendus = Math.max(etat.nb_participants, question.nb_reponses)
+  const refAttendus = useRef(attendus)
+  refAttendus.current = attendus
+  const fin = question.fin_reponses_le
+  const refDecalage = useRef(decalage)
+  refDecalage.current = decalage
+
+  useEffect(() => {
+    if (!moteur) return
+    // Les grains du décompte éclatent, puis l'horloge se forme.
+    moteur.assombrir(0)
+    moteur.disperser(2000)
+    moteur.onde(window.innerWidth / 2, window.innerHeight / 2, 1000, 12)
+    sons.depart()
+    const m = window.setTimeout(() => {
+      const el = horloge.current?.querySelector('[data-horloge]')
+      if (!el || !fin) return
+      const total = dureeEffective(question) * 1000
+      const partir = lireDate(fin)
+      moteur.definirSablier({ el, part: () => Math.min(1, Math.max(0, (partir - (Date.now() + refDecalage.current)) / total)) })
+    }, 900)
+    return () => {
+      window.clearTimeout(m)
+      moteur.definirSablier(null)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moteur, question.id, fin])
+
+  // Une place par personne dans la salle ; une lumière s'y pose à chaque réponse.
+  const premiere = useRef(true)
+  useEffect(() => {
+    const el = places.current
+    if (!moteur || !el) return
+    const rayon = () => Math.max(2.5, Math.min(el.clientHeight * 0.42, (el.clientWidth / Math.max(1, refAttendus.current)) * 0.36))
+    const ou = (i: number, r: DOMRect): [number, number] => {
+      const pas = Math.min(r.height * 1.25, r.width / Math.max(1, refAttendus.current))
+      return [r.left + pas * (i + 0.5), r.top + r.height / 2]
+    }
+    moteur.definirAlveoles({ el, ou, total: attendus, rayon })
+    for (const id of moteur.identifiants()) if (!id.startsWith('reponse-') || Number(id.slice(8)) >= question.nb_reponses) moteur.retirer(id)
+    for (let i = 0; i < question.nb_reponses; i++) {
+      const id = `reponse-${i}`
+      const ancre = { el, ou: (r: DOMRect) => ou(i, r) }
+      if (moteur.existe(id)) moteur.envoyer(id, ancre, { rayon: rayon() })
+      else if (premiere.current) moteur.poser(id, ancre, { rayon: rayon() })
+      else
+        moteur.lancer(id, ancre, {
+          rayon: rayon(),
+          impact: () => {
+            const [x, y] = ou(i, el.getBoundingClientRect())
+            moteur.onde(x, y, 55, 3)
+            sons.tintement(i)
+            if (i + 1 < refAttendus.current) return
+            // Tout le monde a répondu : une vague traverse la salle.
+            sons.complet()
+            for (let j = 0; j <= i; j++) window.setTimeout(() => moteur.regler(`reponse-${j}`, { saut: 420 }), 250 + j * 22)
+          },
+        })
+    }
+    premiere.current = false
+  }, [moteur, question.id, question.nb_reponses, attendus])
+  useEffect(() => () => moteur?.definirAlveoles(null), [moteur])
+
+  const complet = !multiples && etat.nb_participants > 1 && question.nb_reponses >= etat.nb_participants
 
   return (
     <ZonesEcran code={etat.code}>
@@ -69,7 +143,7 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null }: 
             qcm && !imagesChoix ? (
               <ul className={`grid shrink-0 gap-[1.5vh] ${deuxColonnes && !image ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {(question.choix ?? []).map((texte, i) => (
-                  <li key={i} className="entree-douce flex items-center gap-[1.4vw] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[1.4vw] py-[1.6vh]" style={{ animationDelay: `${i * 60}ms` }}>
+                  <li key={i} className={`${moteur ? 'entree-cote' : 'fondu-doux'} flex items-center gap-[1.4vw] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[1.4vw] py-[1.6vh]`} style={{ animationDelay: `${moteur ? 450 + i * 80 : i * 60}ms` }}>
                     {/* Sondage : un avis, pas de lettre (le téléphone n'en affiche pas non plus). */}
                     {!estSondage(question.type) && (
                       <span className="flex h-[1.6em] w-[1.6em] shrink-0 items-center justify-center rounded-[0.35em] bg-pPastille font-titre !font-extrabold text-pSurPastille">
@@ -88,7 +162,7 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null }: 
               <p className="mb-[0.6vh] font-titre [font-size:max(0.45em,14px)] !font-extrabold uppercase tracking-[0.08em] text-pAccent">
                 Question {question.ordre} sur {etat.nb_questions}
               </p>
-              {aEnonce && <h1 data-texte-principal className="[overflow-wrap:anywhere] text-[0.95em] leading-tight">{question.enonce}</h1>}
+              {aEnonce && <h1 data-texte-principal className="[overflow-wrap:anywhere] text-[0.95em] leading-tight">{moteur ? <MotsPoses texte={question.enonce} /> : question.enonce}</h1>}
               {!aEnonce && <h1 className="sr-only">Question {question.ordre} sur {etat.nb_questions}</h1>}
               <p className="mt-[0.5vh] [font-size:max(0.5em,14px)]">
                 {estSondage(question.type) ? (
@@ -112,7 +186,9 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null }: 
               </p>
             </div>
             {/* Horloge ronde dans une zone stable de l'en-tête (même temps que la régie et les téléphones). */}
-            <HorlogeRonde key={question.id} secondes={secondes} duree={dureeEffective(question)} taille="min(16vh, 10vw)" />
+            <div ref={horloge} className={`shrink-0 ${moteur ? 'horloge-sable' : ''}`}>
+              <HorlogeRonde key={question.id} secondes={secondes} duree={dureeEffective(question)} taille="min(16vh, 10vw)" />
+            </div>
           </div>
 
           {image || imagesChoix ? (
@@ -137,6 +213,8 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null }: 
                     </>
                   )}
                 </>
+              ) : complet ? (
+                'Tout le monde a répondu'
               ) : (
                 <>
                   {question.nb_reponses} / {etat.nb_participants} réponses
@@ -144,7 +222,9 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null }: 
               )}
             </p>
             {/* Barre de participation : seulement avec un nombre de participants connu (jamais un chiffre inventé). */}
-            {!multiples && etat.nb_participants > 0 && (
+            {moteur && etat.nb_participants > 0 ? (
+              <div ref={places} aria-hidden="true" data-ignorer-debordement className="h-[2.8vh] min-w-0 flex-1" />
+            ) : !multiples && etat.nb_participants > 0 && (
               <div aria-hidden="true" className="h-[1.2vh] min-w-0 flex-1 overflow-hidden rounded-pilule bg-pPiste">
                 <div
                   className="h-full rounded-pilule bg-pJauge transition-[width] duration-500 ease-out"
@@ -158,5 +238,23 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null }: 
         }}
       </ContenuAjuste>
     </ZonesEcran>
+  )
+}
+
+// Énoncé : les mots se posent l'un après l'autre (0,9 s en tout au plus), puis plus rien ne bouge pendant la lecture.
+function MotsPoses({ texte }: { texte: string }) {
+  const mots = texte.split(' ')
+  const pas = Math.min(45, 600 / mots.length)
+  return (
+    <>
+      {mots.map((m, i) => (
+        <Fragment key={i}>
+          <span className="mot-pose" style={{ animationDelay: `${120 + i * pas}ms` }}>
+            {m}
+          </span>
+          {i < mots.length - 1 ? ' ' : ''}
+        </Fragment>
+      ))}
+    </>
   )
 }

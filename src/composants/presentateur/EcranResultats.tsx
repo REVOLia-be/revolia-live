@@ -8,6 +8,7 @@ import ContenuAjuste from './ContenuAjuste'
 import ResultatsLibres from './ResultatsLibres'
 import MomentCelebration, { DELAI_BANDEAU_MS } from './MomentCelebration'
 import { dejaJoue, marquerJoue, mouvementReduit } from './elementsCelebration'
+import { useRevelation } from './useRevelation'
 import { aPropositions, estSondage, lettre, type EtatSession } from '../../lib/session'
 
 interface Props {
@@ -30,11 +31,11 @@ function BandeauCelebration({ texte, anime }: { texte: string; anime: boolean })
   )
 }
 
-function BlocPourquoiProjete({ texte, dessous }: { texte: string; dessous: boolean }) {
+function BlocPourquoiProjete({ texte, dessous, cache = false }: { texte: string; dessous: boolean; cache?: boolean }) {
   // Carte à part du tableau des votes : fond de carte, contour de la marque. Mascotte en clin d'œil (REVOLia seulement :
   // le composant ne rend rien sous une charte partenaire).
   return (
-    <section className={`entree-douce mb-[4px] flex shrink-0 flex-col rounded-carte border-2 border-pMarque bg-pCarte p-[1.4vw] text-pSurCarte ${dessous ? 'w-full' : 'w-[40%] self-center'}`}>
+    <section className={`${cache ? 'invisible' : 'fondu-doux'} mb-[0.25em] flex shrink-0 flex-col rounded-carte border-2 border-pMarque bg-pCarte p-[1.4vw] text-pSurCarte ${dessous ? 'w-full' : 'w-[40%] self-center'}`}>
       <div className="mb-[0.8vh] flex shrink-0 items-center justify-between gap-[1vw]">
         <h2 className="flex items-center gap-[0.8vw] text-[0.8em] leading-tight text-pSurCarte">
           <span className="flex h-[1.3em] w-[1.3em] shrink-0 items-center justify-center rounded-pilule bg-pPastille text-pSurPastille">
@@ -81,9 +82,23 @@ export default function EcranResultats({ etat }: Props) {
   const nbExacts = multiple ? Math.round(((resultats?.taux_reussite ?? 0) * total) / 100) : 0
   const nbBonnesChoix = multiple ? (resultats?.bonnes_reponses ?? []).length : 0
 
+  // Révélation (scène vivante) : les réponses tombent une par une, un silence, puis la bonne réponse s'allume.
+  // Tant qu'elle n'est pas révélée, rien dans la page ne la trahit : ni la place, ni la graisse, ni le résumé.
+  const bonnes = sondage ? [] : multiple ? (resultats?.bonnes_reponses ?? []) : resultats?.bonne_reponse !== undefined ? [resultats.bonne_reponse] : []
+  const { phase, comptes, vise, lumieres } = useRevelation({
+    cle: cleCelebration,
+    question: question.id,
+    zone: refResultats,
+    repartition: aPropositions(question.type) ? repartition : null,
+    bonnes,
+    reponses: total,
+  })
+  const revelee = phase === 'fini'
+  const classeRevelee = revelee ? 'fondu-doux' : 'invisible'
+
   return (
     <ZonesEcran code={etat.code}>
-      {celebre && jouer && <MomentCelebration texte={etat.celebration!} cibleRef={refResultats} />}
+      {celebre && revelee && jouer && <MomentCelebration texte={etat.celebration!} cibleRef={refResultats} />}
       <div ref={refResultats} className="flex min-h-0 flex-1 flex-col">
       <ContenuAjuste cle={`resultats-${question.id}`} niveaux={3} plancherEm={0.6}>
         {(niveau) => {
@@ -118,7 +133,7 @@ export default function EcranResultats({ etat }: Props) {
                   )}
                   {/* Résumé calculé par le produit (aucun chiffre inventé), sous la question qui reste le contexte. */}
                   {aPropositions(question.type) && resultats && (
-                    <p className="mt-[0.6vh] text-[0.62em] font-semibold text-pAccent">
+                    <p className={`mt-[0.6vh] text-[0.62em] font-semibold text-pAccent ${classeRevelee}`}>
                       {total === 0
                       ? "Personne n'a répondu cette fois."
                       : sondage
@@ -131,7 +146,12 @@ export default function EcranResultats({ etat }: Props) {
                 </div>
               </div>
 
-              {etat.celebration && <BandeauCelebration texte={etat.celebration} anime={jouer} />}
+              {/* Le bandeau garde sa place dès le début ; son animation ne part qu'une fois la réponse révélée. */}
+              {etat.celebration && (
+                <div key={revelee ? 'revele' : 'attente'} className={`shrink-0 ${revelee ? '' : 'invisible'}`}>
+                  <BandeauCelebration texte={etat.celebration} anime={jouer} />
+                </div>
+              )}
 
               {aPropositions(question.type) && resultats ? (
                 <>
@@ -141,14 +161,15 @@ export default function EcranResultats({ etat }: Props) {
                     {/* Centrage par marges automatiques : si ça déborde, rien n'est poussé hors de la zone. */}
                     <ul className={`min-w-0 flex-1 self-stretch ${compact && (question.choix?.length ?? 0) > 2 ? 'grid grid-cols-2 content-center gap-x-[2.5vw] gap-y-[1vh]' : 'flex flex-col gap-[1vh]'}`}>
                       {(question.choix ?? []).map((texte, i) => {
-                        const nombre = repartition[i] ?? 0
+                        const nombre = comptes ? (comptes[i] ?? 0) : (repartition[i] ?? 0)
                         const part = total > 0 ? (nombre / total) * 100 : 0
-                        const bonne = sondage ? false : multiple ? (resultats.bonnes_reponses ?? []).includes(i) : i === resultats.bonne_reponse
+                        const bonne = revelee && bonnes.includes(i)
                         return (
                           <li
                             key={i}
-                            className={`flex items-center gap-[1.2vw] rounded-carte px-[1.2vw] py-[1vh] ${compact ? '' : 'first:mt-auto last:mb-auto'} ${
-                              bonne ? 'border-[3px] border-pMarque bg-pBonne' : 'border-2 border-pVoileTrait bg-pVoile'
+                            data-rangee={i}
+                            className={`relative flex items-center gap-[1.2vw] rounded-carte border-2 px-[1.2vw] py-[1vh] ${compact ? '' : 'first:mt-auto last:mb-auto'} ${
+                              bonne ? 'rangee-bonne border-pMarque bg-pBonne' : vise === i ? 'border-pTexte bg-pVoile' : 'border-pVoileTrait bg-pVoile'
                             }`}
                           >
                             {(!sondage || imagesChoix) && (
@@ -169,20 +190,21 @@ export default function EcranResultats({ etat }: Props) {
                             )}
                             <div className="min-w-0 flex-1">
                               {bonne && (
-                                <span className="mb-[0.4vh] inline-flex items-center gap-[0.3em] rounded-pilule bg-pPastille px-[0.6em] py-[0.1em] text-[0.42em] font-bold text-pSurPastille">
+                                /* Posé sur le bord de la carte : il n'ajoute pas de hauteur, donc rien ne bouge quand il apparaît. */
+                                <span className="fondu-doux absolute right-[calc(8.1em+2.4vw)] top-0 z-10 inline-flex -translate-y-1/2 items-center gap-[0.3em] rounded-pilule bg-pPastille px-[0.6em] py-[0.1em] text-[0.42em] font-bold text-pSurPastille">
                                   <Coche taille={24} className="h-[1em] w-[1em] shrink-0" />
                                   Bonne réponse
                                 </span>
                               )}
-                              <p className={`text-[0.6em] leading-tight ${bonne ? 'font-bold' : 'font-normal'}`}>
+                              <p className={`text-[0.6em] leading-tight ${bonnes.length > 0 ? 'font-semibold' : 'font-normal'}`}>
                                 <span data-texte-principal className="[overflow-wrap:anywhere]">{imagesChoix && !texte.trim() ? `Photo ${lettre(i)}` : texte}</span>
                               </p>
                               {total > 0 && (
-                              <div className="mt-[0.6vh] h-[0.4em] overflow-hidden rounded-pilule bg-pPiste">
-                                <div
+                              <div data-piste={i} className={`mt-[0.6vh] h-[0.4em] overflow-hidden rounded-pilule ${lumieres ? '' : 'bg-pPiste'}`}>
+                                {!lumieres && <div
                                   className={`h-full rounded-pilule transition-[width] duration-1000 ease-out ${bonne ? 'bg-pMarque' : 'bg-pBarre'}`}
                                   style={{ width: affiche ? `${part}%` : '0%' }}
-                                />
+                                />}
                               </div>
                               )}
                             </div>
@@ -196,10 +218,10 @@ export default function EcranResultats({ etat }: Props) {
                         )
                       })}
                     </ul>
-                    {explication && <BlocPourquoiProjete texte={explication} dessous={dessous} />}
+                    {explication && <BlocPourquoiProjete key={revelee ? 'revele' : 'attente'} texte={explication} dessous={dessous} cache={!revelee} />}
                   </div>
                 </>
-              ) : resultats ? (
+              ) : resultats && revelee ? (
                 <div className={`min-h-0 flex-1 ${rangee}`}>
                   <div className="flex min-h-0 min-w-0 flex-1 flex-col self-stretch">
                     {/* Le mur de cartes (question ouverte) occupe toute la place restante et s'y ajuste lui-même. */}
