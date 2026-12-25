@@ -29,18 +29,13 @@
 /* Les éléments qui écrivent « font-titre font-normal » suivent aussi la graisse des titres de la charte. */
 .font-titre.font-normal { font-weight: var(--graisse-titre); }
 
-/* Animations de l'écran présentateur (nuage de mots, cartes, confettis). */
+/* Animations de l'écran présentateur (nuage de mots, cartes). */
 @keyframes apparition {
   from { opacity: 0; transform: scale(0.6); }
   to { opacity: 1; transform: scale(1); }
 }
-@keyframes chute-confetti {
-  from { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
-  to { transform: translateY(110vh) rotate(720deg); opacity: 0.9; }
-}
 @layer utilities {
   .animation-apparition { animation: apparition 0.6s ease-out both; }
-  .animation-confetti { animation: chute-confetti linear forwards; }
 }
 
 /* Trois gestes brefs, joués une seule fois : coche qui se trace, halo sur la bonne réponse, éclats de fin. */
@@ -63,7 +58,6 @@
 
 /* « Moins d'animations » demandé par l'ordinateur : plus de confettis ni de rebonds. */
 @media (prefers-reduced-motion: reduce) {
-  .animation-confetti { display: none; }
   .animation-apparition { animation: none; }
   .animate-bounce, .animate-pulse { animation: none; }
   /* On voit directement l'état final : coche entière, pas de halo, pas d'éclats. */
@@ -234,17 +228,12 @@
   0% { box-shadow: 0 0 0 0 var(--projete-lueur, var(--couleur-vert-clair)); }
   100% { box-shadow: 0 0 0 1.4rem transparent; }
 }
-@keyframes montee-marche {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
-}
 @layer utilities {
   .entree-classement { animation: entree-classement 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .eclat-premiere { animation: eclat-premiere 1.4s ease-out 1 both; }
-  .montee-marche { transform-origin: bottom; animation: montee-marche 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .entree-classement, .eclat-premiere, .montee-marche { animation: none; }
+  .entree-classement, .eclat-premiere { animation: none; }
 }
 
 /* Mascotte : entrée douce, une seule fois (translation, jamais de déformation du personnage). */

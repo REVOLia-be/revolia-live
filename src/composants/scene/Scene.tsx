@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAnimationsCalmes } from '../../lib/reglageScene'
 import { sons } from '../../lib/sons'
 import { MoteurScene } from './moteurScene'
@@ -48,7 +48,8 @@ export default function Scene({
   const enCours = useRef<(() => void) | null>(null)
   const vivante = !calme && !inactive
 
-  useEffect(() => {
+  // Avant le premier affichage : après un rechargement, un suspense ne montre pas sa fin le temps d'une image.
+  useLayoutEffect(() => {
     if (!vivante || !canvas.current) return
     let m: MoteurScene
     try {
@@ -96,6 +97,13 @@ export default function Scene({
       {vivante && <canvas ref={canvas} aria-hidden data-scene className="pointer-events-none fixed inset-0 z-20 h-full w-full" />}
     </Contexte.Provider>
   )
+}
+
+/** À poser sur un écran sans mise en scène : les lumières de l'écran précédent s'éteignent. */
+export function SceneEteinte() {
+  const { moteur } = useScene()
+  useEffect(() => moteur?.eteindre(), [moteur])
+  return null
 }
 
 /** 3, 2, 1 : joué AVANT l'ouverture de la question, donc sans prendre une seconde au temps de réponse. */
