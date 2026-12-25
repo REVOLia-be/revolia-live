@@ -9,12 +9,16 @@ Demande de JF du 25/12/2026. Une seule idée : **chaque participant est une lumi
 3. **Question** : l'horloge s'égrène comme du sable, une place se remplit à chaque réponse. Rien d'autre ne bouge pendant la lecture.
 4. **Révélation** (5 secondes environ) : les réponses tombent une par une, un silence, un cadre cherche, la bonne réponse s'allume. Un sondage s'arrête à la répartition. Les autres types (échelle, nuage, réponses libres, types futurs) ont une entrée simple.
 5. **Téléphone** : « Regarde l'écran » jusqu'à la révélation, pour que la réponse n'y arrive pas avant l'écran.
+6. **Podium** (mode compétition seulement) : 5e et 4e, 3e, 2e, puis la salle s'assombrit, un silence, et la première marche monte d'un seul élan. À égalité, même marche et même moment.
+7. **Bilan** : les lumières remplissent la jauge une par une, les chiffres montent l'un après l'autre.
+8. **Image finale** (dernière section du bilan) : les réponses de la séance forment leur nombre, puis le caméléon (le nom de l'organisme sous une charte partenaire), et chaque prénom s'allume autour.
 
 ## Règles
 
 - Les lumières des **résultats** sont toutes identiques et tombent dans un ordre mélangé : personne n'est identifiable.
 - Jamais de rouge. Texte projeté ≥ 7:1. Aucune couleur en dur : `--lumiere-1` à `--lumiere-5` dans `src/theme.css`. Charte partenaire : lumières à la couleur du partenaire.
 - Tant que la réponse n'est pas révélée, rien dans la page ne la trahit (ni place, ni graisse, ni résumé), et la mise en page ne bouge pas quand elle apparaît.
+- Chaque section du bilan se joue une seule fois : au retour en arrière ou après un rechargement, elle s'affiche complète.
 - « Suivant » pendant une animation la termine, sans passer à la suite.
 - Animations calmes : bouton dans la barre de la projection, mémorisé sur l'ordinateur ; par défaut si l'ordinateur demande moins d'animations. Son : coupé au départ, activable au même endroit.
 - Aucune bibliothèque ajoutée : dessin sur canvas et sons fabriqués par le navigateur.
@@ -26,6 +30,9 @@ Demande de JF du 25/12/2026. Une seule idée : **chaque participant est une lumi
 | `src/composants/scene/moteurScene.ts` | Le moteur (lumières, grains, ondes). Baisse seul sa qualité si l'ordinateur peine, s'endort quand rien ne bouge |
 | `src/composants/scene/Scene.tsx` | La scène posée sur la projection, le décompte |
 | `src/composants/presentateur/useRevelation.ts` | Le déroulé de la révélation |
+| `src/composants/presentateur/useDeroule.ts` | Le déroulé minuté d'une section du bilan (jouée une fois, abrégeable) |
+| `src/composants/presentateur/Podium.tsx`, `Final.tsx`, `EcranBilan.tsx` | Podium, image finale, autres sections |
+| `src/composants/presentateur/Constellation.tsx` | Prénoms et lumières autour d'un bloc central (arrivée et image finale) |
 | `src/lib/revelation.ts` | Durées, signal de la projection vers les téléphones |
 | `src/lib/constellation.ts` | Place des prénoms à l'arrivée |
 | `src/lib/reglageScene.ts`, `src/lib/sons.ts` | Réglages mémorisés, sons |
@@ -35,4 +42,4 @@ Le signal (canal temps réel `revelation-<session>`) contient seulement l'identi
 ## Limites connues
 
 - Une régie ouverte sur un autre ordinateur que la projection lance la question sans décompte.
-- L'aperçu de la régie montre l'état final tout de suite, sans animation.
+- L'aperçu de la régie montre l'état final tout de suite, sans animation : le formateur y voit donc le podium avant la salle.

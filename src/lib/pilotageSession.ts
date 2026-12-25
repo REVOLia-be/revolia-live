@@ -213,8 +213,8 @@ export function usePilotageSession(o: Options) {
 
   // --- Télécommande de présentation (elle envoie des touches) : active dans la fenêtre qui a le focus ---------
   // → / Page suivante = action principale ; ← = retour ; B ou « . » = écran noir ; N = page suivante du mur.
-  const courant = useRef({ etat, enCours, noir: o.noir, actions, mur: o.mur, revenir, changerNoir: o.changerNoir, pageMur: o.pageMur })
-  courant.current = { etat, enCours, noir: o.noir, actions, mur: o.mur, revenir, changerNoir: o.changerNoir, pageMur: o.pageMur }
+  const courant = useRef({ etat, enCours, noir: o.noir, actions, mur: o.mur, revenir, changerNoir: o.changerNoir, pageMur: o.pageMur, terminerAnimation: o.terminerAnimation })
+  courant.current = { etat, enCours, noir: o.noir, actions, mur: o.mur, revenir, changerNoir: o.changerNoir, pageMur: o.pageMur, terminerAnimation: o.terminerAnimation }
   const armee = useRef<{ message: string; jusqua: number } | null>(null)
   const dernierGeste = useRef(0)
 
@@ -264,6 +264,8 @@ export function usePilotageSession(o: Options) {
     }
     const a = c.actions.principale
     if (!a) return true
+    // L'image finale se termine d'abord : sans cela, la première pression demanderait déjà de terminer le quiz.
+    if (a.confirmerTouche && c.terminerAnimation?.()) return true
     if (a.confirmerTouche && !demander(a.confirmerTouche)) return true
     a.faire()
     return true

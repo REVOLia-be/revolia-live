@@ -3,11 +3,11 @@ import { QRCodeSVG } from 'qrcode.react'
 import Mascotte from '../Mascotte'
 import ZonesEcran from './ZonesEcran'
 import ContenuAjuste from './ContenuAjuste'
-import { PseudoProjete } from './BoutonMasquer'
+import { Prenoms, useConstellation } from './Constellation'
 import { useMasquage } from '../../lib/masquage'
 import type { EtatSession, ParticipantListe } from '../../lib/session'
 import { useTexte } from '../../lib/adresse'
-import { couleurPersonnelle, disposer, type Constellation } from '../../lib/constellation'
+import { couleurPersonnelle } from '../../lib/constellation'
 import { sons } from '../../lib/sons'
 import { useScene } from '../scene/Scene'
 import { PERSONNELLE } from '../scene/moteurScene'
@@ -86,44 +86,10 @@ function Salle({ participants, total, nombre }: { participants: ParticipantListe
   const { moteur } = useScene()
   const zone = useRef<HTMLDivElement>(null)
   const centre = useRef<HTMLParagraphElement>(null)
-  const [taille, setTaille] = useState({ l: 0, h: 0 })
-  const [salle, setSalle] = useState<Constellation | null>(null)
-  const refSalle = useRef<Constellation | null>(null)
+  const bloc = useRef<HTMLDivElement>(null)
+  const salle = useConstellation(zone, bloc, participants)
   const [enVol, setEnVol] = useState<ReadonlySet<string>>(new Set())
   const premiere = useRef(true)
-
-  useEffect(() => {
-    const z = zone.current
-    if (!z) return
-    const o = new ResizeObserver(() => {
-      refSalle.current = null // autre place disponible : on range de nouveau tout le monde
-      setTaille({ l: z.clientWidth, h: z.clientHeight })
-    })
-    o.observe(z)
-    return () => o.disconnect()
-  }, [])
-
-  const signature = participants.map((p) => `${p.id}:${p.pseudo}`).join('|')
-  useLayoutEffect(() => {
-    const z = zone.current
-    if (!z || taille.l < 50 || taille.h < 50) return
-    const c = document.createElement('canvas').getContext('2d')
-    const famille = getComputedStyle(z).fontFamily
-    const largeur = (texte: string, police: number) => {
-      if (!c) return texte.length * police * 0.6
-      c.font = `600 ${police}px ${famille}`
-      return c.measureText(texte).width
-    }
-    const r = centre.current?.parentElement?.getBoundingClientRect()
-    refSalle.current = disposer(
-      participants,
-      { l: taille.l, h: taille.h, ecran: window.innerHeight, centreL: Math.max(r?.width ?? 0, taille.l * 0.24), centreH: (r?.height ?? 0) * 1.02 },
-      largeur,
-      refSalle.current,
-    )
-    setSalle(refSalle.current)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature, taille])
 
   // Les lumières suivent les prénoms affichés.
   useLayoutEffect(() => {
@@ -171,7 +137,7 @@ function Salle({ participants, total, nombre }: { participants: ParticipantListe
   return (
     <section className="flex min-h-0 min-w-0 flex-col">
       <div ref={zone} className="relative min-h-0 flex-1 overflow-hidden">
-        <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center px-[1vw] text-center">
+        <div ref={bloc} className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center px-[1vw] text-center">
           {nombre === 0 ? (
             <p className="max-w-[16em] text-[0.7em] font-semibold">En attente des premiers participants…</p>
           ) : (
@@ -183,29 +149,7 @@ function Salle({ participants, total, nombre }: { participants: ParticipantListe
             </>
           )}
         </div>
-        <ul>
-          {salle &&
-            participants
-              .filter((p) => salle.places.has(p.id))
-              .map((p) => {
-                const place = salle.places.get(p.id)!
-                return (
-                  <li
-                    key={p.id}
-                    className={`absolute flex w-max max-w-[40%] -translate-x-1/2 flex-col items-center font-semibold leading-tight ${enVol.has(p.id) ? 'opacity-0' : 'fondu-doux'}`}
-                    style={{ left: place.x, top: place.y - salle.police * 0.4, fontSize: salle.police }}
-                  >
-                    <span
-                      data-lumiere={p.id}
-                      aria-hidden
-                      className="mb-[0.15em] h-[0.7em] w-[0.7em] shrink-0 rounded-pilule"
-                      style={moteur ? undefined : { backgroundColor: `var(--lumiere-${couleurPersonnelle(p.id) + 1})` }}
-                    />
-                    <PseudoProjete pseudo={p.pseudo} />
-                  </li>
-                )
-              })}
-        </ul>
+        {salle && <Prenoms salle={salle} participants={participants} visible={(id) => !enVol.has(id)} />}
       </div>
       {caches > 0 && (
         <p className="shrink-0 text-right text-[0.5em] font-semibold text-pAccent">
