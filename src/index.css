@@ -320,7 +320,6 @@ html:has(dialog.fenetre[open]) { overflow: hidden; }
 .mot-pose { display: inline-block; max-width: 100%; animation: mot-pose 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes entree-cote {
   0% { opacity: 0; transform: translateX(-5vw); }
-  70% { opacity: 1; transform: translateX(0.2vw); }
   100% { opacity: 1; transform: none; }
 }
 .entree-cote { animation: entree-cote 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }

@@ -143,7 +143,7 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null, de
             qcm && !imagesChoix ? (
               <ul className={`grid shrink-0 gap-[1.5vh] ${deuxColonnes && !image ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {(question.choix ?? []).map((texte, i) => (
-                  <li key={i} className={`${moteur ? 'entree-cote' : 'entree-douce'} flex items-center gap-[1.4vw] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[1.4vw] py-[1.6vh]`} style={{ animationDelay: `${moteur ? 450 + i * 80 : i * 60}ms` }}>
+                  <li key={i} className={`${moteur ? 'entree-cote' : 'fondu-doux'} flex items-center gap-[1.4vw] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[1.4vw] py-[1.6vh]`} style={{ animationDelay: `${moteur ? 450 + i * 80 : i * 60}ms` }}>
                     {/* Sondage : un avis, pas de lettre (le téléphone n'en affiche pas non plus). */}
                     {!estSondage(question.type) && (
                       <span className="flex h-[1.6em] w-[1.6em] shrink-0 items-center justify-center rounded-[0.35em] bg-pPastille font-titre !font-extrabold text-pSurPastille">
