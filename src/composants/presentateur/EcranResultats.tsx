@@ -94,7 +94,7 @@ export default function EcranResultats({ etat }: Props) {
     reponses: total,
   })
   const revelee = phase === 'fini'
-  // QCM revoté : le premier vote apparaît sous chaque barre, une fois la réponse révélée.
+  // QCM revoté : le pourcentage du premier vote apparaît devant celui du deuxième, une fois la réponse révélée.
   const revote = question.phase === 'vote2' && resultats?.revote?.nb_avant ? resultats.revote : null
   const classeRevelee = revelee ? 'fondu-doux' : 'invisible'
 
@@ -209,22 +209,20 @@ export default function EcranResultats({ etat }: Props) {
                                 />}
                               </div>
                               )}
-                              {revote && (
-                                <div className={`mt-[0.5vh] flex items-center gap-[0.6vw] ${classeRevelee}`}>
-                                  <span className="shrink-0 text-[0.42em] font-semibold leading-none">Avant</span>
-                                  <div className="h-[0.16em] min-w-0 flex-1 overflow-hidden rounded-pilule bg-pPiste">
-                                    <div className="h-full rounded-pilule bg-pBarre" style={{ width: `${((revote.repartition_avant[i] ?? 0) / revote.nb_avant) * 100}%` }} />
-                                  </div>
-                                  <span className="w-[2.8em] shrink-0 text-right text-[0.42em] font-semibold leading-none tabular-nums">
-                                    {Math.round(((revote.repartition_avant[i] ?? 0) / revote.nb_avant) * 100)} %
-                                  </span>
-                                </div>
-                              )}
                             </div>
                             {total > 0 && (
                               <p className="flex w-[3.4em] shrink-0 flex-col items-end leading-none tabular-nums">
                                 <span className={bonne ? 'font-bold' : ''}>{nombre}</span>
-                                <span className="mt-[0.15em] text-[0.5em] font-semibold text-pAccent">{Math.round(part)} %</span>
+                                <span className="mt-[0.15em] whitespace-nowrap text-[0.5em] font-semibold text-pAccent">
+                                  {revote && (
+                                    <span className={classeRevelee}>
+                                      <span className="sr-only">avant la discussion : </span>
+                                      {Math.round(((revote.repartition_avant[i] ?? 0) / revote.nb_avant) * 100)} %<span aria-hidden> → </span>
+                                      <span className="sr-only">, après : </span>
+                                    </span>
+                                  )}
+                                  {Math.round(part)} %
+                                </span>
                               </p>
                             )}
                           </li>

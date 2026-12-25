@@ -556,7 +556,7 @@ function EcranQuestion({
         <p className="text-lg">
           {t(
             "Pas de souci, ça arrive à tout le monde. Regarde l'écran et tu seras prêt pour la prochaine !",
-            "Pas de souci, ça arrive à tout le monde. Regardez l'écran et rendez-vous à la prochaine question !",
+            "Pas de souci, ça arrive à tout le monde. Regardez l'écran et rendez-vous à la prochaine question !",
           )}
         </p>
       </>
@@ -875,7 +875,7 @@ function EcranResultats({ etat }: { etat: EtatSession }) {
       ) : aRepondu ? (
         <Statut pastille="ampoule" titre="Pas tout à fait" sous={`+${contribution} pour la salle quand même`} />
       ) : (
-        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
+        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
       )}
       {parcours && <p className="rounded-champ bg-selectionDoux px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">{parcours}</p>}
       {question.images_choix ? (
@@ -1057,7 +1057,7 @@ function EcranResultatsMultiple({ etat }: { etat: EtatSession }) {
       ) : aRepondu ? (
         <Statut pastille="ampoule" titre="Pas tout à fait" sous={`+${contribution} pour la salle quand même`} />
       ) : (
-        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
+        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
       )}
       {question.images_choix ? (
         <div className="grid grid-cols-2 gap-3">
@@ -1101,7 +1101,7 @@ function EcranResultatsExercice({ etat }: { etat: EtatSession }) {
       ) : detail ? (
         <Statut pastille="ampoule" titre="Pas tout à fait" sous={`+${contribution} pour la salle quand même`} />
       ) : (
-        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
+        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
       )}
       <CorrectionExercice
         type={question.type}
@@ -1344,7 +1344,7 @@ function ReponsesMultiples({
         <p className="text-lg">
           {t(
             "Pas de souci, ça arrive à tout le monde. Regarde l'écran et tu seras prêt pour la prochaine !",
-            "Pas de souci, ça arrive à tout le monde. Regardez l'écran et rendez-vous à la prochaine question !",
+            "Pas de souci, ça arrive à tout le monde. Regardez l'écran et rendez-vous à la prochaine question !",
           )}
         </p>
       </>
@@ -1397,7 +1397,7 @@ function EcranResultatsLibre({ etat }: { etat: EtatSession }) {
       {aRepondu ? (
         <Statut pastille="merci" titre="Merci !" sous={`+${resultats.ma_contribution ?? 1} pour la salle`} />
       ) : (
-        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
+        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
       )}
       {aRepondu &&
         (plusieurs ? mes : [libelleReponse(question, (resultats.ma_reponse ?? mes[0]) as number | number[] | string)]).map((texte, i) => (

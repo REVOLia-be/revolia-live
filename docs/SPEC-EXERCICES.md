@@ -46,7 +46,7 @@ Une seule question, trois phases dans `questions_session.phase` : `vote1`, `disc
 2. À la fin du temps, **discussion** : la question reste ouverte et rien n'est révélé. Seul le formateur voit la répartition du premier vote et un conseil : sous 35 % de bonnes réponses, donner un indice ; de 35 à 70 %, laisser discuter ; au-delà, on peut passer. Le repère de 2 minutes ne ferme rien.
 3. **Deuxième vote** (`relancer_vote`), avec un nouveau temps complet. Le premier choix passe dans `premier_vote` ; sans deuxième vote, il compte. La correction, la jauge et les points viennent du dernier vote.
 
-« Montrer les résultats sans revoter » termine la question depuis la discussion. Le résultat projeté montre le vote final, avec une ligne « Avant » sous chaque proposition après la révélation. Le premier résultat n'est jamais envoyé aux téléphones ni projeté pendant la discussion : il influencerait la salle.
+« Montrer les résultats sans revoter » termine la question depuis la discussion. Le résultat projeté montre le vote final, et devant chaque pourcentage celui du premier vote (« 33 % → 75 % ») après la révélation. Le premier résultat n'est jamais envoyé aux téléphones ni projeté pendant la discussion : il influencerait la salle.
 
 ## Écrans
 
