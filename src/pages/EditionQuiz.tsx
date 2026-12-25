@@ -146,7 +146,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
     }
     const { data: lignes, error: erreurQ } = await supabase
       .from('questions')
-      .select('id, ordre, type, enonce, choix, bonne_reponse, bonnes_reponses, annoncer_nombre, libelle_min, libelle_max, duree_secondes, explication, max_reponses, image_question, images_choix')
+      .select('id, ordre, type, enonce, choix, bonne_reponse, bonnes_reponses, annoncer_nombre, libelle_min, libelle_max, duree_secondes, explication, max_reponses, image_question, images_choix, exercice')
       .eq('quiz_id', quizId)
       .order('ordre')
     if (erreurQ) {

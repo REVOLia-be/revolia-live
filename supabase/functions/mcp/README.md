@@ -8,7 +8,7 @@ Serveur MCP distant de REVOLia Live (Edge Function Supabase). Il permet à Claud
 - Transport : « Streamable HTTP », mode sans état (une instance par requête, réponses JSON).
 - Bibliothèque : SDK officiel `@modelcontextprotocol/sdk` 1.32.2 (version figée) + `zod` 3.25.76.
 - Photos : codecs `@jsquash/jpeg` 1.6.0, `@jsquash/png` 3.1.1, `@jsquash/webp` 1.5.0 (WebAssembly, versions figées).
-- Fichiers : `index.ts` (serveur, authentification, outils), `validation.ts` (règles de validation, identiques aux contraintes SQL), `photos.ts` (téléchargement sécurisé, contrôle et réduction des photos).
+- Fichiers : `index.ts` (serveur, authentification, outils), `validation.ts` (règles de validation, identiques aux contraintes SQL), `exercices.ts` (contrôle des exercices, copie identique dans `generer-questions/`), `photos.ts` (téléchargement sécurisé, contrôle et réduction des photos).
 
 ## Déploiement
 
@@ -57,7 +57,21 @@ Métadonnées du serveur d'autorisation : `https://igwnzxyraxxyaprdkkvu.supabase
 
 Il n'existe **aucun outil pour supprimer un quiz** ni pour lancer une session.
 
-Format d'une question : `{ type, enonce, choix?, bonnes_reponses?, annoncer_nombre?, libelle_min?, libelle_max?, duree_secondes?, explication?, max_reponses? }`. `max_reponses` (1 à 10, défaut 1) = nombre de réponses par personne, pour le type `ouverte` uniquement ; toujours écrit (colonne NOT NULL), sinon un ajout mêlé aux questions existantes est refusé par la base. `bonnes_reponses` = indices en base 0 (exactement 1 pour `qcm`, au moins 2 et pas toutes pour `qcm_multiple`, aucun pour `sondage` et `sondage_multiple`, qui n'ont pas de bonne réponse). Propositions limitées à 100 caractères (confort d'affichage ; la base n'impose pas cette limite).
+Format d'une question : `{ type, enonce, choix?, bonnes_reponses?, annoncer_nombre?, libelle_min?, libelle_max?, duree_secondes?, explication?, max_reponses?, exercice? }`. `max_reponses` (1 à 10, défaut 1) = nombre de réponses par personne, pour le type `ouverte` uniquement ; toujours écrit (colonne NOT NULL), sinon un ajout mêlé aux questions existantes est refusé par la base. `bonnes_reponses` = indices en base 0 (exactement 1 pour `qcm`, au moins 2 et pas toutes pour `qcm_multiple`, aucun pour `sondage` et `sondage_multiple`, qui n'ont pas de bonne réponse). Propositions limitées à 100 caractères (confort d'affichage ; la base n'impose pas cette limite).
+
+## Exercices (version 1.7)
+
+Trois types dont le contenu va dans `exercice` (jamais de `choix` ni de `bonnes_reponses`) :
+
+| Type | `exercice` | Limites | Durée par défaut | Quand l'utiliser |
+|---|---|---|---|---|
+| `trous` | `{ "texte": "Un bon [prompt] donne du [contexte].", "intrus": ["mot de passe"] }` | 1 à 5 trous, 0 à 2 intrus, mots de 40 caractères, texte de 500, au moins 2 étiquettes différentes | 60 s | retenir un mot clé |
+| `relier` | `{ "paires": [{ "gauche": "…", "droite": "…" }] }` | 3 à 5 paires, gauche 40, droite 80, sans doublon | 60 s | associer notion et définition |
+| `classer` | `{ "cases": ["…", "…"], "cartes": [{ "texte": "…", "case": 0 }] }` | 2 ou 3 cases (30), 3 à 8 cartes (80), sans doublon | 90 s | trier des situations |
+
+Public débutant : textes courts, aucune ambiguïté. `modifier_question` remplace `exercice` en entier. `resultats_session` rend chaque élément en toutes lettres avec son pourcentage de réussite, le nombre de réponses toutes justes et la part juste moyenne.
+
+**Ordre de mise en ligne** : appliquer d'abord les migrations `20261226090000` et `20261226090100` (colonne `questions.exercice`), puis déployer la fonction. Dans l'autre ordre, l'écriture des questions échoue.
 
 ## Photos
 

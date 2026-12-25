@@ -5,6 +5,8 @@ import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import EspaceFormateur from '../composants/EspaceFormateur'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
+import DetailExercice from '../composants/exercices/DetailExercice'
+import { estExercice, type ContenuExercice } from '../lib/exercices'
 import Photo from '../composants/Photo'
 import { Coche } from '../composants/Pictos'
 import { appelerRpc } from '../lib/api'
@@ -28,6 +30,7 @@ interface QuestionPosee {
   choix: string[] | null
   images_choix: string[] | null
   image_question: string | null
+  exercice: ContenuExercice | null
   libelle_min: string | null
   libelle_max: string | null
   ouverte_le: string | null
@@ -78,6 +81,9 @@ const NOMS_TYPES: Record<TypeQuestion, string> = {
   qcm_multiple: 'Choix multiple, plusieurs réponses',
   sondage: 'Sondage',
   sondage_multiple: 'Sondage, plusieurs choix',
+  trous: 'Phrases à trous',
+  relier: 'Relier',
+  classer: 'Classer',
   nuage: 'Nuage de mots',
   ouverte: 'Question ouverte',
   echelle: 'Échelle',
@@ -100,7 +106,7 @@ async function chargerResultats(sessionId: string): Promise<Donnees | null> {
     lire<QuestionPosee[]>(
       supabase
         .from('questions_session')
-        .select('id, ordre, type, enonce, choix, images_choix, image_question, libelle_min, libelle_max, ouverte_le, fermee_le')
+        .select('id, ordre, type, enonce, choix, images_choix, image_question, exercice, libelle_min, libelle_max, ouverte_le, fermee_le')
         .eq('session_id', sessionId)
         .order('ordre'),
     ),
@@ -313,7 +319,7 @@ function CarteQuestion({ q, d, pseudos }: { q: QuestionPosee; d: Donnees; pseudo
         <p className="text-gris">Personne n'a répondu.</p>
       ) : (
         <>
-          {aPropositions(q.type) ? <Repartition q={q} r={r} /> : q.type === 'echelle' ? <Echelle q={q} r={r} /> : q.type === 'nuage' ? <Mots r={r} /> : <Ouvertes r={r} auteurs={d.auteurs} pseudos={pseudos} />}
+          {estExercice(q.type) && q.exercice ? <DetailExercice type={q.type} contenu={q.exercice} resultats={r} /> : aPropositions(q.type) ? <Repartition q={q} r={r} /> : q.type === 'echelle' ? <Echelle q={q} r={r} /> : q.type === 'nuage' ? <Mots r={r} /> : <Ouvertes r={r} auteurs={d.auteurs} pseudos={pseudos} />}
         </>
       )}
       {q.fermee_le && r?.explication?.trim() && (

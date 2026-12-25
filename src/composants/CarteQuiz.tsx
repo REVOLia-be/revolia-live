@@ -30,6 +30,9 @@ interface QuestionResumee {
 const LIBELLES_TYPES: Record<string, string> = {
   qcm: 'QCM',
   qcm_multiple: 'QCM multiple',
+  trous: 'Phrases à trous',
+  relier: 'Relier',
+  classer: 'Classer',
   sondage: 'Sondage',
   sondage_multiple: 'Sondage multiple',
   nuage: 'Nuage',

@@ -3,6 +3,8 @@ import EnTeteElement from './EnTeteElement'
 import Photo from '../Photo'
 import BlocPhoto from './BlocPhoto'
 import ChampExtensible from './ChampExtensible'
+import EditeurExercice from '../exercices/EditeurExercice'
+import { estExercice } from '../../lib/exercices'
 import { MESSAGE_DROITS, supprimerPhotoSiOrpheline } from '../../lib/photos'
 import {
   ajouterProposition,
@@ -115,7 +117,7 @@ export default function EditeurQuestion({
 
       <div>
         <label className="mb-1 block text-base font-semibold" htmlFor={`enonce-${question.id}`}>
-          Ta question{question.image ? ' (facultatif avec une photo)' : ''}
+          {estExercice(question.type) ? 'Consigne' : 'Ta question'}{question.image ? ' (facultatif avec une photo)' : ''}
         </label>
         <ChampExtensible
           id={`enonce-${question.id}`}
@@ -136,6 +138,10 @@ export default function EditeurQuestion({
           <p className="text-sm font-semibold">Longue pour l'écran projeté : essaie de raccourcir.</p>
         )}
       </div>
+
+      {estExercice(question.type) && question.exercice && (
+        <EditeurExercice id={question.id} type={question.type} exercice={question.exercice} erreur={err.exercice} onChange={(exercice) => maj({ exercice })} />
+      )}
 
       <div className="flex flex-col gap-2">
         <p className="text-base font-semibold">Photo (facultatif)</p>
@@ -523,6 +529,7 @@ function Apercu({ question }: { question: QuestionEdition }) {
             </div>
           ))}
         {estMultiple(question.type) && <div className={`${cases} justify-center bg-vert font-semibold text-blanc`}>Valider</div>}
+        {estExercice(question.type) && <p className="text-base">L'aperçu complet de l'exercice est dans la colonne « Aperçu ».</p>}
         {question.type === 'nuage' && <div className={`${cases} text-discret`}>Un mot ou une expression courte…</div>}
         {question.type === 'ouverte' && <div className={`${cases} min-h-[88px] items-start py-2 text-discret`}>Ta réponse…</div>}
         {question.type === 'echelle' && (

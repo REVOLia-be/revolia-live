@@ -4,11 +4,12 @@ import { codeErreur, estErreurReseau, messageErreur } from './erreurs'
 import { lireDate } from './horloge'
 import { supabase } from './supabase'
 import type { EtapeAtelier } from './atelier'
+import type { ContenuExercice, ReponseExercice } from './exercices'
 
 // --- Formats renvoyés par la base (voir supabase/migrations/…_fonctions.sql) ----------------
 
 export type NomEtat = 'attente' | 'question' | 'resultats' | 'bilan' | 'terminee'
-export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
+export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
 
 /** Question à propositions : QCM (avec bonne(s) réponse(s)) ou sondage (sans bonne réponse). */
 export const aPropositions = (type: TypeQuestion) => type === 'qcm' || type === 'qcm_multiple' || type === 'sondage' || type === 'sondage_multiple'
@@ -46,6 +47,8 @@ export interface QuestionCourante {
   max_reponses?: number
   /** qcm_multiple : nombre de bonnes réponses si le formateur l'annonce, sinon null (jamais les indices avant la fermeture). */
   nb_bonnes?: number | null
+  /** Exercice (trous, relier, classer) : contenu mélangé par le serveur, sans la solution. */
+  exercice?: ContenuExercice | null
   /** Atelier : étapes figées de la session, dans l'ordre. `enonce` = titre de l'atelier, `explication` = consigne générale. */
   etapes?: EtapeAtelier[]
   /** Atelier : consigne générale facultative (peut aussi arriver dans `explication`). */
@@ -78,6 +81,12 @@ export interface ResultatsQuestion {
   bonnes_reponses?: number[]
   repartition?: number[]
   taux_reussite?: number | null
+  // Exercices : bon indice par élément, part des personnes (%) qui l'a trouvé, nombre de sans-faute
+  solution?: number[]
+  reussite?: (number | null)[]
+  nb_parfaits?: number
+  /** Participant : juste ou non, élément par élément (null = n'a pas répondu). */
+  mon_detail?: boolean[] | null
   // Échelle (repartition = nombre de réponses pour 1, 2, 3, 4, 5)
   moyenne?: number | null
   // Nuage de mots
@@ -87,12 +96,13 @@ export interface ResultatsQuestion {
   // « Pourquoi ? » : facultatif, renvoyé seulement après la fermeture de la question
   explication?: string | null
   // Côté participant uniquement
-  ma_reponse?: number | number[] | string | null
+  ma_reponse?: number | ReponseExercice | string | null
   /** Question ouverte : tous mes textes, dans l'ordre d'envoi. */
   mes_reponses?: string[]
   est_correcte?: boolean | null
-  /** qcm_multiple : au moins une bonne réponse trouvée, sans avoir tout bon. */
+  /** qcm_multiple et exercices : une partie trouvée, sans avoir tout bon. */
   presque?: boolean
+  /** 1 pour avoir répondu, plus la part juste (1,8 pour 4 trous sur 5). */
   ma_contribution?: number
 }
 

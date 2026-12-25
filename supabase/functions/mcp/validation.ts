@@ -4,7 +4,9 @@
 // Les messages d'erreur sont écrits pour être compris et corrigés par une IA : ils disent
 // quelle question, quel champ, quelle règle, et quoi faire.
 
-export const TYPES = ['qcm', 'qcm_multiple', 'sondage', 'sondage_multiple', 'nuage', 'ouverte', 'echelle'] as const
+import { DUREE_EXERCICE, estExercice, validerExercice, type Exercice, type TypeExercice } from './exercices.ts'
+
+export const TYPES = ['qcm', 'qcm_multiple', 'sondage', 'sondage_multiple', 'nuage', 'ouverte', 'echelle', 'trous', 'relier', 'classer'] as const
 
 /** Types à propositions (QCM avec bonne(s) réponse(s), sondage sans bonne réponse). */
 export const aPropositions = (t: unknown) => t === 'qcm' || t === 'qcm_multiple' || t === 'sondage' || t === 'sondage_multiple'
@@ -28,7 +30,7 @@ export const LIMITES = {
 
 const CHAMPS_QUESTION = [
   'type', 'enonce', 'choix', 'bonnes_reponses', 'annoncer_nombre',
-  'libelle_min', 'libelle_max', 'duree_secondes', 'explication', 'max_reponses',
+  'libelle_min', 'libelle_max', 'duree_secondes', 'explication', 'max_reponses', 'exercice',
 ]
 
 // Ligne prête à être écrite dans `questions` (hors quiz_id, ordre et id).
@@ -45,6 +47,8 @@ export interface LigneQuestion {
   explication: string | null
   // Toujours renseigné (la colonne est NOT NULL) : sans lui, une insertion mêlée à des lignes existantes échoue.
   max_reponses: number
+  // Contenu des exercices (trous, relier, classer) ; null pour les autres types.
+  exercice: Exercice | null
 }
 
 export interface Celebration {
@@ -90,6 +94,8 @@ export function validerQuestion(
         `${etiquette} : le champ « ${cle} » n'est pas géré ici. Les photos ne se donnent pas dans la question : ` +
           `crée la question sans photo, puis utilise ajouter_photo_question ou definir_photos_propositions (avec le numéro de la question).`,
       )
+    } else if (cle === 'bonne_reponse' && estExercice(q.type)) {
+      erreurs.push(`${etiquette} : une question de type « ${q.type} » n'a pas de « bonne_reponse » : les réponses se décrivent dans « exercice ».`)
     } else if (cle === 'bonne_reponse') {
       erreurs.push(`${etiquette} : utilise « bonnes_reponses » (liste d'indices, base 0), même pour un QCM à une seule bonne réponse, ex. [2].`)
     } else {
@@ -174,12 +180,23 @@ export function validerQuestion(
       }
     }
   } else {
+    const aide = estExercice(type) ? ' Tout se décrit dans « exercice ».' : ''
     if (Array.isArray(brutChoix) ? brutChoix.length > 0 : !absent(brutChoix)) {
-      erreurs.push(`${etiquette} : une question de type « ${type} » n'a pas de propositions : retire « choix ».`)
+      erreurs.push(`${etiquette} : une question de type « ${type} » n'a pas de propositions : retire « choix ».${aide}`)
     }
     if (Array.isArray(brutBonnes) ? brutBonnes.length > 0 : !absent(brutBonnes)) {
-      erreurs.push(`${etiquette} : une question de type « ${type} » n'a pas de bonne réponse : retire « bonnes_reponses ».`)
+      erreurs.push(`${etiquette} : une question de type « ${type} » n'a pas de bonne réponse${estExercice(type) ? ' à indiquer ici' : ''} : retire « bonnes_reponses ».${aide}`)
     }
+  }
+
+  // Contenu des exercices
+  let exercice: Exercice | null = null
+  if (estExercice(type)) {
+    const r = validerExercice(type, q.exercice)
+    erreurs.push(...r.erreurs.map((e) => `${etiquette} : ${e}`))
+    exercice = r.exercice ?? null
+  } else if (!absent(q.exercice)) {
+    erreurs.push(`${etiquette} : « exercice » ne sert qu'aux types « trous », « relier » et « classer » : retire-le.`)
   }
 
   // annoncer_nombre : n'a de sens que pour qcm_multiple (ignoré ailleurs). Par défaut : oui.
@@ -193,10 +210,11 @@ export function validerQuestion(
   const libMax = texteOptionnel(q.libelle_max, 'libelle_max', LIMITES.libelle, etiquette, erreurs)
 
   // Durée
-  let duree: number = LIMITES.duree.defaut
+  const dureeDefaut: number = estExercice(type) ? DUREE_EXERCICE[type] : LIMITES.duree.defaut
+  let duree = dureeDefaut
   if (!absent(q.duree_secondes)) {
     if (!estEntier(q.duree_secondes) || q.duree_secondes < LIMITES.duree.min || q.duree_secondes > LIMITES.duree.max) {
-      erreurs.push(`${etiquette} : « duree_secondes » doit être un entier entre ${LIMITES.duree.min} et ${LIMITES.duree.max} (30 par défaut).`)
+      erreurs.push(`${etiquette} : « duree_secondes » doit être un entier entre ${LIMITES.duree.min} et ${LIMITES.duree.max} (${dureeDefaut} par défaut).`)
     } else {
       duree = q.duree_secondes
     }
@@ -232,6 +250,7 @@ export function validerQuestion(
       duree_secondes: duree,
       explication,
       max_reponses: type === 'ouverte' ? maxReponses : 1,
+      exercice,
     },
   }
 }
@@ -299,4 +318,32 @@ export function validerCelebrations(brut: unknown, nbQuestions?: number): { vale
   })
   valeur.sort((a, b) => a.apres_question - b.apres_question)
   return { valeur, erreurs }
+}
+
+// ---------------------------------------------------------------------------
+// Résultats d'un exercice en toutes lettres
+// ---------------------------------------------------------------------------
+// `contenu` = questions_session.exercice (mélangé) ; `det` = réponse de resultats_question :
+// solution[i] = position du bon élément dans la liste mélangée (ou numéro de case),
+// reussite[i] = % de personnes justes pour l'élément i (null si personne n'a répondu).
+// deno-lint-ignore no-explicit-any
+export function resultatsExercice(type: TypeExercice, contenu: any, det: any) {
+  const { solution, reussite, nb_parfaits, taux_reussite, max_reponses: _m, ...reste } = det
+  const elements = (solution as number[]).map((bon, i) => {
+    const reussite_pct: number | null = reussite?.[i] ?? null
+    if (type === 'trous') return { trou: i + 1, mot_attendu: contenu.etiquettes[bon] as string, reussite_pct }
+    if (type === 'relier') return { gauche: contenu.gauche[i] as string, bonne_droite: contenu.droite[bon] as string, reussite_pct }
+    return { carte: contenu.cartes[i] as string, bonne_case: contenu.cases[bon] as string, reussite_pct }
+  })
+  const phrase =
+    type === 'trous'
+      ? (contenu.segments as string[]).map((s, i) => (i < solution.length ? `${s}[${contenu.etiquettes[solution[i]]}]` : s)).join('')
+      : undefined
+  return {
+    ...(phrase !== undefined ? { phrase_complete: phrase } : {}),
+    elements,
+    nb_reponses_toutes_justes: nb_parfaits,
+    part_juste_moyenne_pct: taux_reussite,
+    ...reste,
+  }
 }

@@ -167,7 +167,7 @@ function SectionChiffres({ cle, bilan }: { cle: string; bilan: Bilan }) {
   const chiffres = [
     { valeur: bilan.nb_participants, unite: '', libelle: bilan.nb_participants > 1 ? 'participants' : 'participant' },
     { valeur: bilan.nb_reponses, unite: '', libelle: bilan.nb_reponses > 1 ? 'réponses' : 'réponse' },
-    ...(bilan.taux_reussite_qcm != null ? [{ valeur: bilan.taux_reussite_qcm, unite: ' %', libelle: 'de bonnes réponses aux QCM' }] : []),
+    ...(bilan.taux_reussite_qcm != null ? [{ valeur: bilan.taux_reussite_qcm, unite: ' %', libelle: 'de bonnes réponses' }] : []),
   ]
   const [montrees, setMontrees] = useState(0)
   const fini = useDeroule(`chiffres:${cle}`, ({ moteur, direct, apres, finir }) => {

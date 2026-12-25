@@ -3,6 +3,8 @@ import Photo from '../Photo'
 import ZonesEcran from './ZonesEcran'
 import ContenuAjuste from './ContenuAjuste'
 import { aPropositions, estSondage, lettre, type EtatSession } from '../../lib/session'
+import { QuestionExerciceProjetee } from '../exercices/ExerciceProjete'
+import { estExercice } from '../../lib/exercices'
 import { useTexte } from '../../lib/adresse'
 import { dureeEffective, lireDate } from '../../lib/horloge'
 import { sons } from '../../lib/sons'
@@ -29,6 +31,7 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null, de
   const imagesChoix = qcm ? question.images_choix ?? null : null
   const aEnonce = question.enonce.trim().length > 0
   const nbChoix = question.choix?.length ?? 0
+  const exercice = estExercice(question.type) && question.exercice ? <QuestionExerciceProjetee type={question.type} contenu={question.exercice} /> : null
   const multiples = question.type === 'ouverte' && (question.max_reponses ?? 1) > 1
 
   // --- Scène vivante : le sable de l'horloge, et une lumière par personne qui a répondu (sans dire qui, ni quoi) ---
@@ -112,7 +115,7 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null, de
               chemin={image}
               alt="Photo de la question"
               fond="projete"
-              className={`min-h-0 self-stretch rounded-carte border-2 border-pTrait ${imagesChoix || (qcm && nbChoix > 0) ? `shrink-0 ${LARGEUR_PHOTO[Math.min(niveau, 2)]}` : 'w-full flex-1'}`}
+              className={`min-h-0 self-stretch rounded-carte border-2 border-pTrait ${imagesChoix || (qcm && nbChoix > 0) || exercice ? `shrink-0 ${LARGEUR_PHOTO[Math.min(niveau, 2)]}` : 'w-full flex-1'}`}
             />
           ) : null
           // Propositions en photos : grille de vignettes (lettre, photo, légende), les rangées se partagent la hauteur.
@@ -140,7 +143,7 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null, de
             </ul>
           ) : null
           const listeTexte =
-            qcm && !imagesChoix ? (
+            exercice ? exercice : qcm && !imagesChoix ? (
               <ul className={`grid shrink-0 gap-[1.5vh] ${deuxColonnes && !image ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {(question.choix ?? []).map((texte, i) => (
                   <li key={i} className={`${moteur ? 'entree-cote' : 'fondu-doux'} flex items-center gap-[1.4vw] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[1.4vw] py-[1.6vh]`} style={{ animationDelay: `${moteur ? 450 + i * 80 : i * 60}ms` }}>
@@ -195,7 +198,7 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null, de
             <div className="flex min-h-0 flex-1 gap-[2.5vw]">
               {photoQuestion}
               {grillePhotos}
-              {image && !imagesChoix && qcm && <div className="flex min-w-0 flex-1 flex-col justify-center">{listeTexte}</div>}
+              {image && !imagesChoix && listeTexte && <div className="flex min-w-0 flex-1 flex-col justify-center">{listeTexte}</div>}
             </div>
           ) : (
             listeTexte
