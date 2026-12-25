@@ -103,7 +103,8 @@ export function construireEmail(d: DonneesRapport): { html: string; text: string
   const ligneDate = [date, formateur ? `avec ${formateur}, REVOLia` : 'avec REVOLia'].filter(Boolean).join(' · ')
 
   const nbQ = typeof d.nb_questions === 'number' && d.nb_questions > 0 ? d.nb_questions : null
-  const nbB = typeof d.nb_bonnes === 'number' && d.nb_bonnes >= 0 ? d.nb_bonnes : null
+  // Zéro bonne réponse : on ne l'affiche pas en grand, personne ne doit se sentir humilié.
+  const nbB = typeof d.nb_bonnes === 'number' && d.nb_bonnes > 0 ? d.nb_bonnes : null
   const deux = nbQ !== null && nbB !== null
   const largeur = deux ? '48%' : '100%'
   const stats: string[] = []
@@ -170,7 +171,7 @@ a{color:#00824d}
  <tr><td align="left"><img src="${echapper(site)}/marque/logo-blanc.png" width="140" alt="REVOLia" style="width:140px;height:auto;"></td></tr>
  <tr><td style="padding-top:44px;font-family:${POLICE};font-size:12px;line-height:16px;letter-spacing:2px;text-transform:uppercase;color:#80bf9e;font-weight:600;">Ton rapport de quiz</td></tr>
  <tr><td class="h1" style="padding-top:12px;font-family:${POLICE};font-size:42px;line-height:48px;color:#ffffff;font-weight:600;letter-spacing:-0.5px;">${bonjour}<br><span style="color:#80bf9e;">Voici ton rapport.</span></td></tr>
- <tr><td style="padding-top:18px;font-family:${POLICE};font-size:16px;line-height:26px;color:#d9d9ee;">Merci d'avoir joué le jeu pendant la formation. Tout ce que tu as vu ensemble est réuni au même endroit, à relire quand tu veux.</td></tr>
+ <tr><td style="padding-top:18px;font-family:${POLICE};font-size:16px;line-height:26px;color:#d9d9ee;">Merci d'avoir joué le jeu pendant la formation. Tes réponses et les explications sont réunies au même endroit, à relire quand tu veux, à ton rythme.</td></tr>
  </table>
 </td></tr>
 
