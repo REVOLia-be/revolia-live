@@ -38,6 +38,7 @@ Principe : une page montre l'essentiel et ce qui demande une action ; le détail
 - « Jamais » est strict : aucun email au client, pas même une annulation ; la console le dit à côté du réglage.
 - Jamais d'envoi (l'email reste dans « À envoyer » avec la raison) : contact sans email ou accès coupé, organisme sans page client ou « Jamais », séance plus confirmée ou passée, rappel avec horaire ou lieu à confirmer.
 - Chaque email n'est préparé qu'une fois (clé unique) et pris une seule fois pour l'envoi ; Resend reçoit une clé d'idempotence. Réponses des clients (Reply-To), copie cachée et signature : réglées dans la console (table `suivi_reglages`), jamais dans le dépôt.
+- **Email écarté par erreur (24/12/2026)** : « Remettre à valider » dans l'historique, tant qu'une séance est à venir (et pas annulée, sauf pour une annonce d'annulation). RPC `suivi_admin_reprendre_email` : l'email redevient « à valider », jamais programmé. Un email bloqué propose « Voir la séance » et « Ouvrir dans Notion ».
 - Console : « À envoyer » (Voir l'email, Envoyer, Ne pas envoyer), « Derniers emails » (50 derniers, Renvoyer en cas d'erreur), « Réglages des emails » ; pour chaque personne : « Voir sa page » (`/admin/suivi/apercu/:id`, lecture seule, bandeau « Aperçu administrateur », aucune connexion ni visite comptée) et « Lui envoyer un lien de connexion ».
 - Planification : `supabase/deploiement/planifier_emails_suivi.sql` (toutes les 15 minutes, décalé de 5 minutes sur la synchro). « Synchroniser maintenant » prépare aussi les emails.
 

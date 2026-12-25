@@ -64,6 +64,7 @@ export default function EcranAttente({ etat, participants: tous }: Props) {
         <ContenuAjuste cle={`titre-${etat.titre}`} plancherEm={0.85} className="max-h-[20vh]">
           {() => <h1 data-texte-principal className="text-[1.15em] !font-black leading-[1.02] [overflow-wrap:anywhere]">{etat.titre}</h1>}
         </ContenuAjuste>
+        {etat.competition && <p className="mt-[0.6vh] text-[0.5em] font-semibold text-pAccent">Quiz avec points : les premiers pseudos seront affichés.</p>}
       </header>
 
       {/* Zone principale : deux colonnes de même largeur */}

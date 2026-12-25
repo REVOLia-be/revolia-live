@@ -998,7 +998,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                 Mode compétition (points + classement)
               </label>
               <p className="mt-1 text-base">
-                Les participants gagnent des points (bonne réponse + rapidité). Le top 5 est projeté ; chacun voit son score et son rang sur son téléphone. Désactivé, le quiz reste 100 % coopératif.
+                Les participants gagnent des points (bonne réponse + rapidité). Les cinq premières places sont projetées (trois sous dix participants) ; chacun voit son score et son rang sur son téléphone. Désactivé, le quiz reste 100 % coopératif.
               </p>
             </div>
           </Carte>

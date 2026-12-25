@@ -6,7 +6,7 @@ interface Props {
   etat: EtatSession
 }
 
-// Classement projeté (mode compétition) : top 5 seulement. Les autres participants ne voient leur rang que sur leur téléphone.
+// Classement projeté (mode compétition) : les premières places seulement (5, ou 3 sous dix participants). Les autres participants ne voient leur rang que sur leur téléphone.
 export default function EcranClassement({ etat }: Props) {
   const question = etat.question
   const top = etat.competition?.top ?? []

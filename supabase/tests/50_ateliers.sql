@@ -224,3 +224,12 @@ select public.passer_au_bilan(current_setting('test.s5')::uuid);
 select test.verifier(public.etat_session(current_setting('test.s5')::uuid)->>'etat' = 'bilan', 'le bilan fonctionne après un atelier');
 select test.verifier(exists (select 1 from public.mentions where session_id = current_setting('test.s5')::uuid and type = 'a_repondu_a_tout'), 'Alice a bien « répondu à tout » (l''atelier n''est pas compté)');
 reset role;
+-- Fin de quiz : un atelier compte en étapes, pas en question
+select set_config('test.sub_b', (select utilisateur_id::text from public.participants where id = current_setting('test.pb')::uuid), false);
+update public.progression_atelier set etape = 3, termine = false where participant_id = current_setting('test.pb')::uuid;
+select set_config('request.jwt.claim.sub', current_setting('test.sub_b'), false);
+select test.verifier((select (m->>'etapes_posees')::int = 3 and (m->>'etapes_faites')::int = 2
+                             and (m->>'questions_posees')::int = (select count(*) from public.questions_session where session_id = current_setting('test.s5')::uuid and ouverte_le is not null and type <> 'atelier')
+                      from (select public.etat_session(current_setting('test.s5')::uuid)->'mon_score' m) x), 'à l''étape 3 : deux étapes faites sur trois');
+update public.progression_atelier set termine = true where participant_id = current_setting('test.pb')::uuid;
+select test.verifier((public.etat_session(current_setting('test.s5')::uuid)->'mon_score'->>'etapes_faites')::int = 3, 'atelier terminé : trois sur trois');

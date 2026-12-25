@@ -182,5 +182,16 @@ reset role;
 select test.verifier((test.email('modification', 'e-1', 'ct-a')).statut = 'programme' and (test.email('modification', 'e-1', 'ct-a')).force,
                      'Envoyer : part tout de suite');
 select test.verifier((test.email('annulation', 'e-2', 'ct-a')).statut = 'ecarte', 'Ne pas envoyer : écarté');
+select test.verifier(not has_function_privilege('anon', 'public.suivi_admin_reprendre_email(uuid)', 'execute'), 'Remettre à valider : jamais sans compte');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f3', false);
+select test.doit_echouer(format('select public.suivi_admin_reprendre_email(%L)', (test.email('annulation', 'e-2', 'ct-a')).id), 'administrat');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
+select test.verifier(public.suivi_email_reprenable(test.email('annulation', 'e-2', 'ct-a')), 'annonce d''annulation écartée, séance à venir : peut revenir');
+select test.verifier(not public.suivi_email_reprenable(test.email('confirmation', 'e-3', 'ct-a')), 'confirmation d''une séance annulée : ne revient pas');
+select test.doit_echouer(format('select public.suivi_admin_reprendre_email(%L)', (test.email('confirmation', 'e-3', 'ct-a')).id), 'ne sert plus');
+select public.suivi_admin_reprendre_email((test.email('annulation', 'e-2', 'ct-a')).id);
+select test.verifier((test.email('annulation', 'e-2', 'ct-a')).statut = 'a_valider' and not (test.email('annulation', 'e-2', 'ct-a')).force, 'remis à valider, jamais programmé');
+select test.doit_echouer(format('select public.suivi_admin_reprendre_email(%L)', (test.email('annulation', 'e-2', 'ct-a')).id), 'déjà été traité');
+select public.suivi_admin_decider_email((test.email('annulation', 'e-2', 'ct-a')).id, false);
 select test.verifier((select count(*) from public.suivi_connexions c join public.suivi_contacts ct on ct.id = c.contact_id
                       where ct.notion_id = 'ct-b') = 0, 'aperçu admin : aucune connexion créée');
