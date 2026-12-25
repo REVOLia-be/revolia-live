@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
         'Content-Type': 'application/json',
         'Idempotency-Key': `rapport-${demandeId}-${tranche}`,
       },
-      body: JSON.stringify({ from: expediteur, to: [String(r.email)], subject: `Ton rapport — ${titre}`, html, text }),
+      body: JSON.stringify({ from: expediteur, to: [String(r.email)], subject: `Ton rapport de quiz : ${titre}`, html, text }),
     })
   } catch (e) {
     console.error('Resend injoignable :', e instanceof Error ? e.message : 'inconnu')

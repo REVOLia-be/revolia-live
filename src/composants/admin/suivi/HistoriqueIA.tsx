@@ -18,7 +18,7 @@ export default function HistoriqueIA({ onFermer }: { onFermer: () => void }) {
   return (
     <Fenetre variante="volet" titre="Actions de l’IA" surtitre="Connecteur d’administration" onFermer={onFermer}>
       <div className="flex flex-col gap-4">
-        <p className="text-base text-gris">Les 100 dernières listes lues ou modifiées depuis Claude ou ChatGPT. Effacé après 12 mois.</p>
+        <p className="text-base text-gris">Les 100 dernières actions demandées depuis Claude ou ChatGPT. Effacé après 12 mois.</p>
         {erreur && <Avis erreur>{erreur}</Avis>}
         {!actions && !erreur && <p className="text-base">Un instant…</p>}
         {actions?.length === 0 && <p className="text-base">Rien pour l’instant.</p>}
@@ -27,11 +27,11 @@ export default function HistoriqueIA({ onFermer }: { onFermer: () => void }) {
             {actions.map((a) => (
               <li key={a.id} className="flex flex-col gap-0.5 py-3">
                 <span className="text-base font-semibold">{phraseActionIA(a)}</span>
-                <span className="text-base">
-                  {a.titre ?? 'Séance supprimée'}
-                  {a.debut && `, ${jourCourt(a.debut)}`}
-                  {a.organisme && ` (${a.organisme})`}
-                </span>
+                {(a.titre || a.organisme) && (
+                  <span className="text-base">
+                    {[a.titre, a.titre && a.debut && jourCourt(a.debut), a.organisme].filter(Boolean).join(', ')}
+                  </span>
+                )}
                 <span className="text-sm text-gris">
                   {dateHeure(a.le)}, depuis {a.application}
                 </span>

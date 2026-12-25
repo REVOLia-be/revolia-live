@@ -6,6 +6,7 @@ import FicheEmail from '../composants/admin/suivi/FicheEmail'
 import FicheOrganisme from '../composants/admin/suivi/FicheOrganisme'
 import FicheSeance from '../composants/admin/suivi/FicheSeance'
 import ReglagesEmails from '../composants/admin/suivi/ReglagesEmails'
+import VueConfirmer from '../composants/admin/suivi/VueConfirmer'
 import VueEmails from '../composants/admin/suivi/VueEmails'
 import VueEnsemble from '../composants/admin/suivi/VueEnsemble'
 import VueOrganismes from '../composants/admin/suivi/VueOrganismes'
@@ -13,7 +14,7 @@ import VueSeances from '../composants/admin/suivi/VueSeances'
 import EspaceFormateur from '../composants/EspaceFormateur'
 import { Avis, BOUTON_LEGER, Choix, Compteur } from '../composants/suivi/Elements'
 import { useParametres } from '../composants/suivi/useParametres'
-import { lireEtatIA } from '../lib/administrationIA'
+import { lireEtatIA, type EtatAdministrationIA } from '../lib/administrationIA'
 import { messageErreur } from '../lib/erreurs'
 import { lireEmails, lireInscriptions, lireTableau, preparerEmails, synchroniserMaintenant, type BilanContact, type EmailsSuivi, type InscriptionsAdmin, type TableauSuivi } from '../lib/suivi'
 
@@ -25,6 +26,8 @@ const VUES = [
   { cle: 'seances', libelle: 'Séances' },
   { cle: 'organismes', libelle: 'Organismes' },
   { cle: 'emails', libelle: 'Emails' },
+  // Seulement quand Claude ou ChatGPT a déposé une demande.
+  { cle: 'confirmer', libelle: 'À confirmer' },
 ] as const
 type Vue = (typeof VUES)[number]['cle']
 
@@ -45,7 +48,7 @@ function Console() {
   const [tableau, setTableau] = useState<TableauSuivi | null>(null)
   const [emails, setEmails] = useState<EmailsSuivi | null>(null)
   const [inscriptions, setInscriptions] = useState<InscriptionsAdmin | null>(null)
-  const [participantsIA, setParticipantsIA] = useState<string[] | null>(null)
+  const [ia, setIa] = useState<EtatAdministrationIA | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
   const [synchro, setSynchro] = useState(false)
@@ -54,12 +57,12 @@ function Console() {
 
   // Les lectures sont indépendantes : un problème d'emails ne cache pas les séances, et inversement.
   const recharger = useCallback(async () => {
-    const [t, e, i, ia] = await Promise.allSettled([lireTableau(), lireEmails(), lireInscriptions(), lireEtatIA()])
+    const [t, e, i, a] = await Promise.allSettled([lireTableau(), lireEmails(), lireInscriptions(), lireEtatIA()])
     if (t.status === 'fulfilled') setTableau(t.value)
     if (e.status === 'fulfilled') setEmails(e.value)
     if (i.status === 'fulfilled') setInscriptions(i.value)
-    if (ia.status === 'fulfilled') setParticipantsIA(ia.value.organismes)
-    const echec = [t, e, i, ia].find((x): x is PromiseRejectedResult => x.status === 'rejected')
+    if (a.status === 'fulfilled') setIa(a.value)
+    const echec = [t, e, i, a].find((x): x is PromiseRejectedResult => x.status === 'rejected')
     setErreur(echec ? messageErreur(echec.reason) : null)
     setMaintenant(Date.now())
   }, [])
@@ -157,6 +160,8 @@ function Console() {
   const seance = seances.find((s) => s.id === lire('seance'))
   const organisme = tableau.organismes.find((o) => o.id === lire('organisme'))
   const email = tousEmails.find((e) => e.id === lire('email'))
+  const demandes = ia?.demandes ?? []
+  const nombres: Partial<Record<Vue, number>> = { emails: pile.length, confirmer: demandes.length }
   const derniere = tableau.derniere_synchro
   const confirmees = seances.filter((s) => s.statut_client === 'confirmee').length
 
@@ -180,7 +185,7 @@ function Console() {
       {erreur && <Avis erreur>{erreur}</Avis>}
       {info && <Avis>{info}</Avis>}
 
-      <Choix libelle="Vue" valeur={vue} onChange={(v) => allerA(v)} options={VUES.map((v) => ({ cle: v.cle, libelle: v.libelle, nombre: v.cle === 'emails' && pile.length > 0 ? pile.length : undefined }))} />
+      <Choix libelle="Vue" valeur={vue} onChange={(v) => allerA(v)} options={VUES.filter((v) => v.cle !== 'confirmer' || vue === 'confirmer' || demandes.length > 0).map((v) => ({ cle: v.cle, libelle: v.libelle, nombre: nombres[v.cle] || undefined }))} />
 
       {vue === 'ensemble' && (
         <section aria-label="En bref" className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
@@ -213,6 +218,8 @@ function Console() {
       {vue === 'organismes' && <VueOrganismes organismes={tableau.organismes} seances={seances} pilotage={pilotage} />}
       {vue === 'emails' && emails && <VueEmails emails={tousEmails} lire={lire} changer={changer} pilotage={pilotage} onReglages={() => setReglages(true)} />}
 
+      {vue === 'confirmer' && <VueConfirmer demandes={ia ? demandes : null} pilotage={pilotage} />}
+
       {seance && <FicheSeance key={seance.id} seance={seance} formateurs={tableau.formateurs} inscriptions={Boolean(seance.organisme && inscriptions?.organismes.includes(seance.organisme.id))} reunion={inscriptions?.seances[seance.id] ?? null} pilotage={pilotage} />}
       {!seance && organisme && (
         <FicheOrganisme
@@ -224,7 +231,7 @@ function Console() {
           seanceDepart={lire('ajout') || undefined}
           inscriptions={inscriptions && inscriptions.organismes.includes(organisme.id)}
           emailsParticipants={inscriptions?.emails?.[organisme.id] ?? 'jamais'}
-          participantsIA={participantsIA && participantsIA.includes(organisme.id)}
+          participantsIA={ia && ia.organismes.includes(organisme.id)}
           pilotage={pilotage}
         />
       )}

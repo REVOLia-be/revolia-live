@@ -276,7 +276,7 @@ function Consentement({ identifiant, email, estAdmin }: { identifiant: string; e
           <input type="checkbox" checked={administration} onChange={(e) => setAdministration(e.target.checked)} className="mt-1 h-6 w-6 shrink-0 accent-vert" />
           <span className="flex flex-col gap-1">
             <span className="text-lg font-semibold">Autoriser aussi l'administration des formations</span>
-            <span className="text-base text-gris">À cocher seulement pour le connecteur d'administration : elle pourra consulter les formations et ajouter des participants, après ton accord.</span>
+            <span className="text-base text-gris">À cocher seulement pour le connecteur d'administration : elle pourra consulter les formations et préparer des changements. Rien ne changera sans ton accord.</span>
           </span>
         </label>
       )}

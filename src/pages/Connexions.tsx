@@ -216,7 +216,7 @@ function ListeApplications({ estAdmin }: { estAdmin: boolean }) {
                 actif={administration.includes(a.id)}
                 disabled={enCours}
                 libelle="Administration"
-                aide={administration.includes(a.id) ? 'Elle peut consulter les formations et ajouter des participants, après ton accord.' : 'Elle ne voit rien des formations ni des participants.'}
+                aide={administration.includes(a.id) ? 'Elle peut consulter les formations et préparer des changements. Rien ne change sans ton accord.' : 'Elle ne voit rien des formations ni des participants.'}
                 onChange={(v) => void reglerAdministration(a, v)}
               />
             </div>

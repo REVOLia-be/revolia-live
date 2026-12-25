@@ -33,12 +33,12 @@ const dossier = process.argv[2]
 for (const [type, d] of Object.entries(cas)) {
   const e = construireEmail(d)
   assert.ok(e.html.includes('Bonjour Camille,'), `${type} : salutation`)
-  assert.ok(e.html.includes('Bien cordialement'), `${type} : signature`)
+  assert.ok(e.html.includes('Bien à vous') && /réponde[zr]|répondant/i.test(e.html), `${type} : signature`)
   assert.ok(!/zoom|montant|€/i.test(e.html), `${type} : ni Zoom ni montant`)
   assert.ok(e.text.length > 50, `${type} : version texte`)
   if (dossier) writeFileSync(`${dossier}/${type}.html`, e.html)
 }
-assert.match(sujet(cas.confirmation), /^Confirmation de votre parcours : Parcours IA en 2 jours$/)
+assert.match(sujet(cas.confirmation), /^C’est confirmé : Parcours IA en 2 jours$/)
 assert.ok(construireEmail(cas.confirmation).html.includes('En ligne'), 'en ligne affiché sans lien')
 assert.ok(construireEmail(cas.rappel_j7).html.includes('liste des participants'), 'J-7 : liste des participants demandée')
 assert.ok(!construireEmail(cas.rappel_j7, ).html.includes('undefined'))

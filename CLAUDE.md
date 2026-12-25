@@ -84,7 +84,7 @@ La documentation de référence vit dans Notion, base « REVOLia — Documentati
 
 ## Connecteur d'administration
 
-Voir `docs/SPEC-CONNECTEUR-ADMINISTRATION.md`. Deuxième connecteur, réservé à JF : `https://quiz.revolia.be/mcp-administration` → fonction Edge `mcp-administration` (`verify_jwt = false`). Application autorisée une par une, participants ouverts organisme par organisme, aucune écriture sans aperçu puis accord. `est_admin()` est faux pour une application connectée : toute fonction d'administration doit passer par elle.
+Voir `docs/SPEC-CONNECTEUR-ADMINISTRATION.md`. Deuxième connecteur, réservé à JF : `https://quiz.revolia.be/mcp-administration` → fonction Edge `mcp-administration` (`verify_jwt = false`). Application autorisée une par une, participants ouverts organisme par organisme, aucune écriture sans aperçu puis accord. Actions sensibles (retrait, responsables, accès, formateurs) : l'IA dépose une demande, JF clique dans « À confirmer » (Suivi clients). `est_admin()` est faux pour une application connectée : toute fonction d'administration doit passer par elle.
 
 ## Suivi client (organismes de formation)
 
