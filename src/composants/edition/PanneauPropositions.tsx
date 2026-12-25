@@ -62,6 +62,7 @@ function versEdition(p: Proposition): QuestionEdition {
     choix: p.choix ?? [],
     bonne: p.type === 'qcm' ? p.bonne_reponse : null,
     bonnes: p.type === 'qcm_multiple' ? p.bonnes_reponses ?? [] : [],
+    deuxTours: false,
     annoncerNombre: true,
     libelleMin: p.libelle_min ?? '',
     libelleMax: p.libelle_max ?? '',
@@ -322,7 +323,7 @@ export default function PanneauPropositions({ onAjouter, onFermer }: Props) {
 
           <fieldset>
             <legend className="mb-1 text-base font-semibold">Niveau de difficulté</legend>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="flex flex-col gap-2">
               {NIVEAUX.map((n) => (
                 <button
                   key={n.valeur}

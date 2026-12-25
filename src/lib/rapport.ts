@@ -38,6 +38,10 @@ export interface QuestionRapport {
   exercice?: ContenuExercice | null
   /** QCM et exercices, seulement quand la question est fermée. */
   bonnes_reponses: number[] | null
+  /** Chasse à l'erreur : correction de chaque erreur, dans l'ordre de `bonnes_reponses`. */
+  corrections?: string[] | null
+  /** QCM revoté : indice du premier vote. */
+  mon_premier_vote?: number | null
   explication: string | null
   etapes: EtapeRapport[] | null
   // Facultatif (pas dans le contrat de base) : légendes des extrémités d'une échelle.

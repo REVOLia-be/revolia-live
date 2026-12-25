@@ -1,10 +1,10 @@
-// Exercices : phrases à trous, relier, classer (voir docs/SPEC-EXERCICES.md).
+// Exercices : phrases à trous, relier, classer, chasse à l'erreur (voir docs/SPEC-EXERCICES.md).
 // Deux formes du même exercice :
 //   - `ExerciceAuteur` : ce que le formateur écrit (contient les réponses), table `questions` ;
 //   - `ContenuExercice` : ce que la salle reçoit, mélangé par le serveur, sans la solution.
 
-export type TypeExercice = 'trous' | 'relier' | 'classer'
-export const estExercice = (type: string): type is TypeExercice => type === 'trous' || type === 'relier' || type === 'classer'
+export type TypeExercice = 'trous' | 'relier' | 'classer' | 'erreur'
+export const estExercice = (type: string): type is TypeExercice => type === 'trous' || type === 'relier' || type === 'classer' || type === 'erreur'
 
 export const LIMITES_EXERCICE = {
   texte: 500,
@@ -20,6 +20,12 @@ export const LIMITES_EXERCICE = {
   cartesMin: 3,
   cartesMax: 8,
   carte: 80,
+  source: 400,
+  passagesMin: 3,
+  passagesMax: 8,
+  passage: 160,
+  erreurs: 4,
+  correction: 120,
 } as const
 
 // --- Côté formateur -------------------------------------------------------------------------
@@ -36,11 +42,17 @@ export interface ClasserAuteur {
   cases: string[]
   cartes: { texte: string; case: number }[]
 }
-export type ExerciceAuteur = TrousAuteur | RelierAuteur | ClasserAuteur
+export interface ErreurAuteur {
+  /** Notes de départ, pour vérifier le texte (facultatif). */
+  source: string
+  passages: { texte: string; erreur: boolean; correction: string }[]
+}
+export type ExerciceAuteur = TrousAuteur | RelierAuteur | ClasserAuteur | ErreurAuteur
 
 export function nouvelExercice(type: TypeExercice): ExerciceAuteur {
   if (type === 'trous') return { texte: '', intrus: [] }
   if (type === 'relier') return { paires: [1, 2, 3].map(() => ({ gauche: '', droite: '' })) }
+  if (type === 'erreur') return { source: '', passages: [false, true, false].map((erreur) => ({ texte: '', erreur, correction: '' })) }
   return { cases: ['', ''], cartes: [0, 1, 0].map((c) => ({ texte: '', case: c })) }
 }
 
@@ -49,8 +61,9 @@ export const CONSIGNE_EXERCICE: Record<TypeExercice, string> = {
   trous: 'Complète le texte avec les bons mots',
   relier: 'Relie chaque élément à ce qui lui correspond',
   classer: 'Range chaque carte dans la bonne case',
+  erreur: "Une IA a écrit ce texte : trouve les erreurs",
 }
-export const DUREE_EXERCICE: Record<TypeExercice, number> = { trous: 60, relier: 60, classer: 90 }
+export const DUREE_EXERCICE: Record<TypeExercice, number> = { trous: 60, relier: 60, classer: 90, erreur: 90 }
 
 /** Découpe « Un bon [prompt] aide. » en segments ["Un bon ", " aide."] et mots ["prompt"]. */
 export function decouperTexte(texte: string): { segments: string[]; mots: string[] } {
@@ -66,6 +79,10 @@ export function nettoyerExercice(type: TypeExercice, e: ExerciceAuteur): Exercic
   }
   if (type === 'relier') {
     return { paires: (e as RelierAuteur).paires.map((p) => ({ gauche: p.gauche.trim(), droite: p.droite.trim() })) }
+  }
+  if (type === 'erreur') {
+    const x = e as ErreurAuteur
+    return { source: x.source.trim(), passages: x.passages.map((p) => ({ texte: p.texte.trim(), erreur: p.erreur, correction: p.erreur ? p.correction.trim() : '' })) }
   }
   const x = e as ClasserAuteur
   return { cases: x.cases.map((c) => c.trim()), cartes: x.cartes.map((c) => ({ texte: c.texte.trim(), case: c.case })) }
@@ -102,6 +119,21 @@ export function validerExercice(type: TypeExercice, e: ExerciceAuteur | null): s
     if (doublon(paires.map((p) => p.gauche)) || doublon(paires.map((p) => p.droite))) return 'Deux éléments sont identiques : il y aurait deux bonnes réponses. Change-en un.'
     return undefined
   }
+  if (type === 'erreur') {
+    const { source, passages } = nettoyerExercice(type, e) as ErreurAuteur
+    const erreurs = passages.filter((p) => p.erreur)
+    if (source.length > L.source) return `Les notes de départ sont trop longues (${L.source} caractères maximum).`
+    if (passages.length < L.passagesMin || passages.length > L.passagesMax) return `Il faut de ${L.passagesMin} à ${L.passagesMax} passages.`
+    if (passages.some((p) => !p.texte)) return 'Remplis chaque passage, ou retire ceux qui sont vides.'
+    if (passages.some((p) => p.texte.length > L.passage)) return `Un passage est trop long (${L.passage} caractères maximum).`
+    if (doublon(passages.map((p) => p.texte))) return 'Deux passages sont identiques. Change-en un.'
+    if (erreurs.length === 0) return 'Coche « Contient une erreur » pour au moins un passage.'
+    if (erreurs.length > L.erreurs) return `Pas plus de ${L.erreurs} erreurs : au-delà, on ne cherche plus, on devine.`
+    if (erreurs.length === passages.length) return 'Garde au moins un passage juste, sinon il n’y a rien à chercher.'
+    if (erreurs.some((p) => !p.correction)) return 'Écris la correction de chaque erreur.'
+    if (erreurs.some((p) => p.correction.length > L.correction)) return `Une correction est trop longue (${L.correction} caractères maximum).`
+    return undefined
+  }
   const { cases, cartes } = nettoyerExercice(type, e) as ClasserAuteur
   if (cases.length < L.casesMin || cases.length > L.casesMax) return `Il faut ${L.casesMin} ou ${L.casesMax} cases.`
   if (cases.some((c) => !c)) return 'Donne un nom à chaque case.'
@@ -129,9 +161,14 @@ export interface ContenuClasser {
   cases: string[]
   cartes: string[]
 }
-export type ContenuExercice = ContenuTrous | ContenuRelier | ContenuClasser
+export interface ContenuErreur {
+  source: string
+  passages: string[] // jamais mélangés : c'est un texte
+  nb: number // nombre d'erreurs à trouver
+}
+export type ContenuExercice = ContenuTrous | ContenuRelier | ContenuClasser | ContenuErreur
 
-/** Un indice par trou, élément de gauche ou carte ; null = laissé vide. */
+/** Un indice par trou, élément de gauche ou carte ; chasse à l'erreur : les passages marqués. null = laissé vide. */
 export type ReponseExercice = (number | null)[]
 
 /** Aperçu dans l'éditeur : contenu rangé par ordre alphabétique, donc sans rien dire de la solution. */
@@ -147,14 +184,19 @@ export function contenuPourApercu(type: TypeExercice, e: ExerciceAuteur): Conten
     const { paires } = e as RelierAuteur
     return { gauche: paires.map((p, i) => ou(p.gauche, `Élément ${i + 1}`)), droite: trier(paires.map((p) => ou(p.droite, '…'))) }
   }
+  if (type === 'erreur') {
+    const x = e as ErreurAuteur
+    return { source: x.source.trim(), passages: x.passages.map((p, i) => ou(p.texte, `Passage ${i + 1}`)), nb: x.passages.filter((p) => p.erreur).length }
+  }
   const x = e as ClasserAuteur
   return { cases: x.cases.map((c, i) => ou(c, `Case ${i + 1}`)), cartes: trier(x.cartes.map((c) => ou(c.texte, '…'))) }
 }
 
-/** Ce que l'on place : étiquettes, définitions ou noms de cases. */
+/** Ce que l'on place : étiquettes, définitions ou noms de cases (chasse à l'erreur : les passages à marquer). */
 export function optionsExercice(type: TypeExercice, c: ContenuExercice): string[] {
   if (type === 'trous') return (c as ContenuTrous).etiquettes
   if (type === 'relier') return (c as ContenuRelier).droite
+  if (type === 'erreur') return (c as ContenuErreur).passages
   return (c as ContenuClasser).cases
 }
 
@@ -162,6 +204,7 @@ export function optionsExercice(type: TypeExercice, c: ContenuExercice): string[
 export function elementsExercice(type: TypeExercice, c: ContenuExercice): string[] {
   if (type === 'trous') return (c as ContenuTrous).segments.slice(1).map((_, i) => `Trou ${i + 1}`)
   if (type === 'relier') return (c as ContenuRelier).gauche
+  if (type === 'erreur') return Array.from({ length: (c as ContenuErreur).nb }, (_, i) => `Erreur ${i + 1}`)
   return (c as ContenuClasser).cartes
 }
 
@@ -170,11 +213,12 @@ export function libelleReponseExercice(type: TypeExercice, c: ContenuExercice, r
   const options = optionsExercice(type, c)
   const elements = elementsExercice(type, c)
   const mot = (v: number | null) => (v === null ? '…' : options[v] ?? '…')
-  return reponse.map((v, i) => (type === 'trous' ? mot(v) : `${elements[i]} : ${mot(v)}`)).join(' ; ')
+  return reponse.map((v, i) => (type === 'trous' || type === 'erreur' ? mot(v) : `${elements[i]} : ${mot(v)}`)).join(' ; ')
 }
 
 /** Quels éléments sont justes ? Même règle que la base : on compare les mots (une étiquette peut exister en double). */
 export function elementsJustes(type: TypeExercice, c: ContenuExercice, solution: number[], reponse: ReponseExercice): boolean[] {
+  if (type === 'erreur') return solution.map((bon) => reponse.includes(bon)) // l'ordre des marques ne compte pas
   const options = optionsExercice(type, c)
   return solution.map((bon, i) => {
     const v = reponse[i]

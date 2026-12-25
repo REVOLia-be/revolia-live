@@ -107,7 +107,7 @@ select test.verifier(public.etat_session(test.s())->'premier_vote' = '{"bonne_re
 select test.doit_echouer(format('select public.resultats_question(%L)', test.qid(test.s(), 2)), 'à la fin de la question');
 call test.devenir(:'uA');
 select test.verifier(not (public.etat_session(test.s()) ? 'premier_vote') and not (public.etat_session(test.s(), 'auto') ? 'premier_vote')
-                     and public.etat_session(test.s())->>'a_repondu' = 'true', 'participant : aucune information sur le premier vote de la salle');
+                     and public.etat_session(test.s())->>'a_repondu' = 'true' and public.etat_session(test.s())->'mon_premier_vote' = '0', 'participant : aucune information sur le premier vote de la salle');
 select test.verifier((select est_correcte is null from public.reponses where question_id = test.qid(test.s(), 2)), 'aucune correction avant la fin du deuxième vote');
 select test.doit_echouer(format('select public.repondre(%L, %L)', test.qid(test.s(), 2), '1'), 'après la discussion');
 select test.doit_echouer_code(format('select public.relancer_vote(%L)', test.s()), '42501');
@@ -159,7 +159,7 @@ reset role;
 select test.verifier(test.phase() = 'question/-' and (select fermee_le is not null from public.questions_session where id = test.qid(test.s(), 4))
                      and (select est_correcte from public.reponses where question_id = test.qid(test.s(), 4)), 'question suivante : corrigée et fermée, pas bloquée en discussion');
 call test.devenir(:'uF'); select public.passer_au_bilan(test.s());
-select test.verifier((select premier_vote = 'A' and certitude = 'Certain' and reponse = 'B' from public.export_session(test.s()) where question_ordre = 2 and pseudo = 'Alice'), 'export : premier vote et certitude');
+select test.verifier((select premier_vote = 'A' and certitude = 'Aucun doute' and reponse = 'B' from public.export_session(test.s()) where question_ordre = 2 and pseudo = 'Alice'), 'export : premier vote et certitude');
 select test.verifier((select reponse = 'Le budget est voté. ; …' from public.export_session(test.s()) where question_ordre = 1 and pseudo = 'Chloé'), 'export : passages marqués en toutes lettres');
 reset role;
 drop function test.erreur_refusee(text), test.phase();

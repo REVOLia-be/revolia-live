@@ -41,6 +41,7 @@ export function questionPourApercu(q: QuestionEdition, numero: number): Question
     images_choix: propositions && q.imagesChoix ? q.imagesChoix.map((c) => c || '') : null,
     choix: propositions ? q.choix : null,
     exercice: estExercice(q.type) && q.exercice ? contenuPourApercu(q.type, q.exercice) : null,
+    phase: q.type === 'qcm' && q.deuxTours ? 'vote1' : null,
     libelle_min: q.type === 'echelle' ? q.libelleMin : null,
     libelle_max: q.type === 'echelle' ? q.libelleMax : null,
     duree_secondes: q.duree,

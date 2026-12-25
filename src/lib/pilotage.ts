@@ -10,15 +10,17 @@ import type { EtatSession } from './session'
 export type CommandePilotage =
   | 'ouvrir_question'
   | 'fermer_question'
+  | 'relancer_vote'
   | 'passer_au_bilan'
   | 'terminer_session'
   | 'revenir_question_precedente'
   | 'afficher_classement'
   | 'masquer_classement'
 
-/** Étape de la session telle que l'écran la voit : « etat:id_question » (même calcul que public.etape_session). */
+/** Étape telle que l'écran la voit : « etat:id_question », plus la phase d'un QCM à deux votes (même calcul que public.etape_session). */
 export function etapeDe(etat: Pick<EtatSession, 'etat' | 'question'>): string {
-  return `${etat.etat}:${etat.question?.id ?? ''}`
+  const phase = etat.etat === 'question' ? etat.question?.phase : null
+  return `${etat.etat}:${etat.question?.id ?? ''}${phase ? `:${phase}` : ''}`
 }
 
 export function piloter(sessionId: string, commande: CommandePilotage, etape: string) {

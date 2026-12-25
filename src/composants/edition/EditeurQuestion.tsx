@@ -19,7 +19,7 @@ import {
   estSondage,
   DUREES,
   LIMITES,
-  TYPES,
+  libelleQuestion,
   type ErreursQuestion,
   type QuestionEdition,
 } from './modele'
@@ -73,7 +73,7 @@ export default function EditeurQuestion({
   signalerEnvoi: (delta: 1 | -1) => void
 }) {
   const err = afficherErreurs ? erreurs : {}
-  const libelleType = TYPES.find((t) => t.valeur === question.type)?.libelle ?? ''
+  const libelleType = libelleQuestion(question)
   const multiple = question.type === 'qcm_multiple' // QCM à plusieurs BONNES réponses
   const sondage = estSondage(question.type) // aucune bonne réponse
   const maj = (partiel: Partial<QuestionEdition>) => onChange({ ...question, ...partiel })
@@ -290,6 +290,23 @@ export default function EditeurQuestion({
               Chaque proposition devient une photo (obligatoire pour toutes). Le texte devient une légende facultative. {MESSAGE_DROITS}
             </p>
           </div>
+          {question.type === 'qcm' && (
+            <div className="mt-3">
+              <label className="flex min-h-[44px] items-center gap-3 text-base font-semibold">
+                <input
+                  type="checkbox"
+                  checked={question.deuxTours}
+                  onChange={(e) => maj({ deuxTours: e.target.checked })}
+                  className="h-6 w-6 shrink-0 accent-vert"
+                  aria-describedby={`aide-votes-${question.id}`}
+                />
+                Voter, discuter, revoter
+              </label>
+              <p id={`aide-votes-${question.id}`} className="ml-9 text-sm">
+                Un premier vote, une discussion à deux, puis un deuxième vote. Toi seul vois le premier résultat, dans la régie ; la bonne réponse n'apparaît qu'à la fin. Idéal pour une question où les avis se partagent.
+              </p>
+            </div>
+          )}
           {multiple && (
             <div className="mt-3">
               <label className="flex min-h-[44px] items-center gap-3 text-base font-semibold">

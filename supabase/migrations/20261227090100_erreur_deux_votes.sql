@@ -586,7 +586,7 @@ end $$;
 
 -- -----------------------------------------------------------------------------
 -- repondre : passages marqués ; QCM à deux votes = { "choix": 2, "certitude": 3 }
--- (certitude de 1 « Je devine » à 3 « Certain », facultative ; un simple indice reste accepté)
+-- (certitude de 1 « Je devine » à 3 « Aucun doute », facultative ; un simple indice reste accepté)
 -- -----------------------------------------------------------------------------
 create or replace function public.repondre(p_question uuid, p_valeur jsonb)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
@@ -1055,9 +1055,10 @@ begin
                           else exists (select 1 from public.reponses
                                        where question_id = q.id and participant_id = moi.id
                                          and (s.etat <> 'question' or q.phase is distinct from 'vote2' or tour = 2)) end);
-      if q.phase = 'vote2' and s.etat = 'question' then
+      if q.phase in ('discussion', 'vote2') and s.etat = 'question' then
         resultat := resultat || jsonb_build_object('mon_premier_vote', (
-          select premier_vote from public.reponses where question_id = q.id and participant_id = moi.id));
+          select case when tour = 1 then (valeur #>> '{}')::smallint else premier_vote end
+          from public.reponses where question_id = q.id and participant_id = moi.id));
       end if;
       if q.type = 'ouverte' then
         resultat := resultat || jsonb_build_object(
@@ -1277,7 +1278,7 @@ begin
                 when public.est_exercice(q.type) then public.texte_exercice(q.type, q.exercice, r.valeur)
                 else r.valeur #>> '{}' end,
            r.est_correcte, round(r.temps_ms / 1000.0, 1), r.cree_le, r.points, r.score,
-           q.choix[r.premier_vote + 1], (array['Je devine', 'Plutôt sûr', 'Certain'])[r.certitude]
+           q.choix[r.premier_vote + 1], (array['Je devine', 'Je pense que oui', 'Aucun doute'])[r.certitude]
     from public.reponses r
     join public.questions_session q on q.id = r.question_id
     join public.participants p on p.id = r.participant_id

@@ -1,5 +1,5 @@
 // Résumé d'un exercice, réponses comprises : seulement pour le formateur (propositions de l'IA).
-import type { ClasserAuteur, ExerciceAuteur, RelierAuteur, TrousAuteur, TypeExercice } from '../../lib/exercices'
+import type { ClasserAuteur, ErreurAuteur, ExerciceAuteur, RelierAuteur, TrousAuteur, TypeExercice } from '../../lib/exercices'
 
 export default function ResumeExercice({ type, exercice }: { type: TypeExercice; exercice: ExerciceAuteur }) {
   if (type === 'trous') {
@@ -8,6 +8,22 @@ export default function ResumeExercice({ type, exercice }: { type: TypeExercice;
       <div className="text-lg">
         <p className="whitespace-pre-line">{texte.split(/(\[[^[\]]+\])/).map((m, i) => (m.startsWith('[') ? <strong key={i} className="underline">{m.slice(1, -1)}</strong> : m))}</p>
         {intrus.length > 0 && <p className="text-base">Mots en trop : {intrus.join(', ')}</p>}
+      </div>
+    )
+  }
+  if (type === 'erreur') {
+    const { source, passages } = exercice as ErreurAuteur
+    return (
+      <div className="flex flex-col gap-2 text-lg">
+        {source && <p className="whitespace-pre-line text-base">Notes de départ : {source}</p>}
+        <ol className="list-inside list-decimal">
+          {passages.map((p, i) => (
+            <li key={i}>
+              {p.erreur ? <strong className="underline">{p.texte}</strong> : p.texte}
+              {p.erreur && <span className="block text-base">Correction : {p.correction}</span>}
+            </li>
+          ))}
+        </ol>
       </div>
     )
   }
