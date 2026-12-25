@@ -60,7 +60,8 @@ export class MoteurScene {
   private rects = new Map<Element, DOMRect>()
   private alveoles: { el: Element; ou: (i: number, r: DOMRect) => Point; total: number; rayon: () => number } | null = null
   private sablier: { el: Element; part: () => number } | null = null
-  private forme: { el: Element; texte: string } | null = null
+  private forme: { el: Element; peindre: (x: CanvasRenderingContext2D, e: number, r: DOMRect) => void; o: { k?: number; retard?: number; fin?: boolean } } | null = null
+  private piliers: { el: Element; de: number; places: Point[]; cadre: string }[] = []
   private formeRect = ''
   private voile = 0
   private voileVise = 0
@@ -282,6 +283,7 @@ export class MoteurScene {
     this.sablier = s
     if (s) {
       this.forme = null
+      this.piliers = []
       const r = this.rect(s.el)
       this.sablierRect = r
       const cx = r.left + r.width / 2
@@ -300,10 +302,43 @@ export class MoteurScene {
     this.reveiller()
   }
 
-  /** Forme un texte court avec les grains, à la place et à la taille de l'élément donné. */
-  ecrire(el: Element, texte: string, o: { k?: number; retard?: number } = {}) {
+  /** Forme un texte court (une ligne ou plusieurs) avec les grains, à la place et à la taille de l'élément donné. `fin` : grains plus petits, pour un nom. */
+  ecrire(el: Element, texte: string, o: { k?: number; retard?: number; fin?: boolean } = {}) {
+    this.former(
+      el,
+      (x, e, r) => {
+        const style = getComputedStyle(el)
+        x.font = `${style.fontWeight} ${parseFloat(style.fontSize) * e}px ${style.fontFamily}`
+        x.textAlign = 'center'
+        x.textBaseline = 'middle'
+        const lignes = texte.split('\n')
+        lignes.forEach((l, i) => x.fillText(l, (r.left + r.width / 2) * e, (r.top + (r.height * (i + 0.5)) / lignes.length) * e))
+      },
+      o,
+    )
+  }
+
+  /** Forme la silhouette d'une image avec les grains, là où l'image est affichée. */
+  silhouette(image: HTMLImageElement, o: { k?: number; retard?: number } = {}) {
+    if (!image.complete || !image.naturalWidth) return
+    this.former(
+      image,
+      (x, e, r) => {
+        const [g, h, l, t] = [r.left * e, r.top * e, r.width * e, r.height * e].map(Math.round)
+        x.drawImage(image, g, h, l, t)
+        // Les parties claires (yeux, spirale) restent vides : c'est ce qui rend le dessin reconnaissable.
+        const d = x.getImageData(g, h, Math.max(1, l), Math.max(1, t))
+        for (let i = 0; i < d.data.length; i += 4) if (d.data[i] > 150 && d.data[i + 2] > 150) d.data[i + 3] = 0
+        x.putImageData(d, g, h)
+      },
+      o,
+    )
+  }
+
+  private former(el: Element, peindre: (x: CanvasRenderingContext2D, e: number, r: DOMRect) => void, o: { k?: number; retard?: number; fin?: boolean } = {}) {
     this.sablier = null
-    this.forme = { el, texte }
+    this.piliers = []
+    this.forme = { el, peindre, o }
     const r = this.rect(el)
     this.formeRect = `${r.left | 0},${r.top | 0},${r.height | 0}`
     const e = 0.5
@@ -312,11 +347,7 @@ export class MoteurScene {
     s.height = Math.max(1, Math.ceil(this.H * e))
     const x = s.getContext('2d', { willReadFrequently: true })
     if (!x) return
-    const style = getComputedStyle(el)
-    x.font = `${style.fontWeight} ${parseFloat(style.fontSize) * e}px ${style.fontFamily}`
-    x.textAlign = 'center'
-    x.textBaseline = 'middle'
-    x.fillText(texte, (r.left + r.width / 2) * e, (r.top + r.height / 2) * e)
+    peindre(x, e, r)
     const x0 = Math.max(0, Math.floor((r.left - r.width) * e))
     const y0 = Math.max(0, Math.floor((r.top - r.height / 2) * e))
     const l = Math.min(s.width - x0, Math.ceil(r.width * 3 * e))
@@ -332,7 +363,7 @@ export class MoteurScene {
     }
     // Assez de grains pour que le nombre se lise du fond de la salle : ils couvrent la surface des chiffres.
     const surface = points.length / (e * e)
-    const n = Math.round(Math.min(MAX_GRAINS, Math.max(500, surface / 14)) * this.qualite)
+    const n = Math.round(Math.min(MAX_GRAINS, Math.max(500, surface / (o.fin ? 5 : 14))) * this.qualite)
     const taille = Math.max(2, Math.sqrt((surface / n) * 0.85))
     const cibles = Array.from({ length: n }, (_, i) => points[i % points.length]).sort((a, b) => a[0] - b[0])
     const lot = this.grains.slice(0, n).sort((a, b) => a.x - b.x)
@@ -377,9 +408,77 @@ export class MoteurScene {
     g.vy = 30 * this.u
   }
 
+  /**
+   * Remplit un élément de grains montés depuis le bas de l'écran (une marche du podium).
+   * Plusieurs marches tiennent ensemble. `trou` : élément dont le texte doit rester dégagé.
+   */
+  elever(el: Element, o: { part: number; couleur?: number; k?: number; trou?: Element | null }) {
+    this.forme = null
+    this.sablier = null
+    const r = this.rect(el)
+    const de = this.piliers.reduce((a, p) => Math.max(a, p.de + p.places.length), 0)
+    const n = Math.min(MAX_GRAINS - de, Math.round(MAX_GRAINS * o.part))
+    const t = o.trou?.getBoundingClientRect()
+    const marge = 8 * this.u
+    const places: Point[] = []
+    for (let essais = n * 4; places.length < n && essais > 0; essais--) {
+      const crete = Math.random() < 0.16 // le bord du haut, plus dense, dessine la marche
+      const p: Point = [Math.random(), crete ? Math.random() * 0.02 : Math.pow(Math.random(), 1.25)]
+      const x = r.left + p[0] * r.width
+      const y = r.top + p[1] * r.height
+      if (t && x > t.left - marge && x < t.right + marge && y > t.top - marge && y < t.bottom + marge) continue
+      places.push(p)
+    }
+    const pilier = { el, de, places, cadre: '' }
+    this.piliers.push(pilier)
+    places.forEach((p, i) => {
+      const g = this.grains[de + i]
+      g.x = r.left + Math.random() * r.width
+      g.y = this.H + alea(0, 60) * this.u
+      g.vx = g.vy = 0
+      g.alpha = 0.03
+      this.tenir(g, 0, 0, { k: (o.k ?? 20) * alea(0.7, 1.4), taille: 4.2 * Math.max(0.7, this.u), retard: 0.4, couleur: Math.random() < 0.1 ? TEXTE : (o.couleur ?? ACCENT) })
+      // Plus on descend, plus la marche se fond dans la scène.
+      g.alphaVise = p[1] < 0.03 ? 1 : 1 - 0.65 * p[1] * alea(0.6, 1)
+    })
+    this.placerPilier(pilier)
+    this.reveiller()
+  }
+
+  private cadre(el: Element) {
+    const r = this.rect(el)
+    return `${r.left | 0},${r.top | 0},${r.width | 0},${r.height | 0}`
+  }
+
+  private placerPilier(p: { el: Element; de: number; places: Point[]; cadre: string }) {
+    const r = this.rect(p.el)
+    p.cadre = this.cadre(p.el)
+    p.places.forEach(([x, y], i) => {
+      const g = this.grains[p.de + i]
+      g.tx = r.left + x * r.width
+      g.ty = r.top + y * r.height
+    })
+  }
+
+  /** Fait tourner les grains autour d'un point, avant de former autre chose. */
+  tourbillon(x: number, y: number) {
+    this.forme = null
+    for (const g of this.grains) {
+      if (g.alpha < 0.05) continue
+      const dx = g.x - x
+      const dy = g.y - y
+      const q = alea(0.5, 1.8)
+      g.tenu = 0
+      g.vx += (-dy * 4.2 + dx * 1.5) * q
+      g.vy += (dx * 4.2 + dy * 1.5) * q
+    }
+    this.reveiller()
+  }
+
   /** Les grains s'envolent dans toutes les directions. */
   disperser(force = 1500) {
     this.forme = null
+    this.piliers = []
     this.sablier = null
     for (const g of this.grains) {
       if (g.alpha > 0.05) {
@@ -396,6 +495,7 @@ export class MoteurScene {
   /** Éclats qui partent du bord d'un élément (la bonne réponse). */
   eclater(el: Element, n = 700) {
     this.forme = null
+    this.piliers = []
     const r = this.rect(el)
     const tour = 2 * (r.width + r.height)
     const total = Math.min(MAX_GRAINS, Math.round(n * this.qualite))
@@ -455,6 +555,7 @@ export class MoteurScene {
     this.alveoles = null
     this.sablier = null
     this.forme = null
+    this.piliers = []
     this.voileVise = 0
     for (const g of this.grains) this.liberer(g)
     this.reveiller()
@@ -503,8 +604,9 @@ export class MoteurScene {
 
     if (this.forme?.el.isConnected) {
       const r = this.rect(this.forme.el)
-      if (`${r.left | 0},${r.top | 0},${r.height | 0}` !== this.formeRect) this.ecrire(this.forme.el, this.forme.texte)
+      if (`${r.left | 0},${r.top | 0},${r.height | 0}` !== this.formeRect) this.former(this.forme.el, this.forme.peindre, { ...this.forme.o, retard: 0 })
     }
+    for (const p of this.piliers) if (p.el.isConnected && this.cadre(p.el) !== p.cadre) this.placerPilier(p)
     if (this.sablier) {
       const limite = this.sablier.part() * TOUR
       const r = this.rect(this.sablier.el)

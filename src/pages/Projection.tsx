@@ -11,7 +11,7 @@ import EcranQuestion from '../composants/presentateur/EcranQuestion'
 import EcranResultats from '../composants/presentateur/EcranResultats'
 import EcranAtelier from '../composants/presentateur/EcranAtelier'
 import EcranResultatsAtelier from '../composants/presentateur/EcranResultatsAtelier'
-import Scene, { DECOMPTE_MS, Decompte, useScene, type CommandeScene } from '../composants/scene/Scene'
+import Scene, { DECOMPTE_MS, Decompte, SceneEteinte, type CommandeScene } from '../composants/scene/Scene'
 import { useCharteCourante } from '../composants/HabillageCharte'
 import { ConnexionPerdueContext } from '../composants/presentateur/ZonesEcran'
 import { useFormateur } from '../lib/auth'
@@ -292,7 +292,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
         {!classementProjete && etat.etat === 'resultats' && etat.question && etat.question.type !== 'atelier' && (
           <EcranResultats key={etat.question.id} etat={etat} />
         )}
-        {enBilan && <EcranBilan etat={etat} indice={pilotage.indiceEffectif} />}
+        {enBilan && <EcranBilan etat={etat} participants={participants} indice={pilotage.indiceEffectif} />}
         </div>
        </Scene>
       </MiseEnPagePresentateur>
@@ -306,15 +306,10 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
   )
 }
 
-/** Écrans mis en scène : l'attente, une question, ses résultats. Les autres (atelier, classement, bilan) éteignent les lumières. */
+/** Écrans mis en scène : l'attente, une question, ses résultats. Le bilan gère ses propres lumières ; l'atelier et le classement les éteignent. */
 function sceneMontree(etat: EtatSession, classement: boolean) {
-  if (etat.etat === 'attente') return true
+  if (etat.etat === 'attente' || etat.etat === 'bilan' || etat.etat === 'terminee') return true
   return (etat.etat === 'question' || (etat.etat === 'resultats' && !classement)) && etat.question?.type !== 'atelier'
-}
-function SceneEteinte() {
-  const { moteur } = useScene()
-  useEffect(() => moteur?.eteindre(), [moteur])
-  return null
 }
 
 function basculerPleinEcran() {

@@ -3,14 +3,15 @@ import { Etincelle, mouvementReduit } from './elementsCelebration'
 import { PseudoProjete } from './BoutonMasquer'
 import { formaterScore, type LigneClassement } from '../../lib/session'
 
-// Briques du mode compétition sur l'écran projeté : top 5 animé et podium.
+// Briques du mode compétition sur l'écran projeté : top 5 animé (le podium du bilan est dans Podium.tsx).
 // Jamais plus de 5 places : la base n'envoie ni la liste complète ni les derniers.
 
-/** Nombre qui monte de 0 à `valeur` (valeur finale directe si les animations sont réduites). */
-function Compteur({ valeur, delaiMs, dureeMs = 1100 }: { valeur: number; delaiMs: number; dureeMs?: number }) {
-  const [affiche, setAffiche] = useState(mouvementReduit() ? valeur : 0)
+/** Nombre qui monte de 0 à `valeur` (valeur finale directe si les animations sont réduites, ou si `fixe`). */
+export function Compteur({ valeur, delaiMs, dureeMs = 1100, fixe = false }: { valeur: number; delaiMs: number; dureeMs?: number; fixe?: boolean }) {
+  const direct = fixe || mouvementReduit()
+  const [affiche, setAffiche] = useState(direct ? valeur : 0)
   useEffect(() => {
-    if (mouvementReduit()) {
+    if (direct) {
       setAffiche(valeur)
       return
     }
@@ -28,7 +29,7 @@ function Compteur({ valeur, delaiMs, dureeMs = 1100 }: { valeur: number; delaiMs
       window.clearTimeout(minuteur)
       cancelAnimationFrame(image)
     }
-  }, [valeur, delaiMs, dureeMs])
+  }, [valeur, delaiMs, dureeMs, direct])
   return <span className="tabular-nums">{formaterScore(affiche)}</span>
 }
 
@@ -81,57 +82,5 @@ export function TopClassement({ top }: { top: LigneClassement[] }) {
         )
       })}
     </ol>
-  )
-}
-
-/** Podium du bilan : 3 marches (2e, 1re, 3e) puis 4e et 5e en dessous. */
-export function Podium({ podium }: { podium: LigneClassement[] }) {
-  const trois = podium.slice(0, 3)
-  const suite = podium.slice(3, 5)
-  const ordre = [trois[1], trois[0], trois[2]] // 2e, 1re, 3e
-  const hauteurs = ['h-[18vh]', 'h-[26vh]', 'h-[13vh]']
-  const delais = [700, 1400, 0]
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-[2vh]">
-      <p className="shrink-0 font-semibold text-pAccent">Le podium</p>
-      <div className="flex min-h-0 flex-1 items-end justify-center gap-[1.5vw]">
-        {ordre.map((l, i) =>
-          l ? (
-            <div key={`${l.rang}-${l.pseudo}`} className="flex w-[26%] flex-col items-center">
-              <div className="entree-classement mb-[1vh] flex max-w-full flex-col items-center text-center" style={{ animationDelay: `${delais[i] + 500}ms` }}>
-                {l.rang === 1 && <Etincelle className="mb-[0.4vh] h-[0.9em] w-[0.9em] text-pAccent" />}
-                <PseudoProjete pseudo={l.pseudo} className={`font-bold ${l.rang === 1 ? 'text-[1.05em]' : 'text-[0.8em]'}`} />
-                <span className="font-titre text-[0.8em] text-pAccent">
-                  <Compteur valeur={l.score} delaiMs={delais[i] + 500} />
-                </span>
-              </div>
-              <div
-                className={`montee-marche flex w-full items-start justify-center rounded-t-carte pt-[1vh] font-titre text-[1.4em] ${hauteurs[i]} ${
-                  l.rang === 1 ? 'border-2 border-b-0 border-pBordCarte bg-pCarte text-pSurCarte' : 'border-2 border-b-0 border-pVoileTrait bg-pVoile'
-                }`}
-                style={{ animationDelay: `${delais[i]}ms` }}
-              >
-                {l.rang}
-              </div>
-            </div>
-          ) : (
-            <div key={i} className="w-[26%]" />
-          ),
-        )}
-      </div>
-      {suite.length > 0 && (
-        <ul className="grid shrink-0 grid-cols-2 gap-[1.5vw]">
-          {suite.map((l) => (
-            <li key={`${l.rang}-${l.pseudo}`} className="entree-classement flex items-center gap-[1vw] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[1.2vw] py-[1vh]" style={{ animationDelay: '1900ms' }}>
-              <span className="flex h-[1.4em] w-[1.4em] shrink-0 items-center justify-center rounded-pilule bg-pPastille text-[0.7em] font-bold text-pSurPastille">{l.rang}</span>
-              <span className="min-w-0 flex-1 text-[0.7em] font-semibold">
-                <PseudoProjete pseudo={l.pseudo} />
-              </span>
-              <span className="shrink-0 font-titre text-[0.7em] text-pAccent">{formaterScore(l.score)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   )
 }
