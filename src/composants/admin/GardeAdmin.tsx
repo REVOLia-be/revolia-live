@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useFormateur } from '../../lib/auth'
 import { messageErreur } from '../../lib/erreurs'
+import AccesRefuse from '../AccesRefuse'
 import Bouton from '../Bouton'
 import MiseEnPageParticipant from '../MiseEnPageParticipant'
 
@@ -18,15 +19,7 @@ export default function GardeAdmin({ children }: { children: (moi: string) => Re
     )
   }
   if (formateur.statut === 'deconnecte') return <Navigate to="/formateur/connexion" replace />
-  if (formateur.statut === 'non_autorise') {
-    return (
-      <MiseEnPageParticipant>
-        <h1 className="text-3xl">Accès refusé</h1>
-        <p className="text-lg">Ce compte n'est pas encore autorisé comme formateur.</p>
-        <p className="text-lg">Demande à JF de t'ajouter, puis reconnecte-toi.</p>
-      </MiseEnPageParticipant>
-    )
-  }
+  if (formateur.statut === 'non_autorise') return <AccesRefuse email={formateur.email} />
   if (formateur.statut === 'erreur') {
     return (
       <MiseEnPageParticipant>

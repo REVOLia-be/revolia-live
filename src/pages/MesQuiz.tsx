@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import BandeauReprise from '../composants/BandeauReprise'
+import AccesRefuse from '../composants/AccesRefuse'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import CarteQuiz, { GrilleQuiz, MenuActions, resumerQuestions, type DonneesCarteQuiz } from '../composants/CarteQuiz'
@@ -28,16 +29,7 @@ export default function MesQuiz() {
     )
   }
   if (formateur.statut === 'deconnecte') return <Navigate to="/formateur/connexion" replace />
-  if (formateur.statut === 'non_autorise') {
-    return (
-      <MiseEnPageParticipant>
-        <h1 className="text-3xl">Accès refusé</h1>
-        <p className="text-lg">Ce compte n'est pas encore autorisé comme formateur.</p>
-        <p className="text-lg">Tu as reçu une invitation ? Connecte-toi avec l'adresse à laquelle elle est arrivée. Sinon, demande à JF de t'inviter.</p>
-        <BoutonDeconnexion />
-      </MiseEnPageParticipant>
-    )
-  }
+  if (formateur.statut === 'non_autorise') return <AccesRefuse email={formateur.email} />
   if (formateur.statut === 'erreur') {
     return (
       <MiseEnPageParticipant>
@@ -52,19 +44,6 @@ export default function MesQuiz() {
   // Première connexion après une invitation : on commence par la prise en main.
   if (formateur.nouveau) return <Navigate to="/formateur/bien-demarrer" replace />
   return <ListeQuiz formateurId={formateur.id} estAdmin={formateur.est_admin} />
-}
-
-function BoutonDeconnexion() {
-  const navigate = useNavigate()
-  async function sortir() {
-    await supabase.auth.signOut()
-    navigate('/formateur/connexion')
-  }
-  return (
-    <button type="button" onClick={sortir} className="min-h-[44px] text-base text-gris underline-offset-4 hover:text-vertFonce hover:underline">
-      Me déconnecter
-    </button>
-  )
 }
 
 function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: boolean }) {
@@ -143,11 +122,11 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
     setOccupe(null)
   }
 
-  async function creerNouveau() {
+  async function creerNouveau(atelier = false) {
     setCreation(true)
     setErreur(null)
     try {
-      navigate(`/formateur/quiz/${await creerQuizVide(formateurId)}`)
+      navigate(`/formateur/quiz/${await creerQuizVide(formateurId)}${atelier ? '?atelier' : ''}`)
     } catch (e) {
       setErreur(messageErreur(e))
       setCreation(false)
@@ -183,22 +162,32 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
     <EspaceFormateur rubrique="quiz" estAdmin={estAdmin}>
     <main className={`mx-auto flex w-full flex-col gap-6 ${vue === 'cartes' ? 'max-w-7xl' : 'max-w-5xl'}`}>
       <div className="flex flex-wrap items-end gap-4">
-        <div className="mr-auto">
+        <div className="mr-auto min-w-[14rem] flex-1">
           <p className="surtitre text-gris">Espace formateur</p>
           <h1 className="text-4xl">Mes quiz</h1>
           <p className="mt-1 text-base text-gris">Prépare tes quiz ici, puis lance-les devant ton groupe.</p>
         </div>
-        <button
-          type="button"
-          onClick={creerDemo}
-          disabled={creation}
-          className="min-h-[44px] px-2 text-base font-semibold text-vertFonce underline underline-offset-4 disabled:text-gris"
-        >
-          {creation ? 'Création…' : 'Quiz de démonstration'}
-        </button>
-        <Bouton type="button" variante="secondaire" onClick={creerNouveau} disabled={creation} className="!w-auto min-h-[44px] px-5 !text-base">
-          + Nouveau quiz
-        </Bouton>
+        <div className="flex flex-col gap-1 sm:items-end">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={creerDemo}
+              disabled={creation}
+              className="min-h-[44px] px-2 text-base font-semibold text-vertFonce underline underline-offset-4 disabled:text-gris"
+            >
+              {creation ? 'Création…' : 'Quiz de démonstration'}
+            </button>
+            <Bouton type="button" variante="secondaire" onClick={() => void creerNouveau()} disabled={creation} className="!w-auto min-h-[44px] px-5 !text-base">
+              + Nouveau quiz
+            </Bouton>
+            <Bouton type="button" variante="secondaire" onClick={() => void creerNouveau(true)} disabled={creation} aria-describedby="aide-atelier" className="!w-auto min-h-[44px] px-5 !text-base">
+              + Nouvel atelier
+            </Bouton>
+          </div>
+          <p id="aide-atelier" className="text-sm text-gris">
+            Atelier : un exercice que chacun fait à son rythme.
+          </p>
+        </div>
       </div>
 
       <RappelAccueil />

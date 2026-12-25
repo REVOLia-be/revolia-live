@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import AccesRefuse from '../composants/AccesRefuse'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import EspaceFormateur from '../composants/EspaceFormateur'
@@ -67,15 +68,7 @@ export default function EditionQuiz() {
     )
   }
   if (formateur.statut === 'deconnecte') return <Navigate to="/formateur/connexion" replace />
-  if (formateur.statut === 'non_autorise') {
-    return (
-      <MiseEnPageParticipant>
-        <h1 className="text-3xl">Accès refusé</h1>
-        <p className="text-lg">Ce compte n'est pas encore autorisé comme formateur.</p>
-        <p className="text-lg">Demande à JF de t'ajouter, puis reconnecte-toi.</p>
-      </MiseEnPageParticipant>
-    )
-  }
+  if (formateur.statut === 'non_autorise') return <AccesRefuse email={formateur.email} />
   if (formateur.statut === 'erreur') {
     return (
       <MiseEnPageParticipant>
@@ -95,6 +88,7 @@ const instantane = (q: QuizEdition) => JSON.stringify(q)
 
 function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAdmin: boolean }) {
   const navigate = useNavigate()
+  const nouvelAtelier = new URLSearchParams(useLocation().search).has('atelier')
   const [quiz, setQuiz] = useState<QuizEdition | null>(null)
   const [reference, setReference] = useState('') // état enregistré, pour détecter les modifications
   const idsEnBase = useRef<Set<string>>(new Set())
@@ -193,14 +187,16 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
     idsEnBase.current = new Set(charge.questions.map((x) => x.id))
     modifieLeCharge.current = (q.modifie_le as string | null) ?? null
     setConflit(false)
-    setQuiz(charge)
-    setSelection((sel) => (sel && charge.questions.some((x) => x.id === sel) ? sel : charge.questions[0]?.id ?? null))
+    // « + Nouvel atelier » (Mes quiz) : le quiz vide s'ouvre avec un atelier à remplir, pas encore enregistré.
+    const affiche = nouvelAtelier && charge.questions.length === 0 ? { ...charge, questions: [nouvelleQuestion('atelier')] } : charge
+    setQuiz(affiche)
+    setSelection((sel) => (sel && affiche.questions.some((x) => x.id === sel) ? sel : affiche.questions[0]?.id ?? null))
     if (!charge.titre.trim()) setInfosOuvertes(true)
     setCodeEnBase(charge.code)
     setErreurCode(undefined)
     setReference(instantane(charge))
     setChargement('ok')
-  }, [quizId, moi])
+  }, [quizId, moi, nouvelAtelier])
 
   useEffect(() => {
     void charger()

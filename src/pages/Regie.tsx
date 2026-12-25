@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
+import AccesRefuse from '../composants/AccesRefuse'
 import Bouton from '../composants/Bouton'
 import LogoMarque from '../composants/LogoMarque'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
@@ -41,14 +42,7 @@ export default function Regie() {
     )
   }
   if (formateur.statut === 'deconnecte') return <Navigate to="/formateur/connexion" replace />
-  if (formateur.statut === 'non_autorise') {
-    return (
-      <MiseEnPageParticipant>
-        <h1 className="text-3xl">Accès refusé</h1>
-        <p className="text-lg">Ce compte n'est pas encore autorisé comme formateur.</p>
-      </MiseEnPageParticipant>
-    )
-  }
+  if (formateur.statut === 'non_autorise') return <AccesRefuse email={formateur.email} />
   if (formateur.statut === 'erreur') {
     return (
       <MiseEnPageParticipant>
@@ -207,8 +201,9 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
         </p>
       )}
 
-      <main className="mx-auto grid w-full max-w-[1500px] gap-6 px-6 py-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="flex min-w-0 flex-col gap-6">
+      {/* Téléphone et tablette : une seule colonne (les deux blocs s'effacent), et « Pilotage » reste collé en bas de l'écran. */}
+      <main className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-6 pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:pb-6">
+        <div className="contents min-w-0 flex-col gap-6 lg:flex">
           <Bloc titre="Projection" aide="Ce que voit la salle, en direct.">
             <ApercuProjection sessionId={sessionId} />
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -231,10 +226,13 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
           <Moderation etat={etat} participants={participants} sessionId={sessionId} onExclure={exclure} onAction={actionFormateur} />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          <section aria-labelledby="titre-pilotage" className="rounded-carte border-2 border-bouton bg-blanc p-5">
-            <p className="surtitre text-gris">Pilotage</p>
-            <h2 id="titre-pilotage" className="text-2xl leading-tight">
+        <div className="contents min-w-0 flex-col gap-6 lg:flex">
+          <section
+            aria-labelledby="titre-pilotage"
+            className="rounded-carte border-2 border-bouton bg-blanc p-5 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:order-last max-lg:-mx-6 max-lg:max-h-[70dvh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:border-x-0 max-lg:border-b-0 max-lg:px-6 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))] max-lg:pt-3"
+          >
+            <p className="surtitre text-gris max-lg:hidden">Pilotage</p>
+            <h2 id="titre-pilotage" className="text-lg leading-tight lg:text-2xl">
               {libelleEtat(etat)}
             </h2>
             <Temps etat={etat} secondes={secondes} />
@@ -244,17 +242,21 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
                 À l'écran : <strong>{NOMS_SECTIONS[sections[indiceEffectif]]}</strong> ({indiceEffectif + 1} sur {sections.length})
               </p>
             )}
-            <div className="mt-4 flex flex-col gap-3">
+            <div className="mt-3 flex flex-col gap-3 lg:mt-4">
               {actions.principale && (
                 <Bouton type="button" onClick={actions.principale.faire} disabled={enCours} aria-keyshortcuts="PageDown ArrowRight">
                   {enCours ? 'Envoi…' : actions.principale.libelle}
                 </Bouton>
               )}
-              {actions.secondaires.map((a) => (
-                <Bouton key={a.libelle} type="button" variante="secondaire" onClick={a.faire} disabled={enCours} className="!min-h-[48px] !text-base">
-                  {a.libelle}
-                </Bouton>
-              ))}
+              {actions.secondaires.length > 0 && (
+                <div className="flex gap-2 lg:flex-col lg:gap-3">
+                  {actions.secondaires.map((a) => (
+                    <Bouton key={a.libelle} type="button" variante="secondaire" onClick={a.faire} disabled={enCours} className="!min-h-[48px] !text-base max-lg:!px-2 max-lg:leading-tight">
+                      {a.libelle}
+                    </Bouton>
+                  ))}
+                </div>
+              )}
               {termine && <ExportCsv sessionId={sessionId} titre={etat.titre} />}
             </div>
             {conseil && (
@@ -272,7 +274,7 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
                 {info}
               </p>
             )}
-            <p className="mt-4 text-sm text-gris">
+            <p className="mt-4 text-sm text-gris max-lg:hidden">
               Télécommande ou clavier (dans la régie ou sur la projection, celle qui est au premier plan) : → ou Page suivante = action principale ; ← = retour ; B = écran noir.
             </p>
           </section>
