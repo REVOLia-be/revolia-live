@@ -16,6 +16,7 @@ import { exporterSession } from '../lib/exporter'
 import { dureeEffective, useSecondesRestantes } from '../lib/horloge'
 import HorlogeRonde from '../composants/HorlogeRonde'
 import { etapeDe } from '../lib/pilotage'
+import { DECOMPTE_MS } from '../composants/scene/Scene'
 import { usePilotageSession } from '../lib/pilotageSession'
 import { changerModeProjection, useModeProjection } from '../lib/projection'
 import { useEtatSession, type EtatSession, type ParticipantListe, type TypeQuestion } from '../lib/session'
@@ -111,6 +112,8 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
   const [indiceBilan, setIndiceBilan] = useState<number | null>(null)
   const [mur, setMur] = useState({ pages: 1, page: 0 })
   const [projectionVue, setProjectionVue] = useState(0)
+  // Scène vivante de la projection (même ordinateur) : décompte avant une question, révélation en cours.
+  const projection = useRef({ vue: 0, vivante: false, animee: false })
   const affichage = useRef({ noir, indiceBilan })
   affichage.current = { noir, indiceBilan }
 
@@ -119,8 +122,14 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
     else if (m.type === 'mur') setMur({ pages: m.pages, page: m.page })
     else if (m.type === 'noir') setNoir(m.actif)
     else if (m.type === 'bilan') setIndiceBilan(m.indice)
-    else if (m.type === 'projection-active') setProjectionVue(Date.now())
-    else if (m.type === 'projection-fermee') setProjectionVue(0)
+    else if (m.type === 'animation') projection.current.animee = m.enCours
+    else if (m.type === 'projection-active') {
+      setProjectionVue(Date.now())
+      projection.current = { ...projection.current, vue: Date.now(), vivante: m.vivante === true }
+    } else if (m.type === 'projection-fermee') {
+      setProjectionVue(0)
+      projection.current = { vue: 0, vivante: false, animee: false }
+    }
   })
   useEffect(() => {
     canal.envoyer({ type: 'affichage', noir, bilan: indiceBilan })
@@ -152,6 +161,17 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
     changerNoir: setNoir,
     mur,
     pageMur: (sens) => canal.envoyer({ type: 'mur-page', sens }),
+    avantOuverture: async () => {
+      if (!projection.current.vivante || Date.now() - projection.current.vue > 10_000) return
+      canal.envoyer({ type: 'decompte' })
+      await new Promise((ok) => window.setTimeout(ok, DECOMPTE_MS))
+    },
+    terminerAnimation: () => {
+      if (!projection.current.animee || Date.now() - projection.current.vue > 10_000) return false
+      projection.current.animee = false
+      canal.envoyer({ type: 'passer' })
+      return true
+    },
   })
 
   async function actionFormateur(fonction: string, parametres: Record<string, unknown>) {

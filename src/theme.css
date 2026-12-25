@@ -253,3 +253,36 @@
   /* 14 % de lilas sur l'encre (#302d3c) : le texte blanc cassé y garde 12:1. */
   --projete-bonne: color-mix(in srgb, var(--projete-marque) 14%, var(--projete-fond));
 }
+
+/* Lumières personnelles (scène vivante) : une par participant, même rang sur le téléphone et sur l'écran projeté.
+   Décoratives : jamais porteuses d'une information (le prénom est toujours écrit à côté). ≥ 3:1 sur leur fond.
+   Une charte partenaire n'emploie que ses propres couleurs. */
+:root {
+  --lumiere-1: var(--couleur-violet);
+  --lumiere-2: #1f7fc4;
+  --lumiere-3: #0b8a5c;
+  --lumiere-4: #a87b00;
+  --lumiere-5: #cf5a24;
+}
+.ecran-projete[data-projection='fonce'] {
+  --lumiere-1: var(--couleur-lilas);
+  --lumiere-2: var(--couleur-ciel);
+  --lumiere-3: var(--couleur-menthe);
+  --lumiere-4: var(--couleur-soleil);
+  --lumiere-5: var(--couleur-corail);
+}
+.habillage-charte,
+.habillage-charte .ecran-projete {
+  --lumiere-1: var(--couleur-vert);
+  --lumiere-2: var(--couleur-vert);
+  --lumiere-3: var(--couleur-vert);
+  --lumiere-4: var(--couleur-vert);
+  --lumiere-5: var(--couleur-vert);
+}
+.habillage-charte .ecran-projete[data-projection] {
+  --lumiere-1: var(--projete-jauge);
+  --lumiere-2: var(--projete-jauge);
+  --lumiere-3: var(--projete-jauge);
+  --lumiere-4: var(--projete-jauge);
+  --lumiere-5: var(--projete-jauge);
+}

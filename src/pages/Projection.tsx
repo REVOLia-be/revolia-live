@@ -11,6 +11,8 @@ import EcranQuestion from '../composants/presentateur/EcranQuestion'
 import EcranResultats from '../composants/presentateur/EcranResultats'
 import EcranAtelier from '../composants/presentateur/EcranAtelier'
 import EcranResultatsAtelier from '../composants/presentateur/EcranResultatsAtelier'
+import Scene, { DECOMPTE_MS, Decompte, useScene, type CommandeScene } from '../composants/scene/Scene'
+import { useCharteCourante } from '../composants/HabillageCharte'
 import { ConnexionPerdueContext } from '../composants/presentateur/ZonesEcran'
 import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
@@ -23,7 +25,11 @@ import { useSecondesRestantes } from '../lib/horloge'
 import { etapeDe } from '../lib/pilotage'
 import { usePilotageSession } from '../lib/pilotageSession'
 import { usePrechargement } from '../lib/photos'
-import { useEtatSession } from '../lib/session'
+import { useModeProjection } from '../lib/projection'
+import { changerAnimationsCalmes, changerSon, useAnimationsCalmes, useSon } from '../lib/reglageScene'
+import { useSignalRevelation } from '../lib/revelation'
+import { debloquerSon, sons } from '../lib/sons'
+import { useEtatSession, type EtatSession } from '../lib/session'
 
 // PROJECTION : ce que voit la salle (route historique /presenter/:sessionId).
 //
@@ -81,6 +87,27 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
   const [indiceBilan, setIndiceBilan] = useState<number | null>(null)
   const [mur, setMur] = useState({ pages: 1, page: 0 })
   const [regieVue, setRegieVue] = useState(0) // dernier signe de vie de la régie (ms)
+  // --- Scène vivante : décompte, révélation, sons (src/composants/scene) ---
+  const calme = useAnimationsCalmes()
+  const { charte } = useCharteCourante()
+  const mode = useModeProjection(!!charte)
+  const scene = useRef<CommandeScene | null>(null)
+  const signaler = useSignalRevelation(sessionId, !apercu)
+  const [decompte, setDecompte] = useState(false)
+  const finDecompte = useRef<(() => void) | null>(null)
+  const jouerDecompte = useCallback(() => {
+    if (calme || apercu || document.hidden) return Promise.resolve()
+    setDecompte(true)
+    return new Promise<void>((ok) => {
+      const minuteur = window.setTimeout(() => finDecompte.current?.(), DECOMPTE_MS)
+      finDecompte.current = () => {
+        window.clearTimeout(minuteur)
+        finDecompte.current = null
+        ok()
+      }
+    })
+  }, [calme, apercu])
+
   const canal = useCanalProjection(sessionId, (m: MessageProjection) => {
     if (m.type === 'affichage') {
       setNoir(m.noir)
@@ -88,6 +115,10 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
       setRegieVue(Date.now())
     } else if (m.type === 'mur-page') {
       window.dispatchEvent(new CustomEvent('mur-page', { detail: m.sens }))
+    } else if (m.type === 'decompte') {
+      void jouerDecompte()
+    } else if (m.type === 'passer') {
+      scene.current?.passer()
     } else if (m.type === 'regie-active') {
       setRegieVue(Date.now())
     }
@@ -103,8 +134,8 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
     }
     window.addEventListener('mur-etat', relais)
     if (apercu) return () => window.removeEventListener('mur-etat', relais)
-    const vie = window.setInterval(() => canal.envoyer({ type: 'projection-active' }), 4000)
-    canal.envoyer({ type: 'projection-active' })
+    const vie = window.setInterval(() => canal.envoyer({ type: 'projection-active', vivante: !calme }), 4000)
+    canal.envoyer({ type: 'projection-active', vivante: !calme })
     const fermee = () => canal.envoyer({ type: 'projection-fermee' })
     window.addEventListener('pagehide', fermee)
     return () => {
@@ -112,11 +143,12 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
       window.clearInterval(vie)
       window.removeEventListener('pagehide', fermee)
     }
-  }, [canal, apercu])
+  }, [canal, apercu, calme])
 
   // Nouvelle étape : le bilan repart du début (comme dans la régie).
   const etape = etat ? etapeDe(etat) : ''
   useEffect(() => {
+    setDecompte(false)
     if (!etat || (etat.etat !== 'bilan' && etat.etat !== 'terminee')) setIndiceBilan(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [etape])
@@ -146,8 +178,29 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
     mur,
     pageMur: (sens) => window.dispatchEvent(new CustomEvent('mur-page', { detail: sens })),
     fermetureAuto: !apercu,
+    avantOuverture: jouerDecompte,
+    terminerAnimation: () => scene.current?.passer() ?? false,
   })
-  const { toucheTelecommande, setErreurAction } = pilotage
+  const { toucheTelecommande, setErreurAction, erreurAction, info } = pilotage
+  // La question ne s'est pas ouverte (réseau coupé, session déjà avancée) : l'écran d'avant revient.
+  // Le délai couvre aussi un décompte demandé par la régie dont la commande n'aurait pas abouti.
+  useEffect(() => {
+    if (!decompte) return
+    if (erreurAction || info) return setDecompte(false)
+    const m = window.setTimeout(() => setDecompte(false), DECOMPTE_MS + 4000)
+    return () => window.clearTimeout(m)
+  }, [decompte, erreurAction, info])
+
+  // Le navigateur n'autorise le son qu'après un clic ou une touche dans cette fenêtre.
+  useEffect(() => {
+    if (apercu) return
+    window.addEventListener('pointerdown', debloquerSon)
+    window.addEventListener('keydown', debloquerSon)
+    return () => {
+      window.removeEventListener('pointerdown', debloquerSon)
+      window.removeEventListener('keydown', debloquerSon)
+    }
+  }, [apercu])
 
   // --- « Masquer » au survol : réponse (serveur), pseudo ou mot (à l'écran seulement) ---------------
   const { masques, basculer } = useMasques(sessionId)
@@ -183,6 +236,12 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
         basculerPleinEcran()
         return
       }
+      // Pendant le décompte, une nouvelle pression l'abrège.
+      if (finDecompte.current && !e.repeat && ['PageDown', 'ArrowRight', 'ArrowDown', ' ', 'Enter'].includes(e.key)) {
+        e.preventDefault()
+        finDecompte.current()
+        return
+      }
       toucheTelecommande(e)
     }
     window.addEventListener('keydown', touche)
@@ -202,7 +261,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
   const haut = enBilan ? undefined : <JaugeCollective jauge={etat.jauge} variante="grande" />
   const classementProjete = etat.etat === 'resultats' && etat.competition?.affichage === 'classement'
   const totalReponses = etat.question?.nb_reponses_total ?? null
-  const barre = apercu ? undefined : (
+  const barre = apercu || decompte ? undefined : (
     <BarreCommandes
       sessionId={sessionId}
       regieVue={regieVue}
@@ -217,10 +276,14 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
     <ConnexionPerdueContext.Provider value={connexionPerdue}>
       <MasquageContext.Provider value={masquage}>
       <MiseEnPagePresentateur haut={haut} bas={barre} plein>
+       <Scene mode={mode} inactive={apercu} commande={scene} signaler={signaler} surOccupee={(enCours) => canal.envoyer({ type: 'animation', enCours })}>
+        {!sceneMontree(etat, classementProjete) && <SceneEteinte />}
+        {decompte && <Decompte />}
+        <div className={`flex min-h-0 flex-1 flex-col transition-opacity duration-300 ${decompte ? 'opacity-0' : ''}`}>
         {etat.etat === 'attente' && <EcranAttente etat={etat} participants={participants} />}
         {etat.etat === 'question' && etat.question?.type === 'atelier' && <EcranAtelier etat={etat} />}
         {etat.etat === 'question' && etat.question && etat.question.type !== 'atelier' && (
-          <EcranQuestion etat={etat} secondes={secondes} totalReponses={totalReponses} />
+          <EcranQuestion key={etat.question.id} etat={etat} secondes={secondes} totalReponses={totalReponses} decalage={decalage} />
         )}
         {classementProjete && <EcranClassement etat={etat} />}
         {!classementProjete && etat.etat === 'resultats' && etat.question?.type === 'atelier' && (
@@ -230,6 +293,8 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
           <EcranResultats key={etat.question.id} etat={etat} />
         )}
         {enBilan && <EcranBilan etat={etat} indice={pilotage.indiceEffectif} />}
+        </div>
+       </Scene>
       </MiseEnPagePresentateur>
       </MasquageContext.Provider>
       {noir && (
@@ -239,6 +304,17 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
       )}
     </ConnexionPerdueContext.Provider>
   )
+}
+
+/** Écrans mis en scène : l'attente, une question, ses résultats. Les autres (atelier, classement, bilan) éteignent les lumières. */
+function sceneMontree(etat: EtatSession, classement: boolean) {
+  if (etat.etat === 'attente') return true
+  return (etat.etat === 'question' || (etat.etat === 'resultats' && !classement)) && etat.question?.type !== 'atelier'
+}
+function SceneEteinte() {
+  const { moteur } = useScene()
+  useEffect(() => moteur?.eteindre(), [moteur])
+  return null
 }
 
 function basculerPleinEcran() {
@@ -269,6 +345,8 @@ function BarreCommandes({
   pilotage: ReturnType<typeof usePilotageSession>
 }) {
   const retour = useRetourFin()
+  const calme = useAnimationsCalmes()
+  const son = useSon()
   const [visible, setVisible] = useState(true)
   const [survol, setSurvol] = useState(false)
   const [pleinEcran, setPleinEcran] = useState(Boolean(document.fullscreenElement))
@@ -344,6 +422,23 @@ function BarreCommandes({
           <button type="button" onClick={basculerPleinEcran} className={CLASSE_LIEN}>
             {pleinEcran ? 'Quitter le plein écran' : 'Plein écran'}
           </button>
+          <button type="button" aria-pressed={calme} onClick={() => changerAnimationsCalmes(!calme)} className={CLASSE_LIEN}>
+            {calme ? 'Animer l’écran' : 'Animations calmes'}
+          </button>
+          {!calme && (
+            <button
+              type="button"
+              aria-pressed={son}
+              onClick={() => {
+                changerSon(!son)
+                debloquerSon()
+                window.setTimeout(sons.accord, 150)
+              }}
+              className={CLASSE_LIEN}
+            >
+              {son ? 'Couper le son' : 'Activer le son'}
+            </button>
+          )}
           {!regieOuverte && !termine && (
             <a href={`/formateur/regie/${sessionId}${retour.suffixe}`} target={`revolia-regie-${sessionId}`} className={CLASSE_LIEN}>
               Ouvrir la régie

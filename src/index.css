@@ -318,3 +318,46 @@ html:has(dialog.fenetre[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .fenetre-volet[open], .fenetre-centre[open] { animation: none; }
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Scène vivante de l'écran projeté (src/composants/scene) et lumière du participant sur le téléphone.
+   Les mouvements partent vers le haut ou la gauche : ils n'agrandissent jamais la zone mesurée par ContenuAjuste.
+   --------------------------------------------------------------------------------------------- */
+@keyframes fondu-doux { from { opacity: 0; } to { opacity: 1; } }
+.fondu-doux { animation: fondu-doux 0.45s ease-out both; }
+@keyframes mot-pose {
+  from { opacity: 0; transform: translateY(-0.45em); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.mot-pose { display: inline-block; max-width: 100%; animation: mot-pose 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes entree-cote {
+  0% { opacity: 0; transform: translateX(-5vw); }
+  100% { opacity: 1; transform: none; }
+}
+.entree-cote { animation: entree-cote 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* L'arc de l'horloge est fait de grains : le trait habituel s'efface, les chiffres restent. */
+.horloge-sable .horloge-arc { opacity: 0; }
+.horloge-sable .horloge-piste { opacity: 0.35; }
+.rangee-bonne { box-shadow: 0 0 0 2px var(--projete-marque), 0 0 4vh color-mix(in srgb, var(--projete-lueur) 45%, transparent); }
+
+.ma-lumiere {
+  display: block; flex-shrink: 0; width: 96px; height: 96px; border-radius: 9999px;
+  background: radial-gradient(circle at 38% 34%, var(--couleur-blanc), color-mix(in srgb, var(--ma-lumiere) 65%, var(--couleur-blanc)) 38%, var(--ma-lumiere) 85%);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--ma-lumiere) 55%, transparent);
+}
+.ma-lumiere-petite { width: 44px; height: 44px; box-shadow: 0 0 18px color-mix(in srgb, var(--ma-lumiere) 55%, transparent); }
+@keyframes lumiere-attend { 50% { transform: scale(1.1); } }
+.ma-lumiere-attend { animation: lumiere-attend 1.4s ease-in-out infinite; }
+@keyframes lumiere-part {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.6); }
+  18% { opacity: 1; transform: translate(-50%, 3vh) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -75vh) scale(0.35); }
+}
+.ma-lumiere-part {
+  position: fixed; left: 50%; top: 55vh; z-index: 30; width: 72px; height: 72px; pointer-events: none;
+  animation: lumiere-part 0.95s cubic-bezier(0.55, -0.1, 0.7, 0.4) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fondu-doux, .mot-pose, .entree-cote, .ma-lumiere-attend { animation: none; }
+  .ma-lumiere-part { display: none; }
+}

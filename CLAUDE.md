@@ -65,6 +65,10 @@ Suivi client, emails et pages (`.habillage-suivi` dans `src/theme.css`) : en-tê
 
 Téléphone : fond blanc, texte encre, gros boutons violets ; bonne réponse en vert réussite, sélection en violet doux, jamais de rouge.
 
+## Scène vivante
+
+Voir `docs/SPEC-SCENE-VIVANTE.md`. Animations de l'écran projeté : une lumière par participant (arrivée, décompte, question, révélation). Lumières identiques dans les résultats, aucune bibliothèque, version calme et son réglables sur la projection. Les téléphones attendent le signal de l'écran avant de montrer la bonne réponse.
+
 ## Conventions
 
 - Tutoiement, vocabulaire non technique, messages d'erreur qui disent ce qui s'est passé et quoi faire. Jamais de code d'erreur brut.
