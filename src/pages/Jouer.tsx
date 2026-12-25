@@ -510,7 +510,7 @@ function EcranQuestion({
     <>
       {question.image && <PhotoQuestion chemin={question.image} />}
       {question.enonce.trim() ? (
-        <h1 className={`entree-douce leading-tight [overflow-wrap:anywhere] ${tailleEnonce(question.enonce)}`}>{question.enonce}</h1>
+        <h1 className={`entree-douce leading-tight [overflow-wrap:anywhere] ${estExercice(question.type) ? 'text-2xl' : tailleEnonce(question.enonce)}`}>{question.enonce}</h1>
       ) : (
         <h1 className="sr-only">Question {question.ordre}</h1>
       )}

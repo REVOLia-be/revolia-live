@@ -5,7 +5,7 @@ import type { PropsSaisie } from './SaisieExercice'
 import { useGlisser } from './useGlisser'
 
 const CARTE =
-  'exo-element relative flex min-h-[72px] w-full items-center rounded-champ border-2 px-3 py-2 text-left text-base font-semibold leading-tight text-vertFonce transition-colors [overflow-wrap:anywhere] disabled:cursor-default'
+  'exo-element relative flex min-h-[72px] w-full items-center rounded-champ border-2 px-2.5 py-2 text-left text-[15px] font-semibold leading-tight text-vertFonce transition-colors hyphens-auto [overflow-wrap:anywhere] disabled:cursor-default'
 
 const courbe = (x1: number, y1: number, x2: number, y2: number) => `M${x1} ${y1}C${x1 + 24} ${y1} ${x2 - 24} ${y2} ${x2} ${y2}`
 
@@ -71,8 +71,8 @@ export default function SaisieRelier({ contenu, valeur, bloque, onChange }: Prop
     return () => observateur.disconnect()
   }, [valeur])
 
-  const numero = (g: number) => (
-    <span aria-hidden className="mr-2 flex h-6 w-6 shrink-0 items-center justify-center rounded-pilule bg-vertFonce text-sm font-bold text-blanc">
+  const numero = (g: number, coin: string) => (
+    <span aria-hidden className={`absolute -top-2.5 ${coin} flex h-6 w-6 items-center justify-center rounded-pilule bg-vertFonce text-sm font-bold text-blanc`}>
       {g + 1}
     </span>
   )
@@ -83,7 +83,7 @@ export default function SaisieRelier({ contenu, valeur, bloque, onChange }: Prop
       <p className="text-base font-semibold text-discret">
         {t("Touche un élément, puis ce qui lui correspond. Ou tire un trait.", "Touchez un élément, puis ce qui lui correspond. Ou tirez un trait.")}
       </p>
-      <div ref={zone} className="relative grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-x-10 gap-y-3">
+      <div ref={zone} className="relative grid grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] gap-x-9 gap-y-3">
         <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
           {[...traits.filter((l) => l.i !== enCours?.i), ...(enCours ? [enCours] : [])].map((l) => (
             <path key={l.i} d={l.d} fill="none" strokeWidth={4} strokeLinecap="round" style={{ stroke: `var(--trait-lien-${l.i + 1})` }} />
@@ -97,7 +97,7 @@ export default function SaisieRelier({ contenu, valeur, bloque, onChange }: Prop
           const presseD = choisi?.cote === 'd' && choisi.i === d
           return (
             <div key={i} className="contents">
-              {/* pan-y : un geste vertical fait défiler la page, un geste horizontal tire le trait. */}
+              {/* touch-none : tirer un trait en diagonale ne doit pas faire défiler la page (elle défile depuis la colonne de droite). */}
               <button
                 type="button"
                 data-carte={`g${i}`}
@@ -106,10 +106,10 @@ export default function SaisieRelier({ contenu, valeur, bloque, onChange }: Prop
                 aria-label={lie ? `${texte}, relié à ${droite[valeur[i] as number]}` : texte}
                 {...prise(i, bloque)}
                 onClick={toucher(() => toucherCarte('g', i))}
-                style={{ ...(lie ? style(i) : undefined), touchAction: 'pan-y' }}
-                className={`${CARTE} ${presse ? 'border-vert bg-selectionDoux ring-2 ring-vert' : 'border-contourChoix bg-blanc hover:border-vert'}`}
+                style={lie ? style(i) : undefined}
+                className={`${CARTE} touch-none ${presse ? 'border-vert bg-selectionDoux ring-2 ring-vert' : 'border-contourChoix bg-blanc hover:border-vert'}`}
               >
-                {lie && numero(i)}
+                {lie && numero(i, '-left-2')}
                 <span className="min-w-0">{texte}</span>
               </button>
               <button
@@ -123,7 +123,7 @@ export default function SaisieRelier({ contenu, valeur, bloque, onChange }: Prop
                 style={style(parQui)}
                 className={`${CARTE} ${presseD ? 'border-vert bg-selectionDoux ring-2 ring-vert' : 'border-contourChoix bg-blanc hover:border-vert'}`}
               >
-                {parQui >= 0 && numero(parQui)}
+                {parQui >= 0 && numero(parQui, '-right-2')}
                 <span className="min-w-0">{droite[d]}</span>
               </button>
             </div>

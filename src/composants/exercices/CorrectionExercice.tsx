@@ -39,8 +39,8 @@ export default function CorrectionExercice({
         {elements.map((nom, i) => {
           const ok = justes[i] === true
           const v = reponse?.[i]
-          // Phrases à trous : la solution est déjà lisible dans le texte, on ne liste que ce que la personne a placé.
-          if (texte && !reponse) return null
+          // Phrases à trous : la solution est déjà dans le texte, on ne liste que les mots placés ailleurs.
+          if (texte && (ok || v === null || v === undefined)) return null
           return (
             <li key={i} className={`flex items-start gap-3 rounded-champ px-4 py-3 text-base leading-snug text-vertFonce ${ok ? 'bg-juste' : 'bg-fond'}`}>
               {ok && <Coche taille={20} className="mt-0.5 shrink-0 text-reussite" />}

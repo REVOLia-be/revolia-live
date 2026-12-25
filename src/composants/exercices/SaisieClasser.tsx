@@ -29,7 +29,7 @@ export default function SaisieClasser({ contenu, valeur, bloque, onChange }: Pro
       if (cible !== null) ranger(carte, Number(cible))
     },
   })
-  useDeplacementAnime(zone)
+  useDeplacementAnime(zone, valeur)
 
   return (
     <div ref={zone} className="flex flex-col gap-4">

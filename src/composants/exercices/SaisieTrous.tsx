@@ -4,8 +4,9 @@ import type { ContenuTrous } from '../../lib/exercices'
 import type { PropsSaisie } from './SaisieExercice'
 import { useDeplacementAnime, useGlisser } from './useGlisser'
 
+// 48 px de haut et 8 px d'écart : une cible tous les 56 px, sans que la réserve sorte de l'écran.
 const ETIQUETTE =
-  'exo-element inline-flex min-h-[56px] max-w-full cursor-grab touch-none items-center rounded-champ border-2 px-4 py-2 text-left text-[17px] font-semibold leading-tight text-vertFonce transition-colors [overflow-wrap:anywhere] disabled:cursor-default'
+  'exo-element inline-flex min-h-[48px] max-w-full cursor-grab touch-none items-center rounded-champ border-2 px-3 py-1.5 text-left text-base font-semibold leading-tight text-vertFonce transition-colors [overflow-wrap:anywhere] disabled:cursor-default'
 
 // Phrases à trous : les étiquettes de la réserve vont dans les trous du texte.
 // Toucher une étiquette = le trou choisi (sinon le premier vide) ; toucher une étiquette posée = retour à la réserve.
@@ -41,12 +42,12 @@ export default function SaisieTrous({ contenu, valeur, bloque, onChange }: Props
       } else if (cible !== null && valeur[Number(cible)] !== etiquette) poser(etiquette, Number(cible))
     },
   })
-  useDeplacementAnime(zone)
+  useDeplacementAnime(zone, valeur)
 
   return (
     <div ref={zone} className="flex flex-col gap-4">
       <p className="text-base font-semibold text-discret">{t('Touche un mot ou glisse-le à sa place.', 'Touchez un mot ou glissez-le à sa place.')}</p>
-      <div className="whitespace-pre-line text-[19px] font-medium leading-[66px] text-vertFonce [overflow-wrap:anywhere]">
+      <div className="whitespace-pre-line text-[19px] font-medium leading-[56px] text-vertFonce [overflow-wrap:anywhere]">
         {segments.map((segment, i) => {
           const etiquette = valeur[i]
           return (
@@ -61,7 +62,7 @@ export default function SaisieTrous({ contenu, valeur, bloque, onChange }: Props
                       onClick={() => setChoisi(i)}
                       aria-label={`Trou ${i + 1}, vide`}
                       aria-pressed={actif === i}
-                      className={`min-h-[56px] w-28 rounded-champ border-2 border-vert ${actif === i ? 'bg-selectionDoux' : 'border-dashed bg-blanc'}`}
+                      className={`min-h-[48px] w-24 rounded-champ border-2 border-vert ${actif === i ? 'bg-selectionDoux' : 'border-dashed bg-blanc'}`}
                     />
                   ) : (
                     <button
@@ -82,7 +83,7 @@ export default function SaisieTrous({ contenu, valeur, bloque, onChange }: Props
           )
         })}
       </div>
-      <div data-cible="reserve" role="group" aria-label="Mots à placer" className="flex min-h-[84px] flex-wrap gap-2.5 rounded-carte bg-fond p-3.5">
+      <div data-cible="reserve" role="group" aria-label="Mots à placer" className="flex min-h-[68px] flex-wrap gap-2 rounded-carte bg-fond p-2.5">
         {etiquettes.map((texte, i) =>
           valeur.includes(i) ? null : (
             <button

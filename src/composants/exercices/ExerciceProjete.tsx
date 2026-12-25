@@ -29,7 +29,7 @@ export function QuestionExerciceProjetee({ type, contenu }: { type: TypeExercice
         </p>
         <ul className="flex flex-wrap gap-[1.2vw]">
           {etiquettes.map((e, i) => (
-            <li key={i} className={`entree-douce ${CARTE} px-[1.2vw] py-[1vh] text-[0.7em] font-semibold leading-tight [overflow-wrap:anywhere]`} style={{ animationDelay: `${i * 60}ms` }}>
+            <li key={i} className={`entree-fondu ${CARTE} px-[1.2vw] py-[1vh] text-[0.7em] font-semibold leading-tight [overflow-wrap:anywhere]`} style={{ animationDelay: `${i * 60}ms` }}>
               {e}
             </li>
           ))}
@@ -43,8 +43,8 @@ export function QuestionExerciceProjetee({ type, contenu }: { type: TypeExercice
       <div className="grid min-w-0 shrink-0 grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-x-[7vw] gap-y-[1.4vh]">
         {gauche.map((g, i) => (
           <Fragment key={i}>
-            <p className={`entree-douce flex items-center ${CARTE} px-[1.4vw] py-[1.3vh] text-[0.75em] font-bold leading-tight [overflow-wrap:anywhere]`} style={{ animationDelay: `${i * 60}ms` }}>{g}</p>
-            <p className={`entree-douce flex items-center ${CARTE} px-[1.4vw] py-[1.3vh] text-[0.7em] leading-tight [overflow-wrap:anywhere]`} style={{ animationDelay: `${i * 60 + 30}ms` }}>{droite[i]}</p>
+            <p className={`entree-fondu flex items-center ${CARTE} px-[1.4vw] py-[1.3vh] text-[0.75em] font-bold leading-tight [overflow-wrap:anywhere]`} style={{ animationDelay: `${i * 60}ms` }}>{g}</p>
+            <p className={`entree-fondu flex items-center ${CARTE} px-[1.4vw] py-[1.3vh] text-[0.7em] leading-tight [overflow-wrap:anywhere]`} style={{ animationDelay: `${i * 60 + 30}ms` }}>{droite[i]}</p>
           </Fragment>
         ))}
       </div>
@@ -62,7 +62,7 @@ export function QuestionExerciceProjetee({ type, contenu }: { type: TypeExercice
       </ul>
       <ul className={`grid gap-[1.2vw] ${cartes.length > 4 ? 'grid-cols-4' : ''}`} style={cartes.length > 4 ? undefined : colonnes(cartes.length)}>
         {cartes.map((c, i) => (
-          <li key={i} className={`entree-douce flex items-center ${CARTE} px-[1vw] py-[1.2vh] text-[0.62em] font-semibold leading-tight [overflow-wrap:anywhere]`} style={{ animationDelay: `${i * 60}ms` }}>
+          <li key={i} className={`entree-fondu flex items-center ${CARTE} px-[1vw] py-[1.2vh] text-[0.62em] font-semibold leading-tight [overflow-wrap:anywhere]`} style={{ animationDelay: `${i * 60}ms` }}>
             {c}
           </li>
         ))}
@@ -100,7 +100,7 @@ export function ResultatsExerciceProjetes({ type, contenu, resultats }: { type: 
           <Fragment key={i}>
             {s}
             {i < solution.length && (
-              <span className="entree-douce inline-block whitespace-nowrap" style={{ animationDelay: `${i * 90}ms` }}>
+              <span className="entree-fondu inline-block whitespace-nowrap" style={{ animationDelay: `${i * 90}ms` }}>
                 <mark className="rounded-[0.35em] bg-pPastille px-[0.45em] py-[0.12em] font-bold text-pSurPastille">{etiquettes[solution[i]]}</mark>
                 {pourcent(reussite[i]) && <span className="ml-[0.35em] text-[0.62em] font-bold tabular-nums text-pAccent">{pourcent(reussite[i])}</span>}
               </span>
@@ -114,7 +114,7 @@ export function ResultatsExerciceProjetes({ type, contenu, resultats }: { type: 
     corps = (
       <ul className="flex flex-col gap-[1.2vh]">
         {gauche.map((g, i) => (
-          <li key={i} className={`entree-douce grid grid-cols-[minmax(0,0.75fr)_auto_minmax(0,1.25fr)_3.4em] items-center gap-x-[1.2vw] ${CARTE} px-[1.2vw] py-[1.1vh]`} style={{ animationDelay: `${i * 90}ms` }}>
+          <li key={i} className={`entree-fondu grid grid-cols-[minmax(0,0.75fr)_auto_minmax(0,1.25fr)_3.4em] items-center gap-x-[1.2vw] ${CARTE} px-[1.2vw] py-[1.1vh]`} style={{ animationDelay: `${i * 90}ms` }}>
             <span className="text-[0.7em] font-bold leading-tight [overflow-wrap:anywhere]">{g}</span>
             <span aria-hidden className="h-[4px] w-[2.4vw] rounded-pilule bg-pMarque" />
             <span className="text-[0.65em] leading-tight [overflow-wrap:anywhere]">{droite[solution[i]]}</span>
@@ -138,7 +138,7 @@ export function ResultatsExerciceProjetes({ type, contenu, resultats }: { type: 
             <ul className="flex flex-col gap-[0.9vh]">
               {cartes.map((carte, i) =>
                 solution[i] === c ? (
-                  <li key={i} className="entree-douce flex items-baseline justify-between gap-[0.8vw] text-[0.6em] leading-tight" style={{ animationDelay: `${i * 90}ms` }}>
+                  <li key={i} className="entree-fondu flex items-baseline justify-between gap-[0.8vw] text-[0.6em] leading-tight" style={{ animationDelay: `${i * 90}ms` }}>
                     <span className="min-w-0 [overflow-wrap:anywhere]">{carte}</span>
                     <span className="shrink-0 font-bold tabular-nums text-pAccent">{pourcent(reussite[i])}</span>
                   </li>

@@ -5,6 +5,10 @@ import { mouvementReduit } from '../presentateur/elementsCelebration'
 
 const SEUIL_PX = 7 // en dessous, c'est un toucher
 const MARGE_PX = 8 // tolérance autour des cibles
+// Près du haut (sous l'en-tête fixe) ou du bas (au-dessus de « Valider »), la page défile toute seule pendant le geste.
+const BORD_HAUT_PX = 140
+const BORD_BAS_PX = 150
+const VITESSE_PX = 9
 
 interface Options {
   /** Zone de l'exercice : les cibles sont ses éléments [data-cible]. */
@@ -37,7 +41,23 @@ export function useGlisser({ zone, onDepot, copie = true, onMouvement }: Options
   // Écoute sur la fenêtre : l'élément tenu peut changer de place dans la page pendant le geste,
   // et le navigateur cesserait alors de lui envoyer les mouvements du doigt.
   useEffect(() => {
+    let image = 0 // défilement en cours
+    let dernier: PointerEvent | null = null
+    function defiler() {
+      image = 0
+      // Au-dessus d'une cible, plus rien ne bouge : on peut lâcher tranquillement.
+      if (!geste.current?.actif || !dernier || geste.current.cible) return
+      const y = dernier.clientY
+      const pas = y < BORD_HAUT_PX ? -VITESSE_PX : y > window.innerHeight - BORD_BAS_PX ? VITESSE_PX : 0
+      if (pas === 0) return
+      const avant = window.scrollY
+      window.scrollBy(0, pas)
+      if (window.scrollY !== avant) bouger(dernier) // les cibles ont bougé sous le doigt
+    }
     function nettoyer(g: Geste) {
+      cancelAnimationFrame(image)
+      image = 0
+      dernier = null
       g.fantome?.remove()
       g.source.classList.remove('exo-pris')
       g.cible?.classList.remove('exo-survol')
@@ -62,17 +82,22 @@ export function useGlisser({ zone, onDepot, copie = true, onMouvement }: Options
       }
       // Léger décalage vers le haut : le doigt ne cache pas ce qu'il tient.
       if (g.fantome) g.fantome.style.translate = `${e.clientX - g.x}px ${e.clientY - g.y - 14}px`
-      const cible =
-        [...(zone.current?.querySelectorAll<HTMLElement>('[data-cible]') ?? [])].find((c) => {
-          const r = c.getBoundingClientRect()
-          return e.clientX >= r.left - MARGE_PX && e.clientX <= r.right + MARGE_PX && e.clientY >= r.top - MARGE_PX && e.clientY <= r.bottom + MARGE_PX
-        }) ?? null
+      // La cible la plus proche du doigt : deux cibles voisines partagent parfois la même marge.
+      let cible: HTMLElement | null = null
+      let distance = MARGE_PX + 1
+      for (const c of zone.current?.querySelectorAll<HTMLElement>('[data-cible]') ?? []) {
+        const r = c.getBoundingClientRect()
+        const d = Math.max(r.left - e.clientX, e.clientX - r.right, r.top - e.clientY, e.clientY - r.bottom, 0)
+        if (d < distance) [cible, distance] = [c, d]
+      }
       if (cible !== g.cible) {
         g.cible?.classList.remove('exo-survol')
         cible?.classList.add('exo-survol')
         g.cible = cible
       }
       rappels.current.onMouvement?.(g.cle, { x: e.clientX, y: e.clientY })
+      dernier = e
+      if (!image) image = requestAnimationFrame(defiler)
     }
     function finir(e: PointerEvent) {
       const g = geste.current
@@ -113,26 +138,40 @@ export function useGlisser({ zone, onDepot, copie = true, onMouvement }: Options
   }
 }
 
-/** Quand un élément [data-element] change de place, il glisse jusqu'à sa nouvelle position au lieu de sauter. */
-export function useDeplacementAnime(zone: RefObject<HTMLElement>) {
+/**
+ * Quand un élément [data-element] change de place, il glisse jusqu'à sa nouvelle position au lieu de sauter.
+ * Seulement quand la réponse change : l'écran se redessine aussi chaque seconde (horloge), et ne doit alors rien bouger.
+ */
+export function useDeplacementAnime(zone: RefObject<HTMLElement>, reponse: unknown) {
   const positions = useRef(new Map<string, { x: number; y: number }>())
+  const animations = useRef<Animation[]>([])
   useLayoutEffect(() => {
     const z = zone.current
     if (!z) return
+    // Un mouvement encore en cours fausserait la mesure.
+    animations.current.forEach((a) => a.cancel())
+    animations.current = []
     const origine = z.getBoundingClientRect()
     const nouvelles = new Map<string, { x: number; y: number }>()
-    z.querySelectorAll<HTMLElement>('[data-element]').forEach((el) => {
+    const elements = [...z.querySelectorAll<HTMLElement>('[data-element]')]
+    for (const el of elements) {
       const r = el.getBoundingClientRect()
-      const cle = el.dataset.element as string
-      const ici = { x: r.x - origine.x, y: r.y - origine.y }
-      nouvelles.set(cle, ici)
-      const avant = positions.current.get(cle)
-      if (!avant || mouvementReduit() || typeof el.animate !== 'function') return
-      const dx = avant.x - ici.x
-      const dy = avant.y - ici.y
-      if (Math.abs(dx) + Math.abs(dy) < 2) return
-      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)' })
-    })
+      nouvelles.set(el.dataset.element as string, { x: r.x - origine.x, y: r.y - origine.y })
+    }
+    if (!mouvementReduit()) {
+      for (const el of elements) {
+        const cle = el.dataset.element as string
+        const avant = positions.current.get(cle)
+        const ici = nouvelles.get(cle)
+        if (!avant || !ici || typeof el.animate !== 'function') continue
+        const dx = avant.x - ici.x
+        const dy = avant.y - ici.y
+        if (Math.abs(dx) + Math.abs(dy) < 2) continue
+        animations.current.push(
+          el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)' }),
+        )
+      }
+    }
     positions.current = nouvelles
-  })
+  }, [zone, reponse])
 }

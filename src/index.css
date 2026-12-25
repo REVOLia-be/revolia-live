@@ -260,6 +260,9 @@
   to { opacity: 1; transform: none; }
 }
 .entree-douce { animation: entree-douce 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* Sans déplacement : ContenuAjuste mesure l'écran projeté pendant l'entrée, un décalage passerait pour un débordement. */
+@keyframes entree-fondu { from { opacity: 0; } to { opacity: 1; } }
+.entree-fondu { animation: entree-fondu 0.32s ease-out both; }
 
 /* Exercices (phrases à trous, relier, classer) : élément tenu, sa copie sous le doigt, cible survolée. */
 .exo-fantome {
@@ -280,7 +283,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mascotte-entree, .entree-douce { animation: none; }
+  .mascotte-entree, .entree-douce, .entree-fondu { animation: none; }
 }
 
 /* Projection : le curseur disparaît quand la souris ne bouge plus (src/pages/Projection.tsx). */
