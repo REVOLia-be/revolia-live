@@ -57,7 +57,7 @@ export default function SaisieErreur({ contenu, valeur, bloque, onChange }: Prop
                 </span>
                 <span className="min-w-0 flex-1 pt-0.5 [overflow-wrap:anywhere]">
                   {p}
-                  {marque && <span className="block text-sm font-bold text-vert">Erreur repérée</span>}
+                  {marque && <span className="block text-sm font-bold text-vert">Marqué comme erreur</span>}
                 </span>
               </button>
             </li>
