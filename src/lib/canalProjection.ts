@@ -24,8 +24,14 @@ export type MessageProjection =
   | { type: 'noir'; actif: boolean }
   /** Projection → régie : section du bilan choisie depuis la projection (barre de commandes ou télécommande). */
   | { type: 'bilan'; indice: number | null }
-  /** Signes de vie (toutes les 4 s). */
-  | { type: 'projection-active' }
+  /** Régie → projection : la question va s'ouvrir, jouer le décompte 3, 2, 1. */
+  | { type: 'decompte' }
+  /** Projection → régie : une révélation est en cours (« Suivant » la termine d'abord). */
+  | { type: 'animation'; enCours: boolean }
+  /** Régie → projection : terminer l'animation en cours. */
+  | { type: 'passer' }
+  /** Signes de vie (toutes les 4 s). `vivante` : les animations de la projection sont actives. */
+  | { type: 'projection-active'; vivante?: boolean }
   | { type: 'projection-fermee' }
   | { type: 'regie-active' }
 

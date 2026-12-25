@@ -17,6 +17,8 @@ import EcranPasCommence, { estPasEncoreCommence, estPeutEtreTermine } from '../c
 import { codeErreur, estErreurReseau, messageErreur } from '../lib/erreurs'
 import { dureeEffective, useSecondesRestantes } from '../lib/horloge'
 import { lireSalle, oublierSalle } from '../lib/memoire'
+import { couleurPersonnelle } from '../lib/constellation'
+import { useAttenteRevelation } from '../lib/revelation'
 import { usePrechargement } from '../lib/photos'
 import { useTexte } from '../lib/adresse'
 import { supabase } from '../lib/supabase'
@@ -155,6 +157,7 @@ function Partie({ sessionId, code }: { sessionId: string; code: string }) {
   const { etat, decalage, erreur, exclu, connexionPerdue, recharger } = useEtatSession(sessionId)
   const enQuestion = etat?.etat === 'question'
   const secondes = useSecondesRestantes(enQuestion ? etat?.question?.fin_reponses_le : undefined, decalage)
+  const attenteRevelation = useAttenteRevelation(etat)
   // Les photos de la question sont demandées dès que l'état arrive : elles sont déjà là quand l'écran s'affiche.
   usePrechargement(etat?.question?.image, etat?.question?.images_choix)
 
@@ -173,7 +176,9 @@ function Partie({ sessionId, code }: { sessionId: string; code: string }) {
     if (erreur) return <EcranProbleme message={erreur} onRetour={() => navigate(`/rejoindre/${code}`)} />
     return <EcranChargement />
   }
-  return <VueParticipant etat={etat} decalage={decalage} secondes={secondes} recharger={recharger} connexionPerdue={connexionPerdue} />
+  return (
+    <VueParticipant etat={etat} decalage={decalage} secondes={secondes} recharger={recharger} connexionPerdue={connexionPerdue} attenteRevelation={attenteRevelation} />
+  )
 }
 
 /**
@@ -186,12 +191,15 @@ export function VueParticipant({
   secondes,
   recharger,
   connexionPerdue,
+  attenteRevelation = false,
 }: {
   etat: EtatSession
   decalage: number
   secondes: number | null
   recharger: () => void
   connexionPerdue: boolean
+  /** L'écran projeté n'a pas encore révélé la réponse : le téléphone patiente avec la salle. */
+  attenteRevelation?: boolean
 }) {
   const enQuestion = etat.etat === 'question'
   // Atelier en cours : écran à son rythme, plein écran (barre d'étapes, pied de page fixe), sans jauge ni compte à rebours.
@@ -259,8 +267,30 @@ export function VueParticipant({
 
   return (
     <MiseEnPageParticipant haut={haut} centre={etat.etat !== 'question'}>
-      <Ecran etat={etat} decalage={decalage} recharger={recharger} connexionPerdue={connexionPerdue} />
+      {attenteRevelation ? (
+        <EcranRevelation id={etat.moi?.participant_id ?? ''} />
+      ) : (
+        <Ecran etat={etat} decalage={decalage} recharger={recharger} connexionPerdue={connexionPerdue} />
+      )}
     </MiseEnPageParticipant>
+  )
+}
+
+/** Lumière du participant : la même couleur que la sienne à côté de son prénom sur l'écran projeté. Décorative. */
+function MaLumiere({ id, className = '' }: { id: string; className?: string }) {
+  return <span aria-hidden className={`ma-lumiere ${className}`} style={{ ['--ma-lumiere' as string]: `var(--lumiere-${couleurPersonnelle(id) + 1})` }} />
+}
+
+function EcranRevelation({ id }: { id: string }) {
+  const t = useTexte()
+  return (
+    <div role="status" className="flex flex-col items-center gap-8 text-center">
+      <MaLumiere id={id} className="ma-lumiere-attend" />
+      <div>
+        <h1 className="text-3xl">{t("Regarde l'écran", "Regardez l'écran")}</h1>
+        <p className="mt-2 text-lg">La réponse arrive.</p>
+      </div>
+    </div>
   )
 }
 
@@ -288,6 +318,12 @@ function Ecran({
         <p role="status" className="self-start rounded-pilule border-2 border-vert px-4 py-1.5 font-titre text-lg !font-extrabold text-vert">
           En attente du formateur
         </p>
+        {etat.moi && (
+          <p className="flex items-center gap-4 text-lg font-semibold">
+            <MaLumiere id={etat.moi.participant_id} className="ma-lumiere-petite" />
+            {t("Voici ta lumière. Cherche-la sur l'écran.", "Voici votre lumière. Cherchez-la sur l'écran.")}
+          </p>
+        )}
         <p className="text-lg text-discret">
           {t('Garde cette page ouverte. La question arrive ici.', 'Gardez cette page ouverte. La question arrive ici.')}
         </p>
@@ -466,6 +502,8 @@ function EcranQuestion({
   if (aRepondu) {
     return (
       <>
+        {/* Seulement pour une réponse envoyée à l'instant : après un rechargement, rien ne repart. */}
+        {envoyee && <MaLumiere id={participantId ?? ''} className="ma-lumiere-part" />}
         <Mascotte etat="attente" taille={140} anime />
         <h1 className="flex items-center gap-3 text-3xl">
           <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-pilule bg-vert text-surVert">
