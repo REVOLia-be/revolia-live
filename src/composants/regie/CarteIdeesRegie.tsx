@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MAX_IDEES, TITRE_MAX, type CarteIdeesSession, type GroupeIdees } from '../../lib/idees'
+import { MAX_IDEES, MIN_REPONSES, TITRE_MAX, type CarteIdeesSession, type GroupeIdees } from '../../lib/idees'
 
 // Carte des idées, côté régie : demander le rangement, le relire, puis le projeter.
 // Tout est modifiable avant et pendant la projection : le titre, la place d'une réponse, deux idées à réunir.
@@ -46,9 +46,16 @@ export default function CarteIdeesRegie({ carte, nbReponses }: { carte: CarteIde
             {!enCours && <span className="text-base font-semibold">{projetee ? "La carte est à l'écran." : 'Relis la carte, puis projette-la.'}</span>}
           </>
         ) : (
-          <button type="button" className={PLEIN} disabled={enCours} onClick={() => void carte.ranger()}>
-            Ranger par idées
-          </button>
+          <>
+            <button type="button" className={PLEIN} disabled={enCours || !carte.possible} onClick={() => void carte.ranger()}>
+              Ranger par idées
+            </button>
+            {!carte.possible && (
+              <span className="text-base font-semibold">
+                Il faut au moins {MIN_REPONSES} réponses affichées. Tu en as {nbReponses}.
+              </span>
+            )}
+          </>
         )}
         {enCours && (
           <span role="status" className="text-base font-semibold">

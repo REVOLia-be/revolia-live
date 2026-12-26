@@ -20,7 +20,7 @@ import { appelerRpc } from '../lib/api'
 import { messageErreur } from '../lib/erreurs'
 import { MasquageContext, useMasques, type Masquage } from '../lib/masquage'
 import { useRetourFin } from '../lib/essai'
-import { useCarteIdees, type CarteIdeesSession } from '../lib/idees'
+import { MIN_REPONSES, useCarteIdees, type CarteIdeesSession } from '../lib/idees'
 import { useTitreOnglet } from '../lib/titreOnglet'
 import { useSecondesRestantes } from '../lib/horloge'
 import { etapeDe } from '../lib/pilotage'
@@ -413,14 +413,14 @@ function BarreCommandes({
               {a.libelle}
             </button>
           ))}
-          {carte.possible && (
+          {carte.proposee && (
             <button
               type="button"
-              disabled={carte.enCours}
+              disabled={carte.enCours || !(carte.possible || carte.prete)}
               onClick={() => void (carte.prete ? carte.projeter(!carte.projetee) : carte.ranger())}
               className={CLASSE_SECONDAIRE}
             >
-              {carte.projetee ? 'Revenir aux réponses' : carte.prete ? 'Projeter la carte' : 'Ranger par idées'}
+              {carte.projetee ? 'Revenir aux réponses' : carte.prete ? 'Projeter la carte' : carte.possible ? 'Ranger par idées' : `Ranger par idées (dès ${MIN_REPONSES} réponses)`}
             </button>
           )}
           {actions.principale && (
