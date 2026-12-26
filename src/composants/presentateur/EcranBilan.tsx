@@ -169,6 +169,9 @@ function SectionChiffres({ cle, bilan }: { cle: string; bilan: Bilan }) {
     { valeur: bilan.nb_reponses, unite: '', libelle: bilan.nb_reponses > 1 ? 'réponses' : 'réponse' },
     ...(bilan.taux_reussite_qcm != null ? [{ valeur: bilan.taux_reussite_qcm, unite: ' %', libelle: 'de bonnes réponses' }] : []),
   ]
+  // Le nombre le plus long (« 100 % ») doit tenir dans son cadre : les trois rétrécissent ensemble, à la même taille.
+  const longueur = Math.max(...chiffres.map((c) => `${formaterScore(c.valeur)}${c.unite}`.length))
+  const taille = `min(3em, ${Math.floor(100 / (longueur * 0.64))}cqw)`
   const [montrees, setMontrees] = useState(0)
   const fini = useDeroule(`chiffres:${cle}`, ({ moteur, direct, apres, finir }) => {
     moteur.eteindre()
@@ -191,9 +194,9 @@ function SectionChiffres({ cle, bilan }: { cle: string; bilan: Bilan }) {
       {chiffres.map((c, i) => (
         <div
           key={c.libelle}
-          className={`flex flex-col items-center gap-[1vh] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[2vw] py-[6vh] text-center transition-opacity duration-300 ${fini || i < montrees ? '' : 'opacity-0'}`}
+          className={`flex flex-col items-center gap-[1vh] rounded-carte border-2 border-pVoileTrait bg-pVoile px-[2vw] py-[6vh] [container-type:inline-size] text-center transition-opacity duration-300 ${fini || i < montrees ? '' : 'opacity-0'}`}
         >
-          <span className="whitespace-nowrap font-titre text-[3em] !font-black leading-none text-pAccent">
+          <span className="whitespace-nowrap font-titre text-[3em] !font-black leading-none text-pAccent" style={{ fontSize: taille }}>
             {fini ? <span className="tabular-nums">{formaterScore(c.valeur)}</span> : i < montrees ? <Compteur valeur={c.valeur} delaiMs={0} dureeMs={850} /> : '0'}
             {c.unite}
           </span>
