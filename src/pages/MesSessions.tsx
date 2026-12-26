@@ -5,6 +5,7 @@ import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import { MenuActions, type ActionMenu } from '../composants/MenuActions'
 import EspaceFormateur from '../composants/EspaceFormateur'
+import Fenetre from '../composants/Fenetre'
 import LiensReprise from '../composants/LiensReprise'
 import Mascotte from '../composants/Mascotte'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
@@ -17,7 +18,8 @@ import { supabase } from '../lib/supabase'
 
 // QUIZ LANCÉS (les sessions) : retrouver une occurrence (date, heure, participants), reprendre la régie d'une session en cours,
 // consulter une session terminée (résultats, projection, export). Sélectionner une ligne n'ouvre que des DÉTAILS de lecture :
-// rien ne se lance, rien ne se termine. Le statut est celui de la base (jamais déduit de la date ni du nombre de participants).
+// rien ne se lance, rien ne se termine. Une session terminée s'archive (réversible) ou, pour un administrateur, s'efface (définitif).
+// Le statut est celui de la base (jamais déduit de la date ni du nombre de participants).
 
 interface LigneSession {
   id: string
@@ -28,6 +30,7 @@ interface LigneSession {
   terminee_le: string | null
   quiz_id: string | null
   nb_participants: number | null
+  archivee_le: string | null // rangée hors de la liste, sans rien effacer
 }
 
 const LIBELLES_ETAT: Record<LigneSession['etat'], string> = {
@@ -88,7 +91,7 @@ export default function MesSessions() {
   }
   return (
     <EspaceFormateur rubrique="sessions" estAdmin={formateur.est_admin}>
-      <ListeSessions />
+      <ListeSessions estAdmin={formateur.est_admin} />
     </EspaceFormateur>
   )
 }
@@ -114,11 +117,11 @@ function PastilleEtat({ etat }: { etat: LigneSession['etat'] }) {
   )
 }
 
-type Filtre = 'toutes' | 'en_cours' | 'terminees'
+type Filtre = 'toutes' | 'en_cours' | 'terminees' | 'archivees'
 type Tri = 'recentes' | 'anciennes' | 'titre'
 const LIMITE = 1000 // plafond d'une lecture : au-delà, la liste ne montre que les plus récentes (et le dit)
 
-function ListeSessions() {
+function ListeSessions({ estAdmin }: { estAdmin: boolean }) {
   const navigate = useNavigate()
   const [sessions, setSessions] = useState<LigneSession[] | null>(null)
   const [erreurChargement, setErreurChargement] = useState<string | null>(null)
@@ -126,6 +129,9 @@ function ListeSessions() {
   const [exportEnCours, setExportEnCours] = useState<string | null>(null)
   const [aTerminer, setATerminer] = useState<string | null>(null) // session en attente de confirmation
   const [finEnCours, setFinEnCours] = useState<string | null>(null)
+  const [rangementEnCours, setRangementEnCours] = useState(false)
+  const [message, setMessage] = useState<{ texte: string; annuler?: LigneSession } | null>(null) // ce qui vient d'être fait
+  const [aEffacer, setAEffacer] = useState<LigneSession | null>(null) // administrateur : confirmation ouverte
   const [recherche, setRecherche] = useState('')
   const [filtre, setFiltre] = useState<Filtre>('toutes')
   const [activesOuvertes, setActivesOuvertes] = useState(false) // téléphone : bloc « sessions en cours » replié par défaut
@@ -137,7 +143,7 @@ function ListeSessions() {
     setErreurChargement(null)
     const { data, error } = await supabase
       .from('sessions')
-      .select('id, titre, code, etat, cree_le, terminee_le, quiz_id, participants(count)')
+      .select('id, titre, code, etat, cree_le, terminee_le, quiz_id, archivee_le, participants(count)')
       .order('cree_le', { ascending: false })
       .limit(LIMITE)
     if (error) {
@@ -183,6 +189,30 @@ function ListeSessions() {
     }
   }
 
+  /** Archiver ou restaurer : réversible, donc sans confirmation. */
+  async function ranger(session: LigneSession, archiver: boolean) {
+    setRangementEnCours(true)
+    setErreur(null)
+    setMessage(null)
+    try {
+      await appelerRpc('ranger_session', { p_session: session.id, p_archivee: archiver })
+      const archivee_le = archiver ? new Date().toISOString() : null
+      setSessions((liste) => (liste ?? []).map((x) => (x.id === session.id ? { ...x, archivee_le } : x)))
+      if (detail === session.id) setDetail(null)
+      setMessage(archiver ? { texte: `« ${session.titre} » est archivée.`, annuler: session } : { texte: `« ${session.titre} » est de retour dans la liste.` })
+    } catch (e) {
+      setErreur(messageErreur(e))
+    } finally {
+      setRangementEnCours(false)
+    }
+  }
+  function effacee(session: LigneSession) {
+    setSessions((liste) => (liste ?? []).filter((x) => x.id !== session.id))
+    if (detail === session.id) setDetail(null)
+    setAEffacer(null)
+    setMessage({ texte: `La session « ${session.titre} » du ${dateCourte(session.cree_le)} est effacée.` })
+  }
+
   function ouvrirDetail(id: string, depuis: HTMLElement | null) {
     declencheur.current = depuis
     setDetail(id)
@@ -200,8 +230,11 @@ function ListeSessions() {
   }
 
   const q = normaliser(recherche)
-  const visibles = (sessions ?? [])
-    .filter((s) => (filtre === 'toutes' ? true : filtre === 'en_cours' ? enCours(s) : !enCours(s)))
+  const nonArchivees = (sessions ?? []).filter((s) => !s.archivee_le)
+  const archivees = (sessions ?? []).filter((s) => s.archivee_le)
+  const base = filtre === 'archivees' ? archivees : nonArchivees
+  const visibles = base
+    .filter((s) => (filtre === 'toutes' || filtre === 'archivees' ? true : filtre === 'en_cours' ? enCours(s) : !enCours(s)))
     .filter((s) => !q || normaliser(`${s.titre} ${s.code}`).includes(q))
     .sort((a, b) =>
       tri === 'titre'
@@ -227,8 +260,13 @@ function ListeSessions() {
             libelle: 'Terminer la session…',
             onChoisir: () => demanderFin(s, document.getElementById(`ligne-${s.id}`)),
           },
+          { libelle: 'Archiver (une fois terminée)', onChoisir: () => {}, desactive: true, separee: true },
+          ...(estAdmin ? [{ libelle: 'Effacer (une fois terminée)', onChoisir: () => {}, desactive: true }] : []),
         ]
-      : []),
+      : [
+          { libelle: s.archivee_le ? 'Restaurer' : 'Archiver', onChoisir: () => void ranger(s, !s.archivee_le), separee: true },
+          ...(estAdmin ? [{ libelle: 'Effacer…', onChoisir: () => setAEffacer(s) }] : []),
+        ]),
   ]
 
   const actionPrincipale = (s: LigneSession) =>
@@ -319,14 +357,18 @@ function ListeSessions() {
                 ['toutes', 'Toutes'],
                 ['en_cours', 'En cours'],
                 ['terminees', 'Terminées'],
+                ['archivees', 'Archivées'],
               ] as [Filtre, string][]
             ).map(([v, l]) => (
               <button
                 key={v}
                 type="button"
                 aria-pressed={filtre === v}
-                onClick={() => setFiltre(v)}
-                className={`min-h-[40px] rounded-champ px-4 text-sm font-semibold transition-colors ${filtre === v ? 'bg-selectionDoux text-vertFonce' : 'text-gris hover:text-vertFonce'}`}
+                onClick={() => {
+                  setFiltre(v)
+                  setMessage(null)
+                }}
+                className={`min-h-[40px] rounded-champ px-3 text-sm font-semibold transition-colors sm:px-4 ${filtre === v ? 'bg-selectionDoux text-vertFonce' : 'text-gris hover:text-vertFonce'}`}
               >
                 {l}
               </button>
@@ -353,6 +395,17 @@ function ListeSessions() {
         </p>
       )}
 
+      {message && (
+        <div role="status" className="flex flex-wrap items-center gap-x-4 rounded-champ border border-trait bg-blanc px-4 py-1 text-base">
+          <p className="py-2 font-semibold [overflow-wrap:anywhere]">{message.texte}</p>
+          {message.annuler && (
+            <button type="button" onClick={() => void ranger(message.annuler!, false)} disabled={rangementEnCours} className="min-h-[44px] font-semibold underline underline-offset-4">
+              Annuler
+            </button>
+          )}
+        </div>
+      )}
+
       {erreurChargement && (
         <Carte className="flex flex-col gap-3">
           <p className="text-lg font-semibold">Impossible de charger tes sessions.</p>
@@ -377,10 +430,21 @@ function ListeSessions() {
           <div className="flex min-w-0 flex-col gap-2">
             <p role="status" className="text-sm text-gris">
               {visibles.length} session{visibles.length > 1 ? 's' : ''}
-              {q || filtre !== 'toutes' ? ` sur ${sessions.length}` : ''}
+              {q || filtre === 'en_cours' || filtre === 'terminees' ? ` sur ${base.length}` : ''}
               {tronquee ? ` (parmi les ${LIMITE} plus récentes)` : ''}
             </p>
-            {visibles.length === 0 ? (
+            {filtre === 'archivees' && archivees.length > 0 && (
+              <p className="text-sm text-gris">Leurs résultats restent consultables. Archiver ne prolonge pas la conservation : toute session est effacée 90 jours après son lancement.</p>
+            )}
+            {base.length === 0 ? (
+              <Carte>
+                <p className="text-lg">
+                  {filtre === 'archivees'
+                    ? 'Aucune session archivée. Pour ranger une session terminée ici, choisis « Archiver » dans son menu « … ».'
+                    : 'Toutes tes sessions sont archivées. Retrouve-les avec le filtre « Archivées ».'}
+                </p>
+              </Carte>
+            ) : visibles.length === 0 ? (
               <Carte>
                 <p className="text-lg">
                   Aucune session ne correspond{q ? ` à « ${recherche.trim()} »` : ''}
@@ -390,9 +454,9 @@ function ListeSessions() {
             ) : (
               <>
                 {/* Ordinateur : tableau. */}
-                <div className="hidden overflow-hidden rounded-carte border border-trait bg-blanc md:block">
+                <div className="hidden rounded-carte border border-trait bg-blanc md:block">
                   <table className="w-full text-left text-base">
-                    <thead className="bg-brume text-sm text-gris">
+                    <thead className="text-sm text-gris [&_th:first-child]:rounded-tl-carte [&_th:last-child]:rounded-tr-carte [&_th]:bg-brume">
                       <tr>
                         <th scope="col" className="px-4 py-3 font-semibold">Présentation</th>
                         <th scope="col" className="px-3 py-3 font-semibold">Date et heure</th>
@@ -408,7 +472,7 @@ function ListeSessions() {
                         <tr
                           key={s.id}
                           onClick={(e) => ouvrirDetail(s.id, document.getElementById(`ligne-${s.id}`) ?? (e.currentTarget as HTMLElement))}
-                          className={`cursor-pointer border-t border-trait transition-colors ${detail === s.id ? 'bg-selectionDoux' : 'hover:bg-brume'}`}
+                          className={`cursor-pointer border-t border-trait transition-colors [&>td:first-child]:last:rounded-bl-carte [&>td:last-child]:last:rounded-br-carte ${detail === s.id ? '[&>td]:bg-selectionDoux' : '[&>td]:hover:bg-brume'}`}
                         >
                           <td className="px-4 py-3">
                             <button
@@ -436,7 +500,7 @@ function ListeSessions() {
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                               {!choisie && actionPrincipale(s)}
-                              <MenuActions libelleBouton={`Autres actions pour « ${s.titre} »`} disabled={finEnCours !== null} actions={actionsMenu(s)} />
+                              <MenuActions libelleBouton={`Autres actions pour « ${s.titre} »`} disabled={finEnCours !== null || rangementEnCours} actions={actionsMenu(s)} />
                             </div>
                           </td>
                         </tr>
@@ -467,7 +531,7 @@ function ListeSessions() {
                       </div>
                       <div className="flex items-center gap-2">
                         {actionPrincipale(s)}
-                        <MenuActions libelleBouton={`Autres actions pour « ${s.titre} »`} disabled={finEnCours !== null} actions={actionsMenu(s)} />
+                        <MenuActions libelleBouton={`Autres actions pour « ${s.titre} »`} disabled={finEnCours !== null || rangementEnCours} actions={actionsMenu(s)} />
                       </div>
                     </li>
                   ))}
@@ -491,7 +555,62 @@ function ListeSessions() {
           )}
         </div>
       )}
+
+      {aEffacer && <ConfirmerEffacement session={aEffacer} onFermer={() => setAEffacer(null)} onEffacee={() => effacee(aEffacer)} />}
     </main>
+  )
+}
+
+/** Administrateur : dit exactement ce qui disparaît avant l'effacement définitif. Le serveur vérifie le droit une seconde fois. */
+function ConfirmerEffacement({ session: s, onFermer, onEffacee }: { session: LigneSession; onFermer: () => void; onEffacee: () => void }) {
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const n = s.nb_participants
+
+  async function effacer() {
+    setEnvoi(true)
+    setErreur(null)
+    try {
+      await appelerRpc('effacer_session', { p_session: s.id })
+      onEffacee()
+    } catch (e) {
+      setErreur(messageErreur(e))
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <Fenetre
+      titre="Effacer cette session ?"
+      surtitre={`${s.titre} · ${dateCourte(s.cree_le)}`}
+      onFermer={() => !envoi && onFermer()}
+      pied={
+        <div className="flex flex-col gap-2 sm:flex-row-reverse">
+          <Bouton type="button" className="min-h-[48px] !text-base sm:!w-auto" onClick={() => void effacer()} disabled={envoi}>
+            {envoi ? 'Un instant…' : 'Effacer définitivement'}
+          </Bouton>
+          <Bouton type="button" variante="secondaire" className="min-h-[48px] !text-base sm:!w-auto" onClick={onFermer} disabled={envoi}>
+            Annuler
+          </Bouton>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-3 text-base">
+        <p>Seront effacés, sans retour possible :</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>{n ? `${n} participant${n > 1 ? 's' : ''} et toutes les réponses` : 'les participants et les réponses'} ;</li>
+          <li>les résultats, la projection et l'export ;</li>
+          <li>les rapports déjà envoyés : leur lien ne fonctionnera plus.</li>
+        </ul>
+        <p>La présentation d'origine et les chiffres de la page Statistiques sont conservés.</p>
+        <p className="text-gris">Pour garder une trace, exporte d'abord la session (CSV){s.archivee_le ? '' : ', ou archive-la'}.</p>
+        {erreur && (
+          <p role="alert" className="rounded-champ border border-trait px-4 py-3 font-semibold">
+            {erreur}
+          </p>
+        )}
+      </div>
+    </Fenetre>
   )
 }
 
@@ -544,8 +663,9 @@ function PanneauDetails({
         <h2 id="t-details" ref={titre} tabIndex={-1} className="mt-2 break-words text-2xl leading-tight outline-none">
           {s.titre}
         </h2>
-        <div className="mt-2">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           <PastilleEtat etat={s.etat} />
+          {s.archivee_le && <span className="text-sm text-gris">Archivée le {dateCourte(s.archivee_le)}</span>}
         </div>
         <dl className="mt-4 divide-y divide-trait rounded-champ border border-trait text-sm">
           <div className="flex justify-between gap-3 px-3 py-2">

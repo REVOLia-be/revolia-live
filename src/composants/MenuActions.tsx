@@ -46,10 +46,21 @@ export function MenuActions({
 
   // Menu aligné à droite de son bouton, sauf s'il sortait de l'écran (bouton à gauche, sur téléphone) : alors à gauche.
   const menu = useRef<HTMLDivElement>(null)
+  // De même, il s'ouvre vers le haut quand il dépasserait le bas de l'écran et que la place existe au-dessus.
   const [aGauche, setAGauche] = useState(false)
+  const [versLeHaut, setVersLeHaut] = useState(false)
   useLayoutEffect(() => {
-    if (!ouvert) setAGauche(false)
-    else if (menu.current && menu.current.getBoundingClientRect().left < 8) setAGauche(true)
+    if (!ouvert) {
+      setAGauche(false)
+      setVersLeHaut(false)
+      return
+    }
+    const cadre = menu.current?.getBoundingClientRect()
+    const haut = bouton.current?.getBoundingClientRect().top ?? 0
+    if (!cadre) return
+    if (cadre.left < 8) setAGauche(true)
+    // 72 px : la barre du haut, sur téléphone, reste par-dessus la page.
+    if (cadre.bottom > window.innerHeight - 8 && haut - cadre.height > 72) setVersLeHaut(true)
   }, [ouvert])
 
   function fermer(rendreLeFocus: boolean) {
@@ -107,7 +118,7 @@ export function MenuActions({
           ref={menu}
           role="menu"
           aria-label={libelleBouton}
-          className={`absolute ${aGauche ? 'left-0' : 'right-0'} top-full z-30 mt-1 flex min-w-[14rem] max-w-[calc(100vw-2rem)] flex-col rounded-champ border border-trait bg-blanc py-1 shadow-lg`}
+          className={`absolute ${aGauche ? 'left-0' : 'right-0'} ${versLeHaut ? 'bottom-full mb-1' : 'top-full mt-1'} z-30 flex min-w-[14rem] max-w-[calc(100vw-2rem)] flex-col rounded-champ border border-trait bg-blanc py-1 shadow-lg`}
         >
           {actions.map((a, i) => (
             <button
