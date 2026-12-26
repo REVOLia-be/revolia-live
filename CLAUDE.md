@@ -79,6 +79,10 @@ Voir `docs/SPEC-SCENE-VIVANTE.md`. Animations de l'écran projeté : une lumièr
 
 Voir `docs/SPEC-EXERCICES.md`. Contenu dans `questions.exercice` ; mélange et solution faits par le serveur au lancement ; note partielle dans `reponses.score`. Les limites sont répétées à quatre endroits (base, `src/lib/exercices.ts`, fonctions Edge `mcp` et `generer-questions`) : les changer ensemble.
 
+## Slides
+
+Voir `docs/SPEC-SLIDES.md`. Export HTML de Claude Design ajouté à un quiz : slides, questions et ateliers dans un seul déroulé. Le fichier n'est jamais exécuté (nettoyé, cadre isolé), le support n'est visible que par son auteur, la copie est figée au lancement. Une slide se montre par-dessus l'étape de la session et ne touche jamais une question ni une réponse.
+
 ## Documentation (Notion)
 
 La documentation de référence vit dans Notion, base « REVOLia — Documentation interne », propriété **Application = REVOLia Live** (fiche application, guide formateur, générateur, check-list, comptes et services, décisions, maintenance, journal des changements).

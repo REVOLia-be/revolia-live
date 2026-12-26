@@ -627,7 +627,7 @@ function Deroule({ etat, sessionId, diaporama, allerQuestion }: { etat: EtatSess
                       }}
                       className="block min-h-[32px] text-sm font-semibold underline"
                     >
-                      {l.fermee_le ? 'Revoir les résultats' : 'Annoncer cette question'}
+                      {l.fermee_le ? 'Revoir les résultats' : l.type === 'atelier' ? 'Annoncer cet atelier' : 'Annoncer cette question'}
                     </button>
                   )}
                   <span className="block text-sm text-gris">{NOMS_TYPES[l.type]}</span>

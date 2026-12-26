@@ -1,0 +1,55 @@
+# Slides et questions dans un seul déroulé
+
+But : ne plus passer d'un diaporama à REVOLia Live. Les slides sont créées dans Claude Design ; REVOLia Live les projette, avec les questions et les ateliers entre elles. L'application n'est pas un éditeur de slides.
+
+## Étape 1 : animer
+
+1. **Déposer** l'export HTML de Claude (Export › More formats › HTML) dans l'éditeur du quiz. Les slides apparaissent en vignettes dans le déroulé, avec leurs notes.
+2. **Placer** : les questions se glissent entre les slides. Quand une slide annonce une question « REVOLia Live », l'application propose de mettre la vraie question à sa place (la slide est masquée, pas supprimée). Rien n'est appliqué sans accord.
+3. **Projeter** : fondus et apparitions d'origine, au clavier, à la télécommande ou depuis la régie.
+4. **Régie** : notes de la slide, ce qui vient ensuite, saut direct dans le déroulé.
+5. **Remplacer** par une version corrigée : un écran montre les slides nouvelles, modifiées et disparues, et les questions dont la place est à vérifier. Masquages et notes corrigées sont gardés.
+
+Dans l'application, on peut réordonner et masquer les slides et corriger les notes. Le contenu se modifie dans Claude Design. Fichier de 40 Mo et 500 slides au plus.
+
+## Ce que voit la salle
+
+- Avant une question : « Prêts ? ». Une deuxième pression lance le décompte, puis la question.
+- Après les résultats (et le classement, en mode compétition), la slide suivante.
+- Revenir sur une question déjà posée montre ses résultats et n'efface rien.
+- Petit code dans un coin des slides, masquable ; un clic l'agrandit en grand QR, un autre clic revient à la slide.
+- Téléphones : « Regarde l'écran » pendant les slides.
+- Sans aucune question, la séance se termine par « Merci à tous ! ».
+- Les slides gardent leur propre style ; la charte du quiz ne s'y applique pas.
+
+## Sécurité : le fichier n'est jamais exécuté
+
+`src/lib/diapos/lireExport.ts` retire les scripts, les gestionnaires d'événements et les adresses extérieures, puis la page est montrée dans un cadre isolé (`sandbox`, sans script). Les fondus et les apparitions sont décrits dans l'export (`#deck-motion`) ; c'est l'application qui les joue. Les animations d'arrivée propres au lecteur de Claude ne sont pas reprises.
+
+Le format de cet export n'est pas documenté par Claude et peut changer. S'il n'est pas reconnu, l'éditeur refuse le fichier et l'explique ; un support déjà déposé n'est pas touché.
+
+## Données
+
+- `supports` : un support par quiz, visible par son auteur seulement (pas par un administrateur). `diapos[].apres` = identifiant de la question qui précède la slide : une question déplacée emmène les slides qui la suivent.
+- `supports_session` : copie figée au lancement. Remplacer ou retirer le support ne change pas une session lancée.
+- `sessions.sur_diapos` : vrai pendant les slides.
+- Stockage privé `supports`. Un fichier reste jusqu'à ce que son auteur le retire ; `supports_inutiles` ne propose que ceux dont plus aucun quiz ni aucune session en cours ne se sert.
+
+## Position : une slide se pose par-dessus la session
+
+Les étapes d'une session (attente, question, résultats, bilan) ne changent pas. Une slide se montre par-dessus l'attente ou les résultats (`montrer_diapo`), sans toucher aux questions ni aux réponses.
+
+- L'écran change d'abord, l'envoi au serveur suit : sans connexion, les slides continuent. Lancer une question demande le réseau.
+- `numero` augmente à chaque changement : un message en retard est ignoré.
+- `etape` accompagne la position : quand la session avance, la slide disparaît d'elle-même.
+- Si la page est rechargée sans réseau, les slides ne reviennent pas (étape 2).
+
+## Code et tests
+
+- Règles sans interface : `src/lib/diapos/modele.ts` (ordre, placement, remplacement) et `deroule.ts` (suivant, précédent).
+- `node --experimental-strip-types scripts/test-diapos.mjs` et `supabase/tests/98d_diapos.sql`.
+- Tests et exemples : support inventé seulement, jamais celui d'un client (dépôt public).
+
+## Étapes suivantes
+
+2. Réseau coupé même après un rechargement, notes et télécommande sur le téléphone du formateur, reprise, rejouer une question. 3. Minuteurs, support pour les participants, slides sur leur téléphone en option. 4. Placement par Claude, partage entre formateurs, PDF.

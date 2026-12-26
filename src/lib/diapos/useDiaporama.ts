@@ -43,6 +43,8 @@ export interface Diaporama {
   suivant: Mouvement | null
   precedent: Mouvement | null
   posees: ReadonlySet<number>
+  /** Numéros des questions qui sont des ateliers : on ne les annonce pas avec les mêmes mots. */
+  ateliers: ReadonlySet<number>
   montrer: (p: Position | null) => void
   recevoir: (p: PositionPartagee) => void
 }
@@ -51,6 +53,7 @@ export function useDiaporama(sessionId: string, etat: EtatSession | null, canal:
   const [support, setSupport] = useState<{ fichier: string; diapos: DiapoSession[] } | null>(null)
   const [partagee, setPartagee] = useState<PositionPartagee | null>(null)
   const [fermees, setFermees] = useState<ReadonlySet<number>>(PERSONNE)
+  const [ateliers, setAteliers] = useState<ReadonlySet<number>>(PERSONNE)
   const numero = useRef(0)
   const etape = etat ? etapeDe(etat) : ''
   const etapeRef = useRef(etape)
@@ -123,10 +126,14 @@ export function useDiaporama(sessionId: string, etat: EtatSession | null, canal:
     let vivant = true
     void supabase
       .from('questions_session')
-      .select('ordre')
+      .select('ordre, type, fermee_le')
       .eq('session_id', sessionId)
-      .not('fermee_le', 'is', null)
-      .then(({ data }) => vivant && data && setFermees(new Set((data as { ordre: number }[]).map((l) => l.ordre))))
+      .then(({ data }) => {
+        if (!vivant || !data) return
+        const lignes = data as { ordre: number; type: string; fermee_le: string | null }[]
+        setFermees(new Set(lignes.filter((l) => l.fermee_le).map((l) => l.ordre)))
+        setAteliers(new Set(lignes.filter((l) => l.type === 'atelier').map((l) => l.ordre)))
+      })
     return () => {
       vivant = false
     }
@@ -192,8 +199,9 @@ export function useDiaporama(sessionId: string, etat: EtatSession | null, canal:
       suivant: c && suivant(c, position),
       precedent: c && precedent(c, position),
       posees,
+      ateliers,
       montrer,
       recevoir,
     }
-  }, [diapos, support, surScene, etatScene, courante, nbQuestions, fermees, position, montrer, recevoir])
+  }, [diapos, support, surScene, etatScene, courante, nbQuestions, fermees, ateliers, position, montrer, recevoir])
 }

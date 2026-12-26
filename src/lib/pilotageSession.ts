@@ -158,18 +158,20 @@ export function usePilotageSession(o: Options) {
   }
   function actionDe(m: Mouvement, e: EtatSession): Action {
     const position = diapos?.position ?? null
+    const laQuestion = (n: number) => (diapos?.ateliers.has(n) ? "l'atelier" : `la question ${n}`)
+    const resultats = (n: number) => (diapos?.ateliers.has(n) ? "Bilan de l'atelier" : `Résultats de la question ${n}`)
     const faire = () => jouer(m)
     switch (m.type) {
       case 'montrer': {
         const p = m.position
-        if (p.genre === 'prets') return { libelle: `Annoncer la question ${p.avant}`, faire, immediat: true }
+        if (p.genre === 'prets') return { libelle: `Annoncer ${laQuestion(p.avant)}`, faire, immediat: true }
         const suite = position?.genre === 'diapo' && position.cle === p.cle
         return { libelle: suite ? 'Faire apparaître la suite' : position ? 'Slide suivante' : 'Montrer les slides', faire, immediat: true }
       }
       case 'etape':
-        return { libelle: `Résultats de la question ${e.question?.ordre ?? ''}`, faire, immediat: true }
+        return { libelle: resultats(e.question?.ordre ?? 0), faire, immediat: true }
       case 'question':
-        return { libelle: m.ouvre ? `Lancer la question ${m.numero}` : `Résultats de la question ${m.numero}`, faire }
+        return { libelle: m.ouvre ? `Lancer ${laQuestion(m.numero)}` : resultats(m.numero), faire }
       case 'bilan':
         return e.nb_questions
           ? { libelle: 'Voir le bilan', faire, confirmerTouche: position ? 'Appuie encore pour passer au bilan' : undefined }

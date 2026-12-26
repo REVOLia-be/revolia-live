@@ -318,10 +318,10 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
       <MasquageContext.Provider value={masquage}>
       <MiseEnPagePresentateur haut={haut} bas={barre} plein>
        <Scene mode={mode} inactive={apercu} commande={scene} signaler={signaler} surOccupee={(enCours) => canal.envoyer({ type: 'animation', enCours })}>
-        {(position || sansQuestion || !sceneMontree(etat, classementProjete)) && <SceneEteinte />}
+        {!decompte && (position || sansQuestion || !sceneMontree(etat, classementProjete)) && <SceneEteinte />}
         {decompte && <Decompte />}
         <div className={`flex min-h-0 flex-1 flex-col transition-opacity duration-300 ${decompte ? 'opacity-0' : ''}`}>
-        {prets !== null && <EcranPrets etat={etat} numero={prets} />}
+        {prets !== null && <EcranPrets etat={etat} numero={prets} atelier={diaporama.ateliers.has(prets)} />}
         {sansQuestion && <p className="m-auto font-titre text-[2em] !font-black">Merci à tous !</p>}
         {!position && etat.etat === 'attente' && <EcranAttente etat={etat} participants={participants} />}
         {etat.etat === 'question' && etat.question?.type === 'atelier' && <EcranAtelier etat={etat} />}

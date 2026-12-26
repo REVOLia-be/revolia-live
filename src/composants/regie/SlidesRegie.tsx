@@ -24,7 +24,7 @@ export default function SlidesRegie({ diaporama, lecture, erreur, nbQuestions }:
           </>
         ) : (
           <p className="text-base">
-            {position?.genre === 'prets' ? `L'écran annonce la question ${position.avant}. Appuie encore pour la lancer.` : 'Aucune slide à l’écran pour l’instant.'}
+            {position?.genre === 'prets' ? `L'écran annonce ${diaporama.ateliers.has(position.avant) ? "l'atelier" : `la question ${position.avant}`}. Appuie encore pour la lancer.` : 'Aucune slide à l’écran pour l’instant.'}
           </p>
         )}
         {erreur && (
@@ -45,21 +45,22 @@ export default function SlidesRegie({ diaporama, lecture, erreur, nbQuestions }:
 }
 
 /** Ce qui vient après la slide montrée, même s'il lui reste des apparitions. */
-function ensuite({ diapo, diapos, position, suivant }: Diaporama, nbQuestions: number): { cle?: string; titre: string } | null {
+function ensuite({ diapo, diapos, position, suivant, ateliers }: Diaporama, nbQuestions: number): { cle?: string; titre: string } | null {
+  const nom = (n: number) => (ateliers.has(n) ? 'Atelier' : `Question ${n}`)
   if (diapo) {
     const apres = diapos[diapos.indexOf(diapo) + 1]
     if (apres?.apres === diapo.apres) return apres
-    if (position?.genre === 'diapo' && position.pas < diapo.pas) return { titre: diapo.apres < nbQuestions ? `Question ${diapo.apres + 1}` : 'La fin de la séance' }
+    if (position?.genre === 'diapo' && position.pas < diapo.pas) return { titre: diapo.apres < nbQuestions ? nom(diapo.apres + 1) : 'La fin de la séance' }
   }
   if (!suivant) return null
   switch (suivant.type) {
     case 'montrer': {
       const p = suivant.position
-      if (p.genre === 'prets') return { titre: `Question ${p.avant}, avec l'écran « Prêts ? »` }
+      if (p.genre === 'prets') return { titre: `${nom(p.avant)}, avec l'écran « Prêts ? »` }
       return diapos.find((d) => d.cle === p.cle) ?? null
     }
     case 'question':
-      return { titre: suivant.ouvre ? `Question ${suivant.numero}` : `Résultats de la question ${suivant.numero}` }
+      return { titre: suivant.ouvre ? nom(suivant.numero) : `Résultats : ${nom(suivant.numero).toLowerCase()}` }
     case 'etape':
       return { titre: 'Résultats de la question' }
     case 'bilan':
@@ -87,8 +88,8 @@ export function LignesSlides({ diaporama, bloc, cliquable }: { diaporama: Diapor
                 position?.genre === 'diapo' && position.cle === d.cle ? 'bg-selectionDoux font-semibold' : ''
               }`}
             >
-              <span aria-hidden className="w-6 shrink-0 text-right text-xs text-gris">
-                ▭
+              <span aria-hidden className="flex w-6 shrink-0 justify-end">
+                <span className="h-2.5 w-4 rounded-[2px] border border-gris" />
               </span>
               <span className="sr-only">Aller à la slide {i + 1} : </span>
               <span className="line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]">{d.titre}</span>
