@@ -46,6 +46,8 @@ interface Props {
   onDupliquer: () => void
   onSupprimer: () => void
   onReplier?: () => void
+  premier?: boolean
+  dernier?: boolean
   formateurId: string
   majFonction: (f: (q: QuestionEdition) => QuestionEdition) => void
   signalerEnvoi: (delta: 1 | -1) => void
@@ -63,6 +65,8 @@ export default function EditeurAtelier({
   onDupliquer,
   onSupprimer,
   onReplier,
+  premier,
+  dernier,
   formateurId,
   majFonction,
   signalerEnvoi,
@@ -104,6 +108,8 @@ export default function EditeurAtelier({
         onDupliquer={onDupliquer}
         onSupprimer={onSupprimer}
         onReplier={onReplier}
+        premier={premier}
+        dernier={dernier}
       />
 
       <div>

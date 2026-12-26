@@ -52,6 +52,8 @@ export default function EditeurQuestion({
   onDupliquer,
   onSupprimer,
   onReplier,
+  premier,
+  dernier,
   formateurId,
   majFonction,
   signalerEnvoi,
@@ -67,6 +69,8 @@ export default function EditeurQuestion({
   onDupliquer: () => void
   onSupprimer: () => void
   onReplier?: () => void
+  premier?: boolean
+  dernier?: boolean
   formateurId: string
   /** Modification « à partir de l'état le plus récent » (indispensable pour les envois de photos, qui finissent plus tard). */
   majFonction: (f: (q: QuestionEdition) => QuestionEdition) => void
@@ -113,6 +117,8 @@ export default function EditeurQuestion({
         onDupliquer={onDupliquer}
         onSupprimer={onSupprimer}
         onReplier={onReplier}
+        premier={premier}
+        dernier={dernier}
       />
 
       <div>

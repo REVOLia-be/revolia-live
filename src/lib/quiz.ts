@@ -1,3 +1,4 @@
+import type { Diapo } from './diapos/modele'
 import { supabase } from './supabase'
 
 // Copie complète d'un quiz (description, célébrations, questions et leurs réglages).
@@ -30,9 +31,9 @@ export async function dupliquerQuiz(quizId: string, proprietaireId: string): Pro
       .eq('quiz_id', quizId)
       .order('ordre')
     if (e3) throw e3
+    const correspondance = new Map<string, string>()
     if (lignes && lignes.length > 0) {
-      // Nouveaux identifiants choisis ici : ils servent à rattacher les étapes des ateliers à leurs copies.
-      const correspondance = new Map<string, string>()
+      // Nouveaux identifiants choisis ici : ils servent à rattacher les étapes des ateliers et les slides à leurs copies.
       const copies = lignes.map((l: Record<string, unknown>) => {
         const nouvelId = crypto.randomUUID()
         correspondance.set(l.id as string, nouvelId)
@@ -57,6 +58,14 @@ export async function dupliquerQuiz(quizId: string, proprietaireId: string): Pro
           if (e6) throw e6
         }
       }
+    }
+    // Slides : seul leur auteur les voit, donc un administrateur qui copie le quiz d'un autre ne les reçoit pas.
+    const { data: support, error: e7 } = await supabase.from('supports').select('nom, fichier, diapos').eq('quiz_id', quizId).maybeSingle()
+    if (e7) throw e7
+    if (support) {
+      const diapos = (support.diapos as Diapo[]).map((d) => ({ ...d, apres: d.apres && (correspondance.get(d.apres) ?? d.apres) }))
+      const { error: e8 } = await supabase.from('supports').insert({ quiz_id: nouveauId, nom: support.nom, fichier: support.fichier, diapos })
+      if (e8) throw e8
     }
     return nouveauId
   } catch (e) {
