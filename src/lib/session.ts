@@ -9,7 +9,7 @@ import type { ContenuExercice, ReponseExercice } from './exercices'
 // --- Formats renvoyés par la base (voir supabase/migrations/…_fonctions.sql) ----------------
 
 export type NomEtat = 'attente' | 'question' | 'resultats' | 'bilan' | 'terminee'
-export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'erreur' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
+export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'erreur' | 'ordre' | 'estimer' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
 
 /** Question à propositions : QCM (avec bonne(s) réponse(s)) ou sondage (sans bonne réponse). */
 export const aPropositions = (type: TypeQuestion) => type === 'qcm' || type === 'qcm_multiple' || type === 'sondage' || type === 'sondage_multiple'
@@ -109,6 +109,9 @@ export interface ResultatsQuestion {
   // QCM revoté : le premier vote, pour comparer
   revote?: { repartition_avant: number[]; nb_avant: number; taux_avant: number | null; nb_passes_juste: number; nb_certains_avant: number; nb_certains_apres: number }
   mon_premier_vote?: number | null
+  // Estimation : toutes les réponses, triées et sans nom, et celle du milieu de la salle
+  estimations?: number[]
+  mediane?: number | null
   /** Participant : juste ou non, élément par élément (null = n'a pas répondu). */
   mon_detail?: boolean[] | null
   // Échelle (repartition = nombre de réponses pour 1, 2, 3, 4, 5)

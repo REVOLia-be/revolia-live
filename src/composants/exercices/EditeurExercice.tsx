@@ -1,12 +1,17 @@
-// Éditeur du contenu d'un exercice (phrases à trous, relier, classer, chasse à l'erreur).
+// Éditeur du contenu d'un exercice (phrases à trous, relier, classer, chasse à l'erreur, ordre, estimation).
 import { useRef, type ClipboardEvent } from 'react'
 import ChampExtensible from '../edition/ChampExtensible'
+import { Fleche } from '../Pictos'
 import {
   LIMITES_EXERCICE as L,
   decouperTexte,
+  formaterNombre,
+  pasEstimation,
   type ClasserAuteur,
   type ErreurAuteur,
+  type EstimerAuteur,
   type ExerciceAuteur,
+  type OrdreAuteur,
   type RelierAuteur,
   type TrousAuteur,
   type TypeExercice,
@@ -37,6 +42,8 @@ export default function EditeurExercice({ type, erreur, ...props }: Props<Exerci
       {type === 'relier' && <EditeurRelier {...props} exercice={props.exercice as RelierAuteur} />}
       {type === 'classer' && <EditeurClasser {...props} exercice={props.exercice as ClasserAuteur} />}
       {type === 'erreur' && <EditeurErreur {...props} exercice={props.exercice as ErreurAuteur} />}
+      {type === 'ordre' && <EditeurOrdre {...props} exercice={props.exercice as OrdreAuteur} />}
+      {type === 'estimer' && <EditeurEstimer {...props} exercice={props.exercice as EstimerAuteur} />}
       {erreur && (
         <p role="alert" className="mt-2 text-base font-semibold">
           {erreur}
@@ -277,6 +284,99 @@ function EditeurErreur({ id, exercice, onChange }: Props<ErreurAuteur>) {
           </span>
         </div>
       </fieldset>
+    </div>
+  )
+}
+
+function EditeurOrdre({ exercice, onChange }: Props<OrdreAuteur>) {
+  const { etapes } = exercice
+  function echanger(i: number, j: number) {
+    const suivantes = [...etapes]
+    ;[suivantes[i], suivantes[j]] = [suivantes[j], suivantes[i]]
+    onChange({ etapes: suivantes })
+  }
+  // Une liste collée dans une étape : une ligne par étape, sans les numéros ou les tirets du début.
+  function coller(i: number, e: ClipboardEvent) {
+    const lignes = e.clipboardData.getData('text').split(/\r?\n/).map((l) => l.trim().replace(/^(\d+[.)]|[-•*])\s+/, '')).filter(Boolean)
+    if (lignes.length < 2) return
+    e.preventDefault()
+    const suivantes = [...etapes]
+    lignes.slice(0, L.etapesMax - i).forEach((texte, k) => (suivantes[i + k] = texte))
+    onChange({ etapes: suivantes })
+  }
+  return (
+    <fieldset>
+      <legend className="mb-1 text-base font-semibold">Les étapes, dans le bon ordre</legend>
+      <p className="mb-2 text-sm">Écris-les dans le bon ordre : elles sont mélangées toutes seules au lancement. Tu peux coller une liste, chaque ligne devient une étape.</p>
+      <ol className="flex flex-col gap-3">
+        {etapes.map((texte, i) => (
+          <li key={i} className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
+            <span aria-hidden className="flex h-[52px] w-6 shrink-0 items-center justify-center text-lg font-bold tabular-nums">{i + 1}</span>
+            <div className="min-w-0 flex-1">
+              <ChampExtensible uneLigne value={texte} maxLength={L.etape} onPaste={(e) => coller(i, e)} onChange={(e) => onChange({ etapes: etapes.map((x, j) => (j === i ? e.target.value : x)) })} className={`${CHAMP} block`} placeholder={`Étape ${i + 1}`} aria-label={`Étape ${i + 1}`} />
+            </div>
+            <div className="flex w-full justify-end gap-2 sm:w-auto">
+              <button type="button" className={`${PETIT_BOUTON} w-11 shrink-0 !px-0`} disabled={i === 0} onClick={() => echanger(i, i - 1)} aria-label={`Monter l'étape ${i + 1}`} title="Monter">
+                <Fleche className="mx-auto -rotate-90" />
+              </button>
+              <button type="button" className={`${PETIT_BOUTON} w-11 shrink-0 !px-0`} disabled={i === etapes.length - 1} onClick={() => echanger(i, i + 1)} aria-label={`Descendre l'étape ${i + 1}`} title="Descendre">
+                <Fleche className="mx-auto rotate-90" />
+              </button>
+              <Retirer libelle={`Retirer l'étape ${i + 1}`} disabled={etapes.length <= L.etapesMin} onClick={() => onChange({ etapes: etapes.filter((_, j) => j !== i) })} />
+            </div>
+          </li>
+        ))}
+      </ol>
+      <button type="button" className={`${PETIT_BOUTON} mt-3`} disabled={etapes.length >= L.etapesMax} onClick={() => onChange({ etapes: [...etapes, ''] })}>
+        + Ajouter une étape
+      </button>
+      {etapes.length >= L.etapesMax && <span className="ml-3 text-sm">{L.etapesMax} étapes au maximum.</span>}
+    </fieldset>
+  )
+}
+
+function EditeurEstimer({ id, exercice, onChange }: Props<EstimerAuteur>) {
+  const { min, max, unite, marge } = exercice
+  const pas = min !== null && max !== null && max - min >= L.echelleMin ? pasEstimation(min, max) : 1
+  const margeReelle = Math.max(marge ?? 0, Math.floor(pas / 2))
+  const nombre = (champ: 'valeur' | 'min' | 'max' | 'marge', libelle: string, exemple: string) => (
+    <div>
+      <label className="mb-1 block text-base font-semibold" htmlFor={`${champ}-${id}`}>{libelle}</label>
+      <input
+        id={`${champ}-${id}`}
+        type="number"
+        step={1}
+        value={exercice[champ] ?? ''}
+        onChange={(e) => onChange({ ...exercice, [champ]: e.target.value === '' ? null : Number(e.target.value) })}
+        className={CHAMP}
+        placeholder={exemple}
+      />
+    </div>
+  )
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {nombre('valeur', 'Bonne réponse', 'ex. 50')}
+        <div>
+          <label className="mb-1 block text-base font-semibold" htmlFor={`unite-${id}`}>Unité (facultatif)</label>
+          <input id={`unite-${id}`} value={unite} maxLength={L.unite} onChange={(e) => onChange({ ...exercice, unite: e.target.value })} className={CHAMP} placeholder="ex. entreprises sur 100" />
+        </div>
+      </div>
+      <fieldset>
+        <legend className="mb-1 text-base font-semibold">L'échelle du curseur</legend>
+        <p className="mb-2 text-sm">Laisse de la place des deux côtés : une réponse au milieu ou au bout de l'échelle se devine.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {nombre('min', 'Plus petit nombre', 'ex. 0')}
+          {nombre('max', 'Plus grand nombre', 'ex. 100')}
+        </div>
+      </fieldset>
+      <div>
+        <div className="sm:w-1/2 sm:pr-2">{nombre('marge', 'Marge acceptée', 'ex. 5')}</div>
+        <p className="mt-1 text-sm">
+          {margeReelle > 0 ? `À ${formaterNombre(margeReelle)} près, l'estimation compte comme juste.` : "Seul le nombre exact compte comme juste."} Plus loin, elle rapporte un peu moins à mesure qu'elle s'éloigne.
+          {pas > 1 && ` Le curseur avance de ${formaterNombre(pas)} en ${formaterNombre(pas)}.`}
+        </p>
+      </div>
     </div>
   )
 }

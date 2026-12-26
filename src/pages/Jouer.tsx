@@ -28,7 +28,7 @@ import { GrilleChoixPhotos, PhotoQuestion, TuileResultat } from '../composants/P
 import VoteEnDeuxTemps from '../composants/VoteEnDeuxTemps'
 import SaisieExercice from '../composants/exercices/SaisieExercice'
 import CorrectionExercice from '../composants/exercices/CorrectionExercice'
-import { estExercice, formaterContribution, libelleReponseExercice, type ReponseExercice } from '../lib/exercices'
+import { estExercice, formaterContribution, formaterNombre, libelleReponseExercice, type ReponseExercice } from '../lib/exercices'
 import { formaterScore, lettre, useEtatSession, type EtatSession, type MonClassement, type MonScore, type NomMention, type VoteCertain } from '../lib/session'
 
 // Étape 1 : s'assurer qu'on est connecté et retrouver la session ACTUELLE du code.
@@ -518,7 +518,7 @@ function EcranQuestion({
           Réponse envoyée
         </h1>
         {rappel && (
-          <p className="rounded-champ border-2 border-vert bg-selectionDoux px-4 py-3 text-lg font-semibold [overflow-wrap:anywhere]">
+          <p className="whitespace-pre-line rounded-champ border-2 border-vert bg-selectionDoux px-4 py-3 text-lg font-semibold [overflow-wrap:anywhere]">
             <span className="block text-sm font-semibold text-discret">{t('Tu as répondu', 'Vous avez répondu')}</span>
             {rappel}
           </p>
@@ -1079,7 +1079,7 @@ function EcranResultatsMultiple({ etat }: { etat: EtatSession }) {
   )
 }
 
-// Phrases à trous, relier, classer : la part juste compte, on la nomme toujours (« 4 sur 5 »).
+// Exercices : la part juste compte, on la nomme toujours (« 4 sur 5 »).
 function EcranResultatsExercice({ etat }: { etat: EtatSession }) {
   const t = useTexte()
   const question = etat.question!
@@ -1090,12 +1090,17 @@ function EcranResultatsExercice({ etat }: { etat: EtatSession }) {
   const justes = detail?.filter(Boolean).length ?? 0
   const exact = detail !== null && justes === detail.length
   const contribution = formaterContribution(resultats.ma_contribution ?? 1)
+  // Estimation : on nomme la distance, pas « 0 sur 1 ».
+  const estimation = question.type === 'estimer' && Array.isArray(resultats.ma_reponse) && typeof resultats.ma_reponse[0] === 'number' ? resultats.ma_reponse[0] : null
+  const distance = estimation === null ? null : Math.abs(estimation - resultats.solution[0])
 
   return (
     <>
       <Mascotte etat={exact ? 'bravo' : 'encouragement'} taille={132} anime />
       {exact ? (
-        <Statut pastille="coche" tracee titre="Tout est juste !" sous={`+${contribution} pour la salle`} />
+        <Statut pastille="coche" tracee titre={distance === null ? 'Tout est juste !' : distance === 0 ? 'Pile dessus !' : 'Tout près !'} sous={`+${contribution} pour la salle`} />
+      ) : distance !== null ? (
+        <Statut pastille="ampoule" titre={`À ${formaterNombre(distance)} de la réponse`} sous={`+${contribution} pour la salle`} />
       ) : detail && justes > 0 ? (
         <Statut pastille="ampoule" titre={`${justes} sur ${detail.length}`} sous={`+${contribution} pour la salle`} />
       ) : detail ? (

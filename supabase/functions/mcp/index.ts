@@ -409,20 +409,28 @@ const exerciceSchema = z
       .array(z.object({ texte: z.string(), erreur: z.boolean(), correction: z.string().optional() }))
       .optional()
       .describe(`erreur : le texte découpé en ${LE.passages.min} à ${LE.passages.max} passages, dans l'ordre de lecture (jamais mélangés), ${LE.passage} caractères maximum chacun. « erreur » = true pour ${LE.erreurs.min} à ${LE.erreurs.max} passages, jamais tous ; « correction » (${LE.correction} maximum) obligatoire pour ceux-là : ce qui était juste.`),
+    etapes: z.array(z.string()).optional().describe(`ordre : ${LE.etapes.min} à ${LE.etapes.max} étapes dans le BON ordre (l'application les mélange), ${LE.etape} caractères maximum chacune, toutes différentes.`),
+    valeur: z.number().int().optional().describe('estimer : la bonne réponse, un nombre entier entre « min » et « max », vérifié et daté.'),
+    min: z.number().int().optional().describe("estimer : début de l'échelle (nombre entier)."),
+    max: z.number().int().optional().describe("estimer : fin de l'échelle (nombre entier). La bonne réponse ne doit pas se deviner : ni au milieu, ni au bout."),
+    unite: z.string().optional().describe(`estimer (facultatif) : ce que l'on compte, ex. « entreprises sur 100 », « minutes ». ${LE.unite} caractères maximum.`),
+    marge: z.number().int().optional().describe("estimer (facultatif) : écart accepté pour compter comme juste, de 0 au quart de l'échelle (défaut : 5 % de l'échelle)."),
   })
   .passthrough()
   .describe(
-    'Obligatoire pour les types trous, relier, classer et erreur, interdit pour les autres. Contient les bonnes réponses (les participants reçoivent une version mélangée). ' +
+    'Obligatoire pour les types trous, relier, classer, erreur, ordre et estimer, interdit pour les autres. Contient les bonnes réponses (les participants reçoivent une version mélangée). ' +
       'Exemple trous : { "texte": "Un bon [prompt] donne du [contexte].", "intrus": ["mot de passe"] }. ' +
       'Exemple relier : { "paires": [{ "gauche": "Prompt", "droite": "La demande écrite à l\'IA" }, { "gauche": "Hallucination", "droite": "Une réponse inventée" }, { "gauche": "Contexte", "droite": "Les informations sur ta situation" }] }. ' +
       'Exemple classer : { "cases": ["On peut le partager", "À garder pour soi"], "cartes": [{ "texte": "Une recette de cuisine", "case": 0 }, { "texte": "Le mot de passe de la banque", "case": 1 }, { "texte": "Le dossier médical d\'un client", "case": 1 }] }. ' +
-      'Exemple erreur : { "source": "Réunion mardi à 14 h, salle 2.", "passages": [{ "texte": "Bonjour à tous,", "erreur": false }, { "texte": "la réunion a lieu jeudi à 14 h", "erreur": true, "correction": "mardi à 14 h" }, { "texte": "en salle 2.", "erreur": false }] }.',
+      'Exemple erreur : { "source": "Réunion mardi à 14 h, salle 2.", "passages": [{ "texte": "Bonjour à tous,", "erreur": false }, { "texte": "la réunion a lieu jeudi à 14 h", "erreur": true, "correction": "mardi à 14 h" }, { "texte": "en salle 2.", "erreur": false }] }. ' +
+      'Exemple ordre : { "etapes": ["Demander l\'accord des participants", "Enregistrer la réunion", "Faire résumer par l\'IA", "Relire et corriger"] }. ' +
+      'Exemple estimer : { "valeur": 30, "min": 0, "max": 100, "unite": "personnes sur 100", "marge": 5 }.',
   )
 
 const questionSchema = z
   .object({
     type: z.enum(TYPES).describe(
-      "qcm = une seule bonne réponse ; qcm_multiple = plusieurs bonnes réponses ; sondage = un seul choix parmi des propositions, sans bonne réponse (avis, habitudes, attentes) ; sondage_multiple = plusieurs choix possibles, sans bonne réponse ; nuage = réponse en un mot (nuage de mots) ; ouverte = réponse libre courte ; echelle = note de 1 à 5 ; trous = phrase à compléter avec des étiquettes ; relier = associer des paires ; classer = ranger des cartes dans 2 ou 3 cases ; erreur = chasse à l'erreur, retrouver ce qui est faux dans un texte (ces quatre derniers se décrivent dans « exercice »).",
+      "qcm = une seule bonne réponse ; qcm_multiple = plusieurs bonnes réponses ; sondage = un seul choix parmi des propositions, sans bonne réponse (avis, habitudes, attentes) ; sondage_multiple = plusieurs choix possibles, sans bonne réponse ; nuage = réponse en un mot (nuage de mots) ; ouverte = réponse libre courte ; echelle = note de 1 à 5 ; trous = phrase à compléter avec des étiquettes ; relier = associer des paires ; classer = ranger des cartes dans 2 ou 3 cases ; erreur = chasse à l'erreur, retrouver ce qui est faux dans un texte ; ordre = remettre des étapes dans l'ordre ; estimer = estimer un nombre avec un curseur (ces six derniers se décrivent dans « exercice »).",
     ),
     enonce: z.string().describe(`Texte de la question, ${LIMITES.enonce} caractères maximum. Court, clair, sans piège.`),
     choix: z
@@ -436,7 +444,7 @@ const questionSchema = z
     annoncer_nombre: z.boolean().optional().describe('qcm_multiple uniquement : annoncer aux participants combien de réponses cocher (défaut true).'),
     libelle_min: z.string().optional().describe(`echelle uniquement : texte de la note 1 (ex. « Pas du tout »), ${LIMITES.libelle} caractères maximum.`),
     libelle_max: z.string().optional().describe(`echelle uniquement : texte de la note 5 (ex. « Tout à fait »), ${LIMITES.libelle} caractères maximum.`),
-    duree_secondes: z.number().int().optional().describe(`Temps pour répondre, de ${LIMITES.duree.min} à ${LIMITES.duree.max} secondes (défaut ${LIMITES.duree.defaut} ; 60 pour trous et relier, 90 pour classer et erreur).`),
+    duree_secondes: z.number().int().optional().describe(`Temps pour répondre, de ${LIMITES.duree.min} à ${LIMITES.duree.max} secondes (défaut ${LIMITES.duree.defaut} ; 60 pour trous et relier, 90 pour classer, erreur et ordre, 45 pour estimer).`),
     explication: z
       .string()
       .optional()
@@ -487,7 +495,8 @@ const INSTRUCTIONS =
   "Ajoute si possible un « Pourquoi ? » (explication) à chaque question. " +
   "Exercices (contenu dans le champ « exercice ») : « trous » pour retenir un mot clé dans une phrase (le mot retiré est le mot important, une seule réponse possible par trou) ; " +
   "« relier » pour associer des notions à leur définition ou des outils à leur usage (aucune paire ambiguë) ; « classer » pour trier des situations (chaque carte n'a sa place que dans une case) ; " +
-  "« erreur » (chasse à l'erreur) pour apprendre à relire un texte écrit par une IA : des erreurs crédibles (chiffre, date, nom, promesse inventée), vérifiables dans les notes de départ, jamais des fautes d'orthographe. " +
+  "« erreur » (chasse à l'erreur) pour apprendre à relire un texte écrit par une IA : des erreurs crédibles (chiffre, date, nom, promesse inventée), vérifiables dans les notes de départ, jamais des fautes d'orthographe ; " +
+  "« ordre » pour une méthode ou une procédure dont l'ordre ne se discute pas ; « estimer » pour un chiffre qui surprend, dont tu connais la source (cite-la dans l'explication), jamais un chiffre inventé. " +
   "Pour des débutants : textes très courts, lisibles sur un téléphone, peu d'éléments, intrus clairement faux. La note est partielle : chaque élément juste compte. " +
   "Voter, discuter, revoter (« deux_tours » : true sur un qcm) : une seule question par quiz en général, sur une idée reçue fréquente, avec des propositions que l'on peut défendre. " +
   "Photos : tu peux en ajouter avec ajouter_photo_question (une photo pour la question) ou definir_photos_propositions (une photo par proposition d'un QCM : toutes ou aucune), et les retirer avec retirer_photo_question / retirer_photos_propositions. " +
@@ -497,7 +506,7 @@ const INSTRUCTIONS =
   "Chartes graphiques : lister_chartes donne celles du formateur ; ne choisis une charte (paramètre « charte » de creer_quiz / modifier_quiz) que si le formateur le demande, sinon laisse la charte REVOLia par défaut. Tu ne peux pas créer de charte. " +
   "Tu ne peux pas supprimer un quiz ni lancer une session en direct ; le formateur le fait dans l'application.";
 
-const VERSION_SERVEUR = '1.8.0'
+const VERSION_SERVEUR = '1.9.0'
 const SECURITE_OUTILS = [{ type: 'oauth2', scopes: ['openid', 'email', 'profile'] }]
 
 // Liens publics d'un quiz : participation (code permanent) et page de lancement.

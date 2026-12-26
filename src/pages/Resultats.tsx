@@ -85,6 +85,8 @@ const NOMS_TYPES: Record<TypeQuestion, string> = {
   relier: 'Relier',
   classer: 'Classer',
   erreur: "Chasse à l'erreur",
+  ordre: "Remettre dans l'ordre",
+  estimer: 'Estimer',
   nuage: 'Nuage de mots',
   ouverte: 'Question ouverte',
   echelle: 'Échelle',

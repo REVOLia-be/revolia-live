@@ -11,7 +11,7 @@ import {
   type ExerciceAuteur,
 } from '../../lib/exercices'
 
-export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'erreur' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
+export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'erreur' | 'ordre' | 'estimer' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
 
 export const TYPES: { valeur: TypeQuestion; libelle: string }[] = [
   { valeur: 'qcm', libelle: 'Choix multiple (une bonne réponse)' },
@@ -20,6 +20,8 @@ export const TYPES: { valeur: TypeQuestion; libelle: string }[] = [
   { valeur: 'relier', libelle: 'Relier des éléments' },
   { valeur: 'classer', libelle: 'Classer dans des cases' },
   { valeur: 'erreur', libelle: "Chasse à l'erreur" },
+  { valeur: 'ordre', libelle: "Remettre dans l'ordre" },
+  { valeur: 'estimer', libelle: 'Estimer un nombre' },
   { valeur: 'sondage', libelle: 'Sondage (un seul choix)' },
   { valeur: 'sondage_multiple', libelle: 'Sondage (plusieurs choix)' },
   { valeur: 'nuage', libelle: 'Nuage de mots' },
@@ -31,7 +33,7 @@ export const TYPES: { valeur: TypeQuestion; libelle: string }[] = [
 export type TypeAjout = TypeQuestion | 'deux_votes'
 const LIBELLE_DEUX_VOTES = 'Voter, discuter, revoter'
 export const TYPES_AJOUT: { valeur: TypeAjout; libelle: string }[] = TYPES.flatMap((t) =>
-  t.valeur === 'erreur' ? [t, { valeur: 'deux_votes' as const, libelle: LIBELLE_DEUX_VOTES }] : [t],
+  t.valeur === 'estimer' ? [t, { valeur: 'deux_votes' as const, libelle: LIBELLE_DEUX_VOTES }] : [t],
 )
 export const libelleQuestion = (q: Pick<QuestionEdition, 'type' | 'deuxTours'>) =>
   q.type === 'qcm' && q.deuxTours ? LIBELLE_DEUX_VOTES : TYPES.find((t) => t.valeur === q.type)?.libelle ?? ''

@@ -34,6 +34,8 @@ const LIBELLES_TYPES: Record<string, string> = {
   relier: 'Relier',
   classer: 'Classer',
   erreur: "Chasse à l'erreur",
+  ordre: "Remettre dans l'ordre",
+  estimer: 'Estimer',
   sondage: 'Sondage',
   sondage_multiple: 'Sondage multiple',
   nuage: 'Nuage',

@@ -2,8 +2,9 @@
 // Texte seulement dans les couleurs « p… » (contraste ≥ 7:1, mode clair ou foncé).
 import { Fragment } from 'react'
 import { Coche } from '../Pictos'
-import type { ContenuClasser, ContenuErreur, ContenuExercice, ContenuRelier, ContenuTrous, TypeExercice } from '../../lib/exercices'
+import type { ContenuClasser, ContenuErreur, ContenuEstimer, ContenuExercice, ContenuOrdre, ContenuRelier, ContenuTrous, TypeExercice } from '../../lib/exercices'
 import type { ResultatsQuestion } from '../../lib/session'
+import { QuestionEstimerProjetee, ResultatsEstimerProjetes } from './EstimerProjete'
 
 const CARTE = 'rounded-carte border-2 border-pVoileTrait bg-pVoile'
 const PASTILLE = 'flex h-[1.5em] w-[1.5em] shrink-0 items-center justify-center rounded-[0.35em] bg-pPastille font-titre !font-extrabold text-pSurPastille'
@@ -76,6 +77,20 @@ export function QuestionExerciceProjetee({ type, contenu }: { type: TypeExercice
       </div>
     )
   }
+  if (type === 'ordre') {
+    // Sans numéro : la liste est mélangée, un numéro ferait croire à un ordre.
+    const { etapes } = contenu as ContenuOrdre
+    return (
+      <ul className={`grid min-w-0 shrink-0 gap-[1.4vh] ${etapes.length > 4 ? 'grid-cols-2 gap-x-[1.4vw]' : ''}`}>
+        {etapes.map((e, i) => (
+          <li key={i} className={`entree-fondu flex items-center ${CARTE} px-[1.4vw] py-[1.6vh] text-[0.75em] font-semibold leading-tight [overflow-wrap:anywhere]`} style={{ animationDelay: `${i * 60}ms` }}>
+            {e}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  if (type === 'estimer') return <QuestionEstimerProjetee contenu={contenu as ContenuEstimer} />
   const { cases, cartes } = contenu as ContenuClasser
   return (
     <div className="flex min-w-0 shrink-0 flex-col gap-[2.4vh]">
@@ -114,6 +129,7 @@ const pourcent = (v: number | null | undefined) => (v === null || v === undefine
 
 /** Après la fermeture : la solution en place, avec la part de la salle qui l'a trouvée. */
 export function ResultatsExerciceProjetes({ type, contenu, resultats }: { type: TypeExercice; contenu: ContenuExercice; resultats: ResultatsQuestion }) {
+  if (type === 'estimer') return <ResultatsEstimerProjetes contenu={contenu as ContenuEstimer} resultats={resultats} />
   const solution = resultats.solution ?? []
   const reussite = resultats.reussite ?? []
 
@@ -174,6 +190,19 @@ export function ResultatsExerciceProjetes({ type, contenu, resultats }: { type: 
         })}
       </ol>
     )
+  } else if (type === 'ordre') {
+    const { etapes } = contenu as ContenuOrdre
+    corps = (
+      <ol className="flex flex-col gap-[1.1vh]">
+        {solution.map((e, i) => (
+          <li key={i} className={`entree-fondu flex items-center gap-[1.2vw] ${CARTE} px-[1.2vw] py-[1vh]`} style={{ animationDelay: `${i * 220}ms` }}>
+            <span className={`${PASTILLE} text-[0.7em]`}>{i + 1}</span>
+            <span data-texte-principal className="min-w-0 flex-1 text-[0.72em] font-semibold leading-tight [overflow-wrap:anywhere]">{etapes[e]}</span>
+            <span className="shrink-0 text-right text-[0.75em] font-bold tabular-nums text-pAccent">{pourcent(reussite[i])}</span>
+          </li>
+        ))}
+      </ol>
+    )
   } else {
     const { cases, cartes } = contenu as ContenuClasser
     corps = (
@@ -205,6 +234,7 @@ export function ResultatsExerciceProjetes({ type, contenu, resultats }: { type: 
     <div className="flex flex-col gap-[2vh]">
       <Resume resultats={resultats} />
       {type === 'erreur' && resultats.nb_reponses > 0 && <p className="-mt-[1.2vh] text-[0.5em]">À droite : la part de la salle qui a marqué ce passage.</p>}
+      {type === 'ordre' && resultats.nb_reponses > 0 && <p className="-mt-[1.2vh] text-[0.5em]">À droite : la part de la salle qui a mis cette étape à sa place.</p>}
       {corps}
     </div>
   )

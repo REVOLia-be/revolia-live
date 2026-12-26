@@ -75,7 +75,7 @@ Voir `docs/SPEC-SCENE-VIVANTE.md`. Animations de l'écran projeté : une lumièr
 - Mobile-first pour l'écran participant : cibles tactiles ≥ 56 px, un seul point focal.
 - Aucune clé dans le dépôt : voir `.env.example`.
 
-## Exercices (phrases à trous, relier, classer, chasse à l'erreur, vote en deux temps)
+## Exercices (phrases à trous, relier, classer, chasse à l'erreur, ordre, estimation, vote en deux temps)
 
 Voir `docs/SPEC-EXERCICES.md`. Contenu dans `questions.exercice` ; mélange et solution faits par le serveur au lancement ; note partielle dans `reponses.score`. Les limites sont répétées à quatre endroits (base, `src/lib/exercices.ts`, fonctions Edge `mcp` et `generer-questions`) : les changer ensemble.
 

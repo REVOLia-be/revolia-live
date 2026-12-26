@@ -117,7 +117,7 @@ export default function EditeurQuestion({
 
       <div>
         <label className="mb-1 block text-base font-semibold" htmlFor={`enonce-${question.id}`}>
-          {estExercice(question.type) ? 'Consigne' : 'Ta question'}{question.image ? ' (facultatif avec une photo)' : ''}
+          {estExercice(question.type) && question.type !== 'estimer' ? 'Consigne' : 'Ta question'}{question.image ? ' (facultatif avec une photo)' : ''}
         </label>
         <ChampExtensible
           id={`enonce-${question.id}`}

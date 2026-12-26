@@ -3,7 +3,7 @@
 import { Fragment } from 'react'
 import { Coche } from '../Pictos'
 import { useTexte } from '../../lib/adresse'
-import { elementsExercice, elementsJustes, optionsExercice, type ContenuErreur, type ContenuExercice, type ContenuTrous, type ReponseExercice, type TypeExercice } from '../../lib/exercices'
+import { elementsExercice, elementsJustes, optionsExercice, avecUnite, formaterNombre, type ContenuErreur, type ContenuEstimer, type ContenuExercice, type ContenuOrdre, type ContenuTrous, type ReponseExercice, type TypeExercice } from '../../lib/exercices'
 
 export default function CorrectionExercice({
   type,
@@ -25,6 +25,8 @@ export default function CorrectionExercice({
   const elements = elementsExercice(type, contenu)
   const justes = reponse ? elementsJustes(type, contenu, solution, reponse) : []
   if (type === 'erreur') return <CorrectionErreur contenu={contenu as ContenuErreur} solution={solution} corrections={corrections ?? []} reponse={reponse} />
+  if (type === 'ordre') return <CorrectionOrdre contenu={contenu as ContenuOrdre} solution={solution} reponse={reponse} />
+  if (type === 'estimer') return <CorrectionEstimer contenu={contenu as ContenuEstimer} bonne={solution[0]} reponse={reponse?.[0] ?? null} />
   const texte = type === 'trous' ? (contenu as ContenuTrous).segments : null
 
   return (
@@ -93,5 +95,65 @@ function CorrectionErreur({ contenu, solution, corrections, reponse }: { contenu
         )
       })}
     </ol>
+  )
+}
+
+/** Le bon ordre, et pour chaque étape mal placée la position que la personne lui avait donnée. */
+function CorrectionOrdre({ contenu, solution, reponse }: { contenu: ContenuOrdre; solution: number[]; reponse: ReponseExercice | null }) {
+  const t = useTexte()
+  return (
+    <ol className="flex flex-col gap-2">
+      {solution.map((etape, i) => {
+        const ok = reponse?.[i] === etape
+        return (
+          <li key={etape} className={`flex items-start gap-3 rounded-champ px-4 py-3 text-base leading-snug text-vertFonce ${ok ? 'bg-juste' : 'bg-fond'}`}>
+            <span className={`w-5 shrink-0 text-center font-bold tabular-nums ${ok ? 'text-reussite' : 'text-vert'}`}>{i + 1}</span>
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              <strong className="block font-semibold">{contenu.etapes[etape]}</strong>
+              {reponse && !ok && (
+                <span className="block text-sm text-discret">
+                  {t("Tu l'avais mise en position", "Vous l'aviez mise en position")} {reponse.indexOf(etape) + 1}
+                </span>
+              )}
+              {ok && <span className="sr-only">À sa place</span>}
+            </div>
+            {ok && <Coche taille={20} className="mt-0.5 shrink-0 text-reussite" />}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+/** L'échelle, la bonne réponse et l'estimation de la personne. */
+function CorrectionEstimer({ contenu, bonne, reponse }: { contenu: ContenuEstimer; bonne: number; reponse: number | null }) {
+  const t = useTexte()
+  const { min, max, unite, marge } = contenu
+  const pourcent = (v: number) => `${(100 * (v - min)) / (max - min)}%`
+  return (
+    <div className="flex flex-col gap-4 rounded-champ bg-fond px-4 py-4 text-vertFonce">
+      <p className="text-base">
+        La réponse
+        <strong className="block text-2xl text-reussite [overflow-wrap:anywhere]">{avecUnite(bonne, unite)}</strong>
+      </p>
+      <div aria-hidden className="px-2">
+        <div className="relative h-7">
+          <div className="absolute inset-x-0 top-3 h-1 rounded-pilule bg-contourChoix" />
+          <div className="absolute top-1.5 h-4 rounded-pilule bg-juste" style={{ left: pourcent(Math.max(min, bonne - marge)), right: `calc(100% - ${pourcent(Math.min(max, bonne + marge))})` }} />
+          <div className="absolute top-0 h-7 w-1.5 -translate-x-1/2 rounded-pilule bg-reussite" style={{ left: pourcent(bonne) }} />
+          {reponse !== null && <div className="absolute top-1.5 h-4 w-4 -translate-x-1/2 rounded-pilule border-2 border-blanc bg-vert" style={{ left: pourcent(reponse) }} />}
+        </div>
+        <p className="flex justify-between text-sm tabular-nums text-discret">
+          <span>{formaterNombre(min)}</span>
+          <span>{formaterNombre(max)}</span>
+        </p>
+      </div>
+      {reponse !== null && (
+        <p className="text-base">
+          {t('Ton estimation', 'Votre estimation')}
+          <strong className="block text-xl text-vert [overflow-wrap:anywhere]">{avecUnite(reponse, unite)}</strong>
+        </p>
+      )}
+    </div>
   )
 }
