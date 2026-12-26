@@ -67,7 +67,7 @@ Téléphone : fond blanc, texte encre, gros boutons violets ; bonne réponse en 
 
 ## Scène vivante
 
-Voir `docs/SPEC-SCENE-VIVANTE.md`. Animations de l'écran projeté : une lumière par participant (arrivée, décompte, question, révélation, podium, bilan, image finale). Lumières identiques dans les résultats, aucune bibliothèque, version calme et son réglables sur la projection. Les téléphones attendent le signal de l'écran avant de montrer la bonne réponse.
+Voir `docs/SPEC-SCENE-VIVANTE.md`. Animations de l'écran projeté : une lumière par participant (arrivée, décompte, question, révélation, podium, bilan, image finale). Lumières identiques dans les résultats, aucune bibliothèque, version calme et son réglables sur la projection. Les téléphones attendent le signal de l'écran avant de montrer la bonne réponse. Carte des idées (question ouverte) : la fonction Edge `ranger-idees` envoie les réponses, sans pseudo, à Claude pour les regrouper ; le formateur relit toujours avant de projeter.
 
 ## Conventions
 

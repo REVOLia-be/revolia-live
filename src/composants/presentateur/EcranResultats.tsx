@@ -6,13 +6,17 @@ import { Etincelle } from './elementsCelebration'
 import ZonesEcran from './ZonesEcran'
 import ContenuAjuste from './ContenuAjuste'
 import ResultatsLibres from './ResultatsLibres'
+import CarteIdees from './CarteIdees'
 import MomentCelebration, { DELAI_BANDEAU_MS } from './MomentCelebration'
 import { dejaJoue, marquerJoue, mouvementReduit } from './elementsCelebration'
 import { useRevelation } from './useRevelation'
+import type { CarteIdeesSession } from '../../lib/idees'
 import { aPropositions, estSondage, lettre, type EtatSession } from '../../lib/session'
 
 interface Props {
   etat: EtatSession
+  /** Carte des idées d'une question ouverte : remplace le mur de réponses quand le formateur la projette. */
+  carte?: CarteIdeesSession
 }
 
 // Moment de célébration choisi par le formateur. Une fois la mise en scène jouée (voir MomentCelebration),
@@ -50,7 +54,7 @@ function BlocPourquoiProjete({ texte, dessous, cache = false }: { texte: string;
   )
 }
 
-export default function EcranResultats({ etat }: Props) {
+export default function EcranResultats({ etat, carte }: Props) {
   const question = etat.question!
   const resultats = etat.resultats
 
@@ -102,7 +106,7 @@ export default function EcranResultats({ etat }: Props) {
     <ZonesEcran code={etat.code}>
       {celebre && revelee && jouer && <MomentCelebration texte={etat.celebration!} cibleRef={refResultats} />}
       <div ref={refResultats} className="flex min-h-0 flex-1 flex-col">
-      <ContenuAjuste cle={`resultats-${question.id}`} niveaux={3} plancherEm={0.6}>
+      <ContenuAjuste cle={`resultats-${question.id}${carte?.projetee ? '-carte' : ''}`} niveaux={3} plancherEm={0.6}>
         {(niveau) => {
           // Niveau 0 : « Pourquoi ? » à droite des résultats. Niveau 1 : sous les résultats, en pleine largeur.
           // Niveau 2 : en plus, propositions sur deux colonnes et sans la ligne « Question N sur M ».
@@ -232,6 +236,8 @@ export default function EcranResultats({ etat }: Props) {
                     {explication && <BlocPourquoiProjete key={revelee ? 'revele' : 'attente'} texte={explication} dessous={dessous} cache={!revelee} />}
                   </div>
                 </>
+              ) : resultats && revelee && carte?.attente ? null : resultats && revelee && carte?.projetee ? (
+                <CarteIdees question={question.id} version={carte.version} idees={carte.idees} resultats={resultats} />
               ) : resultats && revelee ? (
                 <div className={`min-h-0 flex-1 ${rangee}`}>
                   <div className="flex min-h-0 min-w-0 flex-1 flex-col self-stretch">

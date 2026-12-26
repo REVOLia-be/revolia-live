@@ -314,6 +314,11 @@ html:has(dialog.fenetre[open]) { overflow: hidden; }
    --------------------------------------------------------------------------------------------- */
 @keyframes fondu-doux { from { opacity: 0; } to { opacity: 1; } }
 .fondu-doux { animation: fondu-doux 0.45s ease-out both; }
+/* Carte des idées : les phrases arrivent en désordre, puis se changent en lumières. */
+@keyframes phrase-arrive { from { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 3vh)) scale(0.92); } to { opacity: 1; transform: translate(var(--dx), var(--dy)); } }
+@keyframes phrase-part { from { opacity: 1; transform: translate(var(--dx), var(--dy)); } to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.1); } }
+.phrase-eparse { animation: phrase-arrive 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.phrase-partie { animation: phrase-part 0.5s ease-in both; }
 @keyframes mot-pose {
   from { opacity: 0; transform: translateY(-0.45em); filter: blur(6px); }
   to { opacity: 1; transform: none; filter: none; }
