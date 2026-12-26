@@ -7,7 +7,7 @@
 \set uF '00000000-0000-0000-0000-00000000000f'
 \set uA '00000000-0000-0000-0000-00000000000a'
 \set uB '00000000-0000-0000-0000-00000000000b'
-\set qz '97c00000-0000-0000-0000-000000000001'
+\set qz '97d1dee5-0000-0000-0000-000000000001'
 
 -- Identifiant de la n-ième réponse envoyée.
 create or replace function test.ci(n int) returns text language sql stable as $$ select current_setting('test.i')::jsonb->'reponses'->n->>'id' $$;
