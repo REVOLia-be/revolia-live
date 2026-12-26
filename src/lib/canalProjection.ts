@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import type { PositionPartagee } from './diapos/useDiaporama'
 
 // Petit canal entre la régie et la projection ouvertes sur LE MÊME ordinateur (même navigateur).
 //
@@ -30,6 +31,10 @@ export type MessageProjection =
   | { type: 'animation'; enCours: boolean }
   /** Régie → projection : terminer l'animation en cours. */
   | { type: 'passer' }
+  /** Slide montrée (dans les deux sens) : l'autre fenêtre suit sans attendre le serveur. */
+  | ({ type: 'diapo' } & PositionPartagee)
+  /** Grand QR code par-dessus une slide (dans les deux sens). */
+  | { type: 'qr'; actif: boolean }
   /** Signes de vie (toutes les 4 s). `vivante` : les animations de la projection sont actives. */
   | { type: 'projection-active'; vivante?: boolean }
   | { type: 'projection-fermee' }

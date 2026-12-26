@@ -27,6 +27,11 @@ export function piloter(sessionId: string, commande: CommandePilotage, etape: st
   return appelerRpc<EtatSession>('piloter_session', { p_session: sessionId, p_commande: commande, p_etape: etape })
 }
 
+/** Déroulé avec des slides : jamais posée, la question s'ouvre ; déjà posée, ses résultats reviennent (rien n'est effacé). */
+export function allerQuestion(sessionId: string, numero: number, etape: string) {
+  return appelerRpc<EtatSession>('aller_question', { p_session: sessionId, p_etape: etape, p_ordre: numero })
+}
+
 /** Vrai si le serveur a refusé la commande parce que la session avait déjà avancé (rien n'a été changé). */
 export function estCommandeDepassee(erreur: unknown): boolean {
   const indice = erreur && typeof erreur === 'object' && 'hint' in erreur ? (erreur as { hint: unknown }).hint : null

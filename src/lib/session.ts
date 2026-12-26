@@ -211,6 +211,8 @@ export interface EtatSession {
   mode_tables: boolean
   /** Charte figée au lancement (null = REVOLia). Le détail est lu par HabillageSession. */
   charte?: unknown | null
+  /** Le formateur montre une slide : les téléphones invitent à regarder l'écran. */
+  sur_diapos?: boolean
   nb_questions: number
   nb_participants: number
   jauge: Jauge

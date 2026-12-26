@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import AccesRefuse from '../composants/AccesRefuse'
 import Bouton from '../composants/Bouton'
@@ -11,6 +11,9 @@ import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
 import { useRetourFin } from '../lib/essai'
 import { messageErreur } from '../lib/erreurs'
+import SlidesRegie, { LignesSlides } from '../composants/regie/SlidesRegie'
+import { useSupport } from '../lib/diapos/fichiers'
+import { useDiaporama, type Diaporama } from '../lib/diapos/useDiaporama'
 import { useCarteIdees } from '../lib/idees'
 import { useMasques } from '../lib/masquage'
 import { useTitreOnglet } from '../lib/titreOnglet'
@@ -130,6 +133,8 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
     else if (m.type === 'mur') setMur({ pages: m.pages, page: m.page })
     else if (m.type === 'noir') setNoir(m.actif)
     else if (m.type === 'bilan') setIndiceBilan(m.indice)
+    else if (m.type === 'diapo') diaporama.recevoir(m)
+    else if (m.type === 'qr') setQr(m.actif)
     else if (m.type === 'animation') projection.current.animee = m.enCours
     else if (m.type === 'projection-active') {
       setProjectionVue(Date.now())
@@ -139,6 +144,12 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
       projection.current = { vue: 0, vivante: false, animee: false }
     }
   })
+  const diaporama = useDiaporama(sessionId, etat, canal)
+  const support = useSupport(diaporama.fichier)
+  const [qr, setQr] = useState(false)
+  useEffect(() => {
+    if (!diaporama.diapo) setQr(false)
+  }, [diaporama.diapo])
   useEffect(() => {
     canal.envoyer({ type: 'affichage', noir, bilan: indiceBilan })
   }, [canal, noir, indiceBilan])
@@ -157,7 +168,7 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
   }, [etape])
 
   // --- Commandes (partagées avec la projection : src/lib/pilotageSession.ts) -----------------------
-  const { actions, enCours, erreurAction, setErreurAction, info, conseil, sections, indiceEffectif, toucheTelecommande } = usePilotageSession({
+  const { actions, enCours, erreurAction, setErreurAction, info, conseil, sections, indiceEffectif, toucheTelecommande, commande } = usePilotageSession({
     sessionId,
     etat,
     secondes,
@@ -180,6 +191,7 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
       canal.envoyer({ type: 'passer' })
       return true
     },
+    diapos: diaporama,
   })
 
   async function actionFormateur(fonction: string, parametres: Record<string, unknown>) {
@@ -242,6 +254,17 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
                 {noir ? "Rallumer l'écran" : 'Écran noir'}
               </PetitBouton>
               <BoutonModeProjection avecCharte={Boolean(etat.charte)} />
+              {diaporama.diapo && (
+                <PetitBouton
+                  actif={qr}
+                  onClick={() => {
+                    setQr(!qr)
+                    canal.envoyer({ type: 'qr', actif: !qr })
+                  }}
+                >
+                  {qr ? 'Revenir à la slide' : 'Grand QR code'}
+                </PetitBouton>
+              )}
               {etat.etat === 'resultats' && mur.pages > 1 && (
                 <>
                   <PetitBouton onClick={() => canal.envoyer({ type: 'mur-page', sens: -1 })}>{carte.projetee ? '← Idée précédente' : '← Réponses précédentes'}</PetitBouton>
@@ -254,7 +277,13 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
             </div>
           </Bloc>
 
-          {carte.proposee && (
+          {diaporama.actif && (etat.etat === 'attente' || etat.etat === 'resultats') && (
+            <Bloc titre="Notes" aide="Visibles ici seulement, jamais sur la projection.">
+              <SlidesRegie diaporama={diaporama} lecture={support.lecture} erreur={support.erreur} nbQuestions={etat.nb_questions} />
+            </Bloc>
+          )}
+
+          {carte.proposee && !diaporama.position && (
             <Bloc titre="Carte des idées" aide="Facultatif : pour voir d'un coup d'œil ce que dit la salle.">
               <CarteIdeesRegie key={etat.question?.id} carte={carte} nbReponses={etat.resultats?.reponses?.length ?? 0} />
             </Bloc>
@@ -270,7 +299,7 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
           >
             <p className="surtitre text-gris max-lg:hidden">Pilotage</p>
             <h2 id="titre-pilotage" className="text-lg leading-tight lg:text-2xl">
-              {libelleEtat(etat)}
+              {diaporama.diapo ? 'Slides' : diaporama.position ? 'Prêts ?' : libelleEtat(etat)}
             </h2>
             <Temps etat={etat} secondes={secondes} decalage={decalage} />
             <PremierVoteRegie etat={etat} />
@@ -318,7 +347,7 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
           </section>
 
           <Presence etat={etat} sessionId={sessionId} nbListe={participants.length} />
-          <Deroule etat={etat} sessionId={sessionId} />
+          <Deroule etat={etat} sessionId={sessionId} diaporama={diaporama} allerQuestion={(n) => void commande({ question: n, ouvre: false })} />
         </div>
       </main>
     </div>
@@ -538,7 +567,8 @@ function Presence({ etat, sessionId, nbListe }: { etat: EtatSession; sessionId: 
 
 // --- Déroulé ------------------------------------------------------------------------------------
 
-function Deroule({ etat, sessionId }: { etat: EtatSession; sessionId: string }) {
+// Avec un support, les slides y sont mêlées aux questions : un clic va à la slide, ou aux résultats d'une question déjà posée.
+function Deroule({ etat, sessionId, diaporama, allerQuestion }: { etat: EtatSession; sessionId: string; diaporama: Diaporama; allerQuestion: (numero: number) => void }) {
   const [lignes, setLignes] = useState<LigneDeroule[] | null>(null)
   const cle = etapeDe(etat)
   useEffect(() => {
@@ -553,7 +583,18 @@ function Deroule({ etat, sessionId }: { etat: EtatSession; sessionId: string }) 
       actif = false
     }
   }, [sessionId, cle])
+  // Long déroulé : la ligne en cours reste visible (sans faire bouger la page).
+  const liste = useRef<HTMLOListElement>(null)
+  const repere = JSON.stringify(diaporama.position?.genre === 'diapo' ? diaporama.position.cle : diaporama.position)
+  useEffect(() => {
+    const l = liste.current
+    const ligne = l?.querySelector<HTMLElement>('[aria-current="step"]')
+    if (!l || !ligne) return
+    const haut = ligne.getBoundingClientRect().top - l.getBoundingClientRect().top
+    if (haut < 0 || haut > l.clientHeight - 80) l.scrollTop += haut - l.clientHeight / 3
+  }, [repere, lignes, cle])
   const courante = etat.question?.ordre ?? 0
+  const libre = etat.etat === 'attente' || etat.etat === 'resultats'
   const enDeroule = etat.etat === 'question' || etat.etat === 'resultats' || etat.etat === 'attente'
   const prochaine = enDeroule ? (lignes ?? []).find((l) => l.ordre > courante)?.id : undefined
   return (
@@ -561,23 +602,40 @@ function Deroule({ etat, sessionId }: { etat: EtatSession; sessionId: string }) 
       {!lignes ? (
         <p className="text-base">Un instant…</p>
       ) : (
-        <ol className="flex flex-col gap-1">
+        <ol ref={liste} className={`flex flex-col gap-1 ${diaporama.actif ? 'relative max-h-[32rem] overflow-y-auto' : ''}`}>
+          <LignesSlides diaporama={diaporama} bloc={0} cliquable={libre} />
           {lignes.map((l) => {
-            const enCours = enDeroule && etat.etat !== 'attente' && l.ordre === courante
-            const etiquette = enCours ? (etat.etat === 'question' ? 'en cours' : 'à l’écran') : l.id === prochaine ? 'ensuite' : l.fermee_le ? 'faite' : ''
+            const enCours = !diaporama.position && enDeroule && etat.etat !== 'attente' && l.ordre === courante
+            const etiquette = enCours ? (etat.etat === 'question' ? 'en cours' : 'à l’écran') : l.id === prochaine && !diaporama.actif ? 'ensuite' : l.fermee_le ? 'faite' : ''
+            const annoncee = diaporama.position?.genre === 'prets' && diaporama.position.avant === l.ordre
             return (
+             <Fragment key={l.id}>
               <li
-                key={l.id}
                 aria-current={enCours ? 'step' : undefined}
                 className={`flex items-baseline gap-3 rounded-champ px-2 py-1.5 text-base ${enCours ? 'bg-selectionDoux font-semibold' : ''}`}
               >
                 <span className="w-6 shrink-0 text-right tabular-nums text-gris">{l.ordre}</span>
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 [overflow-wrap:anywhere]">{l.enonce.trim() || 'Question en photo'}</span>
+                  {diaporama.actif && libre && !enCours && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.currentTarget.blur()
+                        if (l.fermee_le && l.ordre !== courante) allerQuestion(l.ordre)
+                        else diaporama.montrer(l.fermee_le ? null : { genre: 'prets', avant: l.ordre })
+                      }}
+                      className="block min-h-[32px] text-sm font-semibold underline"
+                    >
+                      {l.fermee_le ? 'Revoir les résultats' : l.type === 'atelier' ? 'Annoncer cet atelier' : 'Annoncer cette question'}
+                    </button>
+                  )}
                   <span className="block text-sm text-gris">{NOMS_TYPES[l.type]}</span>
                 </span>
-                {etiquette && <span className="shrink-0 text-sm font-semibold">{etiquette}</span>}
+                {(annoncee || etiquette) && <span className="shrink-0 text-sm font-semibold">{annoncee ? 'annoncée' : etiquette}</span>}
               </li>
+              <LignesSlides diaporama={diaporama} bloc={l.ordre} cliquable={libre} />
+             </Fragment>
             )
           })}
         </ol>

@@ -15,12 +15,13 @@ import PanneauCode from '../composants/edition/PanneauCode'
 import PanneauCelebrations from '../composants/edition/PanneauCelebrations'
 import PanneauLancement from '../composants/edition/PanneauLancement'
 import PanneauPropositions from '../composants/edition/PanneauPropositions'
+import EditeurDiapo, { PlaceDansDeroule } from '../composants/edition/EditeurDiapo'
+import ListeDeroule from '../composants/edition/ListeDeroule'
+import PanneauSupport from '../composants/edition/PanneauSupport'
 import {
   COLONNES_ETAPES,
-  LIBELLE_ATELIER,
   LIMITES,
   TYPES_AJOUT,
-  libelleQuestion,
   type TypeAjout,
   depuisLigne,
   etapeDepuisLigne,
@@ -36,6 +37,8 @@ import {
   type QuestionEdition,
   type QuizEdition,
 } from '../composants/edition/modele'
+import { rangerSupports, useSupport } from '../lib/diapos/fichiers'
+import { aplatir, deplacerAvant, deplacerDUnCran, idElement, insererApres, recomposer, type Diapo, type Element, type Support } from '../lib/diapos/modele'
 import { useFormateur } from '../lib/auth'
 import type { VueApercu } from '../lib/apercu'
 import { lireDate } from '../lib/horloge'
@@ -94,6 +97,8 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   const [reference, setReference] = useState('') // état enregistré, pour détecter les modifications
   const idsEnBase = useRef<Set<string>>(new Set())
   const idsEtapesEnBase = useRef<Set<string>>(new Set())
+  const supportEnBase = useRef(false)
+  const fichierSupport = useSupport(quiz?.support?.fichier)
   const [chargement, setChargement] = useState<'en_cours' | 'ok' | 'absent' | 'erreur'>('en_cours')
   const [erreurChargement, setErreurChargement] = useState<string | null>(null)
   const [erreurSauvegarde, setErreurSauvegarde] = useState<string | null>(null)
@@ -172,6 +177,16 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
       }
       for (const e of (lignesE ?? []) as LigneEtape[]) parAtelier.set(e.question_id, [...(parAtelier.get(e.question_id) ?? []), e])
     }
+    // Slides : visibles par leur auteur seulement. Une slide dont la question a disparu retrouve sa place.
+    const { data: lu, error: erreurS } = await supabase.from('supports').select('nom, fichier, diapos').eq('quiz_id', quizId).maybeSingle()
+    if (erreurS) {
+      setErreurChargement(messageErreur(erreurS))
+      setChargement('erreur')
+      return
+    }
+    supportEnBase.current = Boolean(lu)
+    const questionsChargees = lignesQ.map((l) => depuisLigne(l, (parAtelier.get(l.id) ?? []).map(etapeDepuisLigne)))
+    const support = lu && { ...(lu as Support), diapos: recomposer(aplatir(questionsChargees, (lu as Support).diapos)).diapos }
     const charge: QuizEdition = {
       titre: q.titre === SANS_TITRE ? '' : q.titre,
       description: q.description ?? '',
@@ -182,7 +197,8 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
       logoOrganisateur: (q.logo_organisateur as string | null) ?? null,
       logoOrganisateurFonce: (q.logo_organisateur_fonce as string | null) ?? null,
       tailleLogoOrganisateur: Number(q.taille_logo_organisateur ?? 100),
-      questions: lignesQ.map((l) => depuisLigne(l, (parAtelier.get(l.id) ?? []).map(etapeDepuisLigne))),
+      questions: questionsChargees,
+      support,
     }
     idsEtapesEnBase.current = new Set([...parAtelier.values()].flat().map((e) => e.id))
     idsEnBase.current = new Set(charge.questions.map((x) => x.id))
@@ -191,7 +207,8 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
     // « + Nouvel atelier » (Mes quiz) : le quiz vide s'ouvre avec un atelier à remplir, pas encore enregistré.
     const affiche = nouvelAtelier && charge.questions.length === 0 ? { ...charge, questions: [nouvelleQuestion('atelier')] } : charge
     setQuiz(affiche)
-    setSelection((sel) => (sel && affiche.questions.some((x) => x.id === sel) ? sel : affiche.questions[0]?.id ?? null))
+    const ordre = aplatir(affiche.questions, affiche.support?.diapos ?? []).map(idElement)
+    setSelection((sel) => (sel && ordre.includes(sel) ? sel : ordre[0] ?? null))
     if (!charge.titre.trim()) setInfosOuvertes(true)
     setCodeEnBase(charge.code)
     setErreurCode(undefined)
@@ -253,6 +270,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   }
 
   const courant = quiz
+  const elements = aplatir(courant.questions, courant.support?.diapos ?? [])
   const valid = validation
   const ongletsAvecErreurs: Onglet[] = []
   if (afficherErreurs || erreurCode) {
@@ -261,6 +279,10 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
     if (afficherErreurs && valid.celebrations) ongletsAvecErreurs.push('apparence')
     if (erreurCode || (afficherErreurs && valid.code)) ongletsAvecErreurs.push('acces')
   }
+
+  const elementSel = elements.find((e) => idElement(e) === selection) ?? elements[0]
+  const idSel = elementSel ? idElement(elementSel) : null
+  const numeroDiapo = elementSel?.genre === 'diapo' ? elements.filter((e) => e.genre === 'diapo').indexOf(elementSel) + 1 : 0
 
   function changer(partiel: Partial<QuizEdition>) {
     setQuiz({ ...courant, ...partiel })
@@ -272,28 +294,37 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   function majQuestionParId(id: string, f: (q: QuestionEdition) => QuestionEdition) {
     setQuiz((prec) => (prec ? { ...prec, questions: prec.questions.map((x) => (x.id === id ? f(x) : x)) } : prec))
   }
+  /** Nouveau déroulé : l'ordre des questions et la place des slides sont recalculés ensemble. */
+  function appliquer(liste: Element<QuestionEdition>[]) {
+    const r = recomposer(liste)
+    changer({ questions: r.questions, support: courant.support && { ...courant.support, diapos: r.diapos } })
+  }
+  function changerDiapo(d: Diapo) {
+    const support = courant.support
+    if (support) changer({ support: { ...support, diapos: support.diapos.map((x) => (x.cle === d.cle ? d : x)) } })
+  }
+  /** Avec des slides, on ajoute après l'élément choisi ; sans slide, à la fin. */
+  function inserer(questions: QuestionEdition[]) {
+    appliquer(insererApres(elements, questions, courant.support ? idSel : null))
+  }
   function deplacer(i: number, delta: -1 | 1) {
-    const j = i + delta
-    if (j < 0 || j >= courant.questions.length) return
-    const liste = [...courant.questions]
-    ;[liste[i], liste[j]] = [liste[j], liste[i]]
-    changer({ questions: liste })
+    appliquer(deplacerDUnCran(elements, courant.questions[i].id, delta))
   }
   function dupliquer(i: number) {
-    const liste = [...courant.questions]
     const copie = dupliquerQuestion(courant.questions[i])
-    liste.splice(i + 1, 0, copie)
-    changer({ questions: liste })
+    appliquer(insererApres(elements, [copie], courant.questions[i].id))
     setSelection(copie.id)
   }
   function supprimer(i: number) {
-    const reste = courant.questions.filter((_, j) => j !== i)
-    changer({ questions: reste })
+    const place = elements.findIndex((e) => idElement(e) === courant.questions[i].id)
+    const reste = elements.filter((_, j) => j !== place)
+    appliquer(reste)
     setConfirmationSuppr(null)
-    setSelection(reste[Math.min(i, reste.length - 1)]?.id ?? null)
+    const suivant = reste[Math.min(place, reste.length - 1)]
+    setSelection(suivant ? idElement(suivant) : null)
   }
   function ajouter(nouvelle: QuestionEdition) {
-    changer({ questions: [...courant.questions, nouvelle] })
+    inserer([nouvelle])
     setSelection(nouvelle.id)
     setVueMobile('question')
   }
@@ -415,6 +446,18 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
         lignesEtapes.forEach((l) => idsEtapesEnBase.current.add(l.id))
       }
 
+      // Slides, après les questions : leur place renvoie aux questions enregistrées juste avant.
+      if (aEnregistrer.support) {
+        const { nom, fichier, diapos } = aEnregistrer.support
+        const { error: e7 } = await supabase.from('supports').upsert({ quiz_id: quizId, nom, fichier, diapos, modifie_le: new Date().toISOString() }, { onConflict: 'quiz_id' })
+        if (e7) throw e7
+      } else if (supportEnBase.current) {
+        const { error: e7 } = await supabase.from('supports').delete().eq('quiz_id', quizId)
+        if (e7) throw e7
+      }
+      if (aEnregistrer.support || supportEnBase.current) void rangerSupports()
+      supportEnBase.current = aEnregistrer.support !== null
+
       photosEnregistrees(aEnregistrer.questions.flatMap((q) => [q.image, ...(q.imagesChoix ?? [])]))
       // Nouvelle référence pour le prochain contrôle : la date posée par la base à l'instant.
       const { data: apres } = await supabase.from('quiz').select('modifie_le').eq('id', quizId).maybeSingle()
@@ -448,13 +491,15 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   }
 
   const nb = courant.questions.length
-  const peutLancer = !modifie && nb > 0
+  const nbVisibles = courant.support?.diapos.filter((d) => !d.masquee).length ?? 0
+  const peutLancer = !modifie && nb + nbVisibles > 0
   let raison: string | undefined
   if (modifie) raison = 'Enregistre tes modifications pour pouvoir lancer le quiz.'
-  else if (nb === 0) raison = 'Ajoute au moins une question pour pouvoir lancer le quiz.'
+  else if (nb + nbVisibles === 0) raison = 'Ajoute au moins une question ou des slides pour pouvoir lancer le quiz.'
 
   const indexSel = Math.max(0, courant.questions.findIndex((q) => q.id === selection))
-  const questionSel = nb > 0 ? courant.questions[indexSel] : null
+  const diapoSel = elementSel?.genre === 'diapo' ? elementSel.diapo : null
+  const questionSel = nb > 0 && !diapoSel ? courant.questions[indexSel] : null
   const modeEffectif = modeApercu ?? (courant.charteId ? 'clair' : modeDefaut)
   const titreAffiche = courant.titre.trim() || SANS_TITRE
   const enErreur = (i: number) => afficherErreurs && Object.values(valid.questions[i] ?? {}).some(Boolean)
@@ -744,8 +789,8 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
               libelle="Panneau affiché"
               valeur={vueMobile}
               options={[
-                { valeur: 'liste', libelle: `Liste (${nb})` },
-                { valeur: 'question', libelle: questionSel ? `${questionSel.type === 'atelier' ? 'Atelier' : 'Question'} ${indexSel + 1}` : 'Question' },
+                { valeur: 'liste', libelle: `Liste (${elements.length})` },
+                { valeur: 'question', libelle: diapoSel ? `Slide ${numeroDiapo}` : questionSel ? `${questionSel.type === 'atelier' ? 'Atelier' : 'Question'} ${indexSel + 1}` : 'Question' },
                 { valeur: 'apercu', libelle: 'Aperçu' },
               ]}
               onChange={setVueMobile}
@@ -753,48 +798,42 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
           </div>
 
           <div
-            className={`flex flex-col gap-3 sm:gap-5 lg:grid lg:items-start lg:gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] ${
-              apercuOuvert && questionSel ? 'xl:grid-cols-[15rem_minmax(0,1fr)_20rem] 2xl:grid-cols-[17rem_minmax(0,1fr)_24rem]' : 'xl:grid-cols-[15rem_minmax(0,1fr)] 2xl:grid-cols-[17rem_minmax(0,1fr)]'
+            className={`flex flex-col gap-3 sm:gap-5 lg:grid lg:items-start lg:gap-5 ${courant.support ? 'lg:grid-cols-[19rem_minmax(0,1fr)]' : 'lg:grid-cols-[15rem_minmax(0,1fr)]'} ${
+              courant.support ? (apercuOuvert && questionSel ? 'xl:grid-cols-[19rem_minmax(0,1fr)_20rem] 2xl:grid-cols-[21rem_minmax(0,1fr)_24rem]' : '2xl:grid-cols-[21rem_minmax(0,1fr)]') : apercuOuvert && questionSel ? 'xl:grid-cols-[15rem_minmax(0,1fr)_20rem] 2xl:grid-cols-[17rem_minmax(0,1fr)_24rem]' : 'xl:grid-cols-[15rem_minmax(0,1fr)] 2xl:grid-cols-[17rem_minmax(0,1fr)]'
             }`}
           >
             {/* Liste des questions et ateliers */}
             <nav aria-label="Questions du quiz" className={`${vueMobile === 'liste' ? 'flex' : 'hidden'} flex-col gap-3 lg:sticky lg:top-[11.5rem] lg:flex`}>
               <Carte className="flex flex-col gap-2 !p-3">
-                <h2 className="px-1 text-lg">Déroulé ({nb})</h2>
-                {nb === 0 ? (
+                <h2 className="px-1 text-lg">Déroulé ({elements.length})</h2>
+                {!auteur && (
+                  <PanneauSupport
+                    support={courant.support}
+                    lecture={fichierSupport.lecture}
+                    elements={elements}
+                    questions={courant.questions}
+                    formateurId={moi}
+                    onChange={(fiche, liste) => {
+                      const r = recomposer(liste)
+                      changer({ questions: r.questions, support: fiche && { ...fiche, diapos: r.diapos } })
+                      setSelection(liste[0] ? idElement(liste[0]) : null)
+                    }}
+                    onElements={appliquer}
+                    signalerEnvoi={(d) => setEnvoisPhotos((n) => Math.max(0, n + d))}
+                  />
+                )}
+                {elements.length === 0 ? (
                   <p className="px-1 text-base">Ce quiz n'a pas encore de question.</p>
                 ) : (
-                  <ol className="flex flex-col gap-1.5">
-                    {courant.questions.map((q, i) => {
-                      const actif = questionSel?.id === q.id
-                      const estAtelier = q.type === 'atelier'
-                      const libelleType = estAtelier ? LIBELLE_ATELIER : libelleQuestion(q)
-                      const texte = q.enonce.trim() || (estAtelier ? 'Atelier sans titre' : q.image ? 'Question en photo' : 'Question sans texte')
-                      return (
-                        <li key={q.id}>
-                          <button
-                            type="button"
-                            aria-current={actif ? 'true' : undefined}
-                            onClick={() => choisir(q.id)}
-                            className={`flex min-h-[52px] w-full items-start gap-2.5 rounded-champ border-2 px-2.5 py-2 text-left transition-colors ${
-                              actif ? 'border-vert bg-selectionDoux' : 'border-transparent hover:border-trait hover:bg-brume'
-                            }`}
-                          >
-                            <span className={`mt-0.5 flex h-6 min-w-6 shrink-0 items-center justify-center rounded-pilule px-1 text-xs font-bold ${actif ? 'bg-vert text-surVert' : 'bg-brume text-vertFonce'}`}>
-                              {i + 1}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="line-clamp-2 break-words text-sm font-semibold leading-snug">{texte}</span>
-                              <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-gris">
-                                {estAtelier ? `${libelleType} · ${q.etapes.length} étape${q.etapes.length > 1 ? 's' : ''}` : libelleType}
-                                {enErreur(i) && <span className="rounded-pilule bg-selectionDoux px-1.5 font-semibold text-vertFonce">à corriger</span>}
-                              </span>
-                            </span>
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ol>
+                  <ListeDeroule
+                    elements={elements}
+                    lecture={fichierSupport.lecture}
+                    avecSlides={courant.support !== null}
+                    selection={idSel}
+                    enErreur={(id) => enErreur(courant.questions.findIndex((q) => q.id === id))}
+                    onChoisir={choisir}
+                    onDeplacer={(id, avant) => appliquer(deplacerAvant(elements, id, avant))}
+                  />
                 )}
                 <div className="mt-2 flex flex-col gap-2 border-t border-trait pt-3">
                   <label className="px-1 text-sm font-semibold" htmlFor="type-ajout">
@@ -812,6 +851,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                       </option>
                     ))}
                   </select>
+                  {courant.support && <p className="px-1 text-xs text-gris">Ajout juste après l'élément choisi.</p>}
                   <div className="grid grid-cols-2 gap-2">
                     <Bouton type="button" variante="secondaire" className="min-h-[44px] !px-2 !text-base" onClick={() => ajouter(nouvelleQuestion(typeAjout))}>
                       + Question
@@ -839,19 +879,38 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
               {panneauIA && (
                 <PanneauPropositions
                   onAjouter={(qs) => {
-                    changer({ questions: [...courant.questions, ...qs] })
+                    inserer(qs)
                     if (qs[0]) setSelection(qs[0].id)
                   }}
                   onFermer={() => setPanneauIA(false)}
                 />
               )}
-              {questionSel ? (
+              {diapoSel ? (
+                <EditeurDiapo
+                  key={diapoSel.cle}
+                  diapo={diapoSel}
+                  numero={numeroDiapo}
+                  total={courant.support?.diapos.length ?? 0}
+                  lecture={fichierSupport.lecture}
+                  erreurLecture={fichierSupport.erreur}
+                  elements={elements}
+                  onChange={changerDiapo}
+                  onDeplacer={(id, avant) => appliquer(deplacerAvant(elements, id, avant))}
+                  onAjouterQuestion={() => ajouter(nouvelleQuestion(typeAjout))}
+                  onAjouterAtelier={() => ajouter(nouvelleQuestion('atelier'))}
+                />
+              ) : questionSel ? (
                 (() => {
                   const q = questionSel
                   const i = indexSel
                   const EditeurElement = q.type === 'atelier' ? EditeurAtelier : EditeurQuestion
                   return (
                     <>
+                      {courant.support && (
+                        <Carte className="!p-4">
+                          <PlaceDansDeroule id={q.id} elements={elements} onDeplacer={(id, avant) => appliquer(deplacerAvant(elements, id, avant))} />
+                        </Carte>
+                      )}
                       <EditeurElement
                         key={q.id}
                         numero={i + 1}
@@ -864,6 +923,8 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                         onDescendre={() => deplacer(i, 1)}
                         onDupliquer={() => dupliquer(i)}
                         onSupprimer={() => setConfirmationSuppr(q.id)}
+                        premier={idElement(elements[0]) === q.id}
+                        dernier={idElement(elements[elements.length - 1]) === q.id}
                         formateurId={moi}
                         majFonction={(f) => majQuestionParId(q.id, f)}
                         signalerEnvoi={(d) => setEnvoisPhotos((n) => Math.max(0, n + d))}
@@ -897,7 +958,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                 })()
               ) : (
                 <Carte>
-                  <p className="text-lg">Ce quiz n'a pas encore de question. Ajoutes-en une avec « + Question » ou « + Atelier ».</p>
+                  <p className="text-lg">Ce quiz n'a pas encore de question. Ajoutes-en une avec « + Question » ou « + Atelier », ou dépose des slides avec « + Slides ».</p>
                 </Carte>
               )}
             </section>

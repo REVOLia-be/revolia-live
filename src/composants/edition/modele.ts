@@ -1,6 +1,7 @@
 // Modèle d'édition d'un quiz + validation qui reflète les contraintes CHECK de la base.
 
 import { LIMITES_ATELIER, estLienHttps, type FichierAtelier, type LienAtelier, type PromptAtelier } from '../../lib/atelier'
+import type { Support } from '../../lib/diapos/modele'
 import {
   CONSIGNE_EXERCICE,
   DUREE_EXERCICE,
@@ -218,6 +219,8 @@ export interface QuizEdition {
   /** Taille du logo de l'organisateur en % (75 à 250, 100 par défaut). */
   tailleLogoOrganisateur: number
   questions: QuestionEdition[]
+  /** Slides mêlées aux questions (null : quiz sans support). */
+  support: Support | null
 }
 
 /** Question à propositions (QCM ou sondage) : propositions, photos des propositions, mélange… */

@@ -19,6 +19,8 @@ export default function EnTeteElement({
   onDupliquer,
   onSupprimer,
   onReplier,
+  premier = numero === 1,
+  dernier = numero === total,
 }: {
   genre: 'question' | 'atelier'
   numero: number
@@ -30,6 +32,9 @@ export default function EnTeteElement({
   onDupliquer: () => void
   onSupprimer: () => void
   onReplier?: () => void
+  /** Tout au début ou à la fin du déroulé (avec des slides, ce n'est pas la première ni la dernière question). */
+  premier?: boolean
+  dernier?: boolean
 }) {
   const nom = genre === 'atelier' ? 'Atelier' : 'Question'
   const article = genre === 'atelier' ? "l'atelier" : 'la question'
@@ -49,18 +54,18 @@ export default function EnTeteElement({
         disabled={false}
         focusApresChoix
         actions={[
-          { libelle: 'Monter', onChoisir: onMonter, desactive: numero === 1 },
-          { libelle: 'Descendre', onChoisir: onDescendre, desactive: numero === total },
+          { libelle: 'Monter', onChoisir: onMonter, desactive: premier },
+          { libelle: 'Descendre', onChoisir: onDescendre, desactive: dernier },
           { libelle: 'Dupliquer', onChoisir: onDupliquer },
           { libelle: 'Supprimer…', onChoisir: onSupprimer, separee: true },
         ]}
       />
 
       <div className="hidden flex-wrap gap-2 lg:flex">
-        <button type="button" className={BOUTON_FLECHE} onClick={onMonter} disabled={numero === 1} aria-label={`Monter ${article} ${numero}`} title="Monter">
+        <button type="button" className={BOUTON_FLECHE} onClick={onMonter} disabled={premier} aria-label={`Monter ${article} ${numero}`} title="Monter">
           <span aria-hidden>↑</span>
         </button>
-        <button type="button" className={BOUTON_FLECHE} onClick={onDescendre} disabled={numero === total} aria-label={`Descendre ${article} ${numero}`} title="Descendre">
+        <button type="button" className={BOUTON_FLECHE} onClick={onDescendre} disabled={dernier} aria-label={`Descendre ${article} ${numero}`} title="Descendre">
           <span aria-hidden>↓</span>
         </button>
         <button type="button" className={PETIT_BOUTON} onClick={onDupliquer}>
