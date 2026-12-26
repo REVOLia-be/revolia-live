@@ -1,5 +1,5 @@
 // Page « Résultats » du formateur : chaque trou, paire ou carte, avec la part des personnes qui l'a trouvée.
-import { elementsExercice, optionsExercice, type ContenuExercice, type TypeExercice } from '../../lib/exercices'
+import { elementsExercice, optionsExercice, type ContenuErreur, type ContenuExercice, type TypeExercice } from '../../lib/exercices'
 import type { ResultatsQuestion } from '../../lib/session'
 
 export default function DetailExercice({ type, contenu, resultats }: { type: TypeExercice; contenu: ContenuExercice; resultats: ResultatsQuestion }) {
@@ -12,6 +12,8 @@ export default function DetailExercice({ type, contenu, resultats }: { type: Typ
       <p className="font-semibold">
         {n} réponse{n > 1 ? 's' : ''}, {resultats.taux_reussite ?? 0} % de réussite en moyenne, {parfaits} sans-faute
       </p>
+      {type === 'erreur' && <DetailErreur contenu={contenu as ContenuErreur} resultats={resultats} />}
+      {type !== 'erreur' && (
       <ul className="flex flex-col gap-2">
         {(resultats.solution ?? []).map((bon, i) => {
           const part = resultats.reussite?.[i] ?? 0
@@ -29,6 +31,32 @@ export default function DetailExercice({ type, contenu, resultats }: { type: Typ
           )
         })}
       </ul>
+      )}
+    </>
+  )
+}
+
+/** Chasse à l'erreur : tout le texte dans l'ordre, avec la part des personnes qui a marqué chaque passage. */
+function DetailErreur({ contenu, resultats }: { contenu: ContenuErreur; resultats: ResultatsQuestion }) {
+  const solution = resultats.solution ?? []
+  return (
+    <>
+      <p className="text-sm text-gris">À droite : la part des personnes qui a marqué ce passage.</p>
+      <ol className="flex flex-col gap-2">
+        {contenu.passages.map((p, i) => {
+          const k = solution.indexOf(i)
+          return (
+            <li key={i} className={`flex items-center gap-4 rounded-champ border px-4 py-3 ${k >= 0 ? 'border-vert bg-selectionDoux' : 'border-trait'}`}>
+              <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                {k >= 0 && <span className="block text-sm font-bold text-vert">Erreur</span>}
+                <span className={k >= 0 ? 'font-semibold' : ''}>{p}</span>
+                {k >= 0 && <span className="block">Correction : {resultats.corrections?.[k]}</span>}
+              </div>
+              <span className="w-14 shrink-0 text-right text-lg font-bold tabular-nums">{resultats.marques?.[i] ?? 0} %</span>
+            </li>
+          )
+        })}
+      </ol>
     </>
   )
 }

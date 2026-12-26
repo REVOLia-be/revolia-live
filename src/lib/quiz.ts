@@ -26,7 +26,7 @@ export async function dupliquerQuiz(quizId: string, proprietaireId: string): Pro
     nouveauId = copie.id as string
     const { data: lignes, error: e3 } = await supabase
       .from('questions')
-      .select('id, ordre, type, enonce, choix, bonne_reponse, bonnes_reponses, annoncer_nombre, libelle_min, libelle_max, duree_secondes, explication, max_reponses, image_question, images_choix, exercice')
+      .select('id, ordre, type, enonce, choix, bonne_reponse, bonnes_reponses, annoncer_nombre, libelle_min, libelle_max, duree_secondes, explication, max_reponses, image_question, images_choix, exercice, deux_tours')
       .eq('quiz_id', quizId)
       .order('ordre')
     if (e3) throw e3

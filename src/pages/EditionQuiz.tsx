@@ -19,7 +19,9 @@ import {
   COLONNES_ETAPES,
   LIBELLE_ATELIER,
   LIMITES,
-  TYPES,
+  TYPES_AJOUT,
+  libelleQuestion,
+  type TypeAjout,
   depuisLigne,
   etapeDepuisLigne,
   etapeVersLigne,
@@ -33,7 +35,6 @@ import {
   type LigneQuestion,
   type QuestionEdition,
   type QuizEdition,
-  type TypeQuestion,
 } from '../composants/edition/modele'
 import { useFormateur } from '../lib/auth'
 import type { VueApercu } from '../lib/apercu'
@@ -100,7 +101,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   const [erreurCode, setErreurCode] = useState<string | undefined>(undefined)
   const [enregistrement, setEnregistrement] = useState(false)
   const [afficherErreurs, setAfficherErreurs] = useState(false)
-  const [typeAjout, setTypeAjout] = useState<TypeQuestion>('qcm')
+  const [typeAjout, setTypeAjout] = useState<TypeAjout>('qcm')
   const [confirmationSuppr, setConfirmationSuppr] = useState<string | null>(null)
   const [auteur, setAuteur] = useState<{ id: string; email: string } | null>(null) // seulement si le quiz n'est pas à moi
   const [copieEnCours, setCopieEnCours] = useState(false)
@@ -146,7 +147,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
     }
     const { data: lignes, error: erreurQ } = await supabase
       .from('questions')
-      .select('id, ordre, type, enonce, choix, bonne_reponse, bonnes_reponses, annoncer_nombre, libelle_min, libelle_max, duree_secondes, explication, max_reponses, image_question, images_choix, exercice')
+      .select('id, ordre, type, enonce, choix, bonne_reponse, bonnes_reponses, annoncer_nombre, libelle_min, libelle_max, duree_secondes, explication, max_reponses, image_question, images_choix, exercice, deux_tours')
       .eq('quiz_id', quizId)
       .order('ordre')
     if (erreurQ) {
@@ -767,7 +768,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                     {courant.questions.map((q, i) => {
                       const actif = questionSel?.id === q.id
                       const estAtelier = q.type === 'atelier'
-                      const libelleType = estAtelier ? LIBELLE_ATELIER : TYPES.find((t) => t.valeur === q.type)?.libelle ?? ''
+                      const libelleType = estAtelier ? LIBELLE_ATELIER : libelleQuestion(q)
                       const texte = q.enonce.trim() || (estAtelier ? 'Atelier sans titre' : q.image ? 'Question en photo' : 'Question sans texte')
                       return (
                         <li key={q.id}>
@@ -802,10 +803,10 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                   <select
                     id="type-ajout"
                     value={typeAjout}
-                    onChange={(e) => setTypeAjout(e.target.value as TypeQuestion)}
+                    onChange={(e) => setTypeAjout(e.target.value as TypeAjout)}
                     className="min-h-[44px] rounded-champ border border-trait bg-blanc px-3 text-base text-vertFonce"
                   >
-                    {TYPES.map((t) => (
+                    {TYPES_AJOUT.map((t) => (
                       <option key={t.valeur} value={t.valeur}>
                         {t.libelle}
                       </option>

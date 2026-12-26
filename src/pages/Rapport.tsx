@@ -7,6 +7,7 @@ import ProchainesEtapes from '../composants/rapport/ProchainesEtapes'
 import { messageErreur } from '../lib/erreurs'
 import CorrectionExercice from '../composants/exercices/CorrectionExercice'
 import { elementsJustes, estExercice, type ReponseExercice } from '../lib/exercices'
+import { lettre } from '../lib/session'
 import { formaterDate, lireRapportParJeton, type QuestionRapport, type RapportComplet } from '../lib/rapport'
 
 // Page publique du rapport : accessible sans connexion, grâce au jeton secret du lien. Imprimable (« Enregistrer en PDF »).
@@ -19,6 +20,7 @@ const TYPES: Record<string, string> = {
   trous: 'Phrases à trous',
   relier: 'Relier',
   classer: 'Classer',
+  erreur: "Chasse à l'erreur",
   nuage: 'Nuage de mots · pas de bonne réponse',
   echelle: 'Échelle · pas de bonne réponse',
   ouverte: 'Question ouverte · pas de bonne réponse',
@@ -235,13 +237,25 @@ function PhotoRapport({ chemin, alt, className = '' }: { chemin: string; alt: st
 }
 
 function ReponsesQuestion({ q }: { q: QuestionRapport }) {
-  if (estQcm(q)) return <ListeChoix q={q} />
+  if (estQcm(q)) {
+    const premier = q.mon_premier_vote ?? null
+    return (
+      <>
+        <ListeChoix q={q} />
+        {premier !== null && (
+          <p className="mt-3 text-sm text-sourdine">
+            Ton premier vote, avant la discussion : {q.choix?.[premier]?.trim() || `photo ${lettre(premier)}`}
+          </p>
+        )}
+      </>
+    )
+  }
   if (estExercice(q.type)) {
     if (!q.exercice || !q.bonnes_reponses) return null
     const reponse = (q.mes_reponses ?? []) as ReponseExercice
     return (
       <div className="mt-[18px]">
-        <CorrectionExercice type={q.type} contenu={q.exercice} solution={q.bonnes_reponses} reponse={reponse.length > 0 ? reponse : null} />
+        <CorrectionExercice type={q.type} contenu={q.exercice} solution={q.bonnes_reponses} corrections={q.corrections} reponse={reponse.length > 0 ? reponse : null} />
         {reponse.length === 0 && <p className="mt-3 text-sm text-sourdine">Tu n'as pas répondu à cette question.</p>}
       </div>
     )

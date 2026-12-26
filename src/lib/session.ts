@@ -9,7 +9,7 @@ import type { ContenuExercice, ReponseExercice } from './exercices'
 // --- Formats renvoyés par la base (voir supabase/migrations/…_fonctions.sql) ----------------
 
 export type NomEtat = 'attente' | 'question' | 'resultats' | 'bilan' | 'terminee'
-export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
+export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'erreur' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
 
 /** Question à propositions : QCM (avec bonne(s) réponse(s)) ou sondage (sans bonne réponse). */
 export const aPropositions = (type: TypeQuestion) => type === 'qcm' || type === 'qcm_multiple' || type === 'sondage' || type === 'sondage_multiple'
@@ -22,6 +22,21 @@ export interface Jauge {
   // Anciens champs (paliers en %), plus utilisés à l'écran : remplacés par les « moments de célébration ».
   paliers?: number[]
   paliers_atteints?: number
+}
+
+/** QCM à deux votes (« voter, discuter, revoter ») : où en est la question. */
+export type PhaseVote = 'vote1' | 'discussion' | 'vote2'
+/** Vote avec certitude : 1 « Je devine », 2 « Je pense que oui », 3 « Aucun doute » (null = pas indiquée). */
+export interface VoteCertain {
+  choix: number
+  certitude: number | null
+}
+/** Répartition du premier vote : régie seulement, jamais projetée ni envoyée aux téléphones. */
+export interface PremierVote {
+  bonne_reponse: number
+  repartition: number[]
+  taux: number | null
+  nb_certains: number
 }
 
 export interface QuestionCourante {
@@ -45,9 +60,12 @@ export interface QuestionCourante {
   nb_reponses_total?: number
   /** Question ouverte : nombre de réponses que chaque participant peut envoyer (1 à 10 ; absent = 1). */
   max_reponses?: number
+  /** QCM à deux votes seulement (sinon null). */
+  phase?: PhaseVote | null
+  phase_le?: string | null
   /** qcm_multiple : nombre de bonnes réponses si le formateur l'annonce, sinon null (jamais les indices avant la fermeture). */
   nb_bonnes?: number | null
-  /** Exercice (trous, relier, classer) : contenu mélangé par le serveur, sans la solution. */
+  /** Exercice (trous, relier, classer, erreur) : contenu mélangé par le serveur, sans la solution. */
   exercice?: ContenuExercice | null
   /** Atelier : étapes figées de la session, dans l'ordre. `enonce` = titre de l'atelier, `explication` = consigne générale. */
   etapes?: EtapeAtelier[]
@@ -85,6 +103,12 @@ export interface ResultatsQuestion {
   solution?: number[]
   reussite?: (number | null)[]
   nb_parfaits?: number
+  // Chasse à l'erreur : correction de chaque erreur, part des personnes (%) ayant marqué chaque passage
+  corrections?: string[]
+  marques?: (number | null)[]
+  // QCM revoté : le premier vote, pour comparer
+  revote?: { repartition_avant: number[]; nb_avant: number; taux_avant: number | null; nb_passes_juste: number; nb_certains_avant: number; nb_certains_apres: number }
+  mon_premier_vote?: number | null
   /** Participant : juste ou non, élément par élément (null = n'a pas répondu). */
   mon_detail?: boolean[] | null
   // Échelle (repartition = nombre de réponses pour 1, 2, 3, 4, 5)
@@ -192,6 +216,10 @@ export interface EtatSession {
   a_repondu?: boolean // participant seulement (question ouverte à réponses multiples : a atteint le maximum)
   /** Participant, question ouverte en cours : mes textes déjà envoyés, dans l'ordre. */
   mes_reponses?: string[]
+  /** Participant, pendant la discussion et le deuxième vote : son premier choix. */
+  mon_premier_vote?: number | null
+  /** Formateur, pendant la discussion. */
+  premier_vote?: PremierVote
   resultats?: ResultatsQuestion
   /** Formateur : une question fermée précède la question affichée (bouton « Question précédente »). */
   a_question_precedente?: boolean
@@ -221,6 +249,13 @@ export interface ParticipantListe {
 export function lettre(indice: number): string {
   return String.fromCharCode(65 + indice)
 }
+
+/** « Je devine », « Je pense que oui », « Aucun doute » : valeurs 1, 2 et 3. */
+export const CERTITUDES = ['Je devine', 'Je pense que oui', 'Aucun doute']
+/** Durée indicative de la discussion (rien ne se ferme à la fin : le formateur garde la main). */
+export const DUREE_DISCUSSION = 120
+export const finDiscussion = (q: QuestionCourante | undefined): string | null =>
+  q?.phase === 'discussion' && q.phase_le ? new Date(lireDate(q.phase_le) + DUREE_DISCUSSION * 1000).toISOString() : null
 
 // --- Le hook : l'état complet de la session, toujours à jour ---------------------------------
 //
@@ -323,6 +358,12 @@ export function useEtatSession(sessionId: string | undefined, options: Options =
         .on(
           'postgres_changes',
           { event: 'INSERT', schema: 'public', table: 'reponses', filter: `session_id=eq.${sessionId}` },
+          demander,
+        )
+        // Deuxième vote : il remplace le premier, la ligne existe déjà
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'reponses', filter: `session_id=eq.${sessionId}` },
           demander,
         )
     }
