@@ -107,7 +107,7 @@ export default function OngletChartes() {
     try {
       await supprimerCharte(brouillon.id)
       setBrouillon(null)
-      setInfo('La charte est supprimée. Les quiz qui l’utilisaient repassent en REVOLia.')
+      setInfo('La charte est supprimée. Les présentations qui l’utilisaient repassent en REVOLia.')
       await charger()
     } catch (e) {
       setErreurFiche(messageErreur(e))
@@ -171,7 +171,7 @@ export default function OngletChartes() {
                 <p className="text-[15px] leading-snug text-discret">
                   {descriptionPolice(c)} · {c.adresse === 'vous' ? 'Vouvoiement' : 'Tutoiement'} ·{' '}
                   {c.formateurs.length === 0 ? 'Attribuée à personne' : `Attribuée à ${c.formateurs.length} formateur${c.formateurs.length > 1 ? 's' : ''}`} ·{' '}
-                  {c.nb_quiz === 0 ? 'Utilisée dans aucun quiz' : `Utilisée dans ${c.nb_quiz} quiz`}
+                  {c.nb_quiz === 0 ? 'Utilisée dans aucune présentation' : `Utilisée dans ${c.nb_quiz} présentation${c.nb_quiz > 1 ? 's' : ''}`}
                 </p>
               </div>
               <div

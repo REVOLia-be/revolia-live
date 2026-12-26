@@ -130,7 +130,7 @@ export default function PanneauSupport({
 
       {retrait && (
         <Fenetre
-          titre="Retirer les slides de ce quiz ?"
+          titre="Retirer les slides de cette présentation ?"
           onFermer={() => setRetrait(false)}
           pied={
             <div className="flex flex-col gap-3 sm:flex-row">

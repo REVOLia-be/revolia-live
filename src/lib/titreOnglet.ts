@@ -6,9 +6,9 @@ import { useLocation } from 'react-router-dom'
 const SITE = 'REVOLia Live'
 
 const TITRES: [RegExp, string][] = [
-  [/^\/formateur\/?$/, 'Mes quiz'],
+  [/^\/formateur\/?$/, 'Mes présentations'],
   [/^\/formateur\/bien-demarrer/, 'Bien démarrer'],
-  [/^\/formateur\/sessions/, 'Quiz lancés'],
+  [/^\/formateur\/sessions/, 'Mes sessions'],
   [/^\/formateur\/resultats/, 'Résultats'],
   [/^\/formateur\/planning/, 'Mon planning'],
   [/^\/formateur\/utilisation/, 'Statistiques'],

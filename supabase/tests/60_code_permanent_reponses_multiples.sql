@@ -37,7 +37,7 @@ update public.quiz set code = '  iabases ' where id = '60000000-0000-0000-0000-0
 select test.verifier((select code from public.quiz where id = '60000000-0000-0000-0000-000000000001') = 'IABASES', 'code personnalisé normalisé en majuscules, espaces retirés');
 update public.quiz set code = 'IABASES' where id = '60000000-0000-0000-0000-000000000001';
 select test.doit_echouer($$update public.quiz set code = 'iabases' where id = '60000000-0000-0000-0000-000000000002'$$,
-  'Ce code est déjà utilisé par un autre quiz. Choisis-en un autre.');
+  'Ce code est déjà utilisé par une autre présentation. Choisis-en un autre.');
 select test.doit_echouer($$update public.quiz set code = 'AB' where id = '60000000-0000-0000-0000-000000000002'$$, 'de 4 à 10 caractères');
 select test.doit_echouer($$update public.quiz set code = 'ÉCOLE-IA' where id = '60000000-0000-0000-0000-000000000002'$$, 'de 4 à 10 caractères');
 select test.doit_echouer($$update public.quiz set code = 'ABCDEFGHIJK' where id = '60000000-0000-0000-0000-000000000002'$$, 'de 4 à 10 caractères');
@@ -66,7 +66,7 @@ reset role;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000a601', false);
 set role authenticated;
 select test.doit_echouer_code($$select public.infos_session('iabases')$$, 'P0001');
-select test.doit_echouer($$select public.infos_session('iabases')$$, 'Le quiz n''a pas encore commencé. Attends le signal de ton formateur, puis réessaie.');
+select test.doit_echouer($$select public.infos_session('iabases')$$, 'La session n''a pas encore commencé. Attends le signal de ton formateur, puis réessaie.');
 select test.doit_echouer_code($$select public.rejoindre_session(' IABASES ', 'Alice')$$, 'P0001');
 select test.doit_echouer_code($$select public.infos_session('ZZZZZZ')$$, 'P0002');
 select test.doit_echouer_code($$select public.rejoindre_session('ZZZZZZ', 'Alice')$$, 'P0002');
@@ -239,7 +239,7 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f3
 set role authenticated;
 insert into public.quiz (id, formateur_id, titre, code) values ('60000000-0000-0000-0000-000000000009', auth.uid(), 'Quiz F3', 'f3code');
 insert into public.questions (quiz_id, ordre, type, enonce) values ('60000000-0000-0000-0000-000000000009', 1, 'ouverte', 'Q');
-select test.doit_echouer($$update public.quiz set code = 'IABASES' where id = '60000000-0000-0000-0000-000000000009'$$, 'déjà utilisé par un autre quiz');
+select test.doit_echouer($$update public.quiz set code = 'IABASES' where id = '60000000-0000-0000-0000-000000000009'$$, 'déjà utilisé par une autre présentation');
 select set_config('test.s9', public.lancer_session('60000000-0000-0000-0000-000000000009')->>'session_id', false);
 select test.verifier((select code from public.sessions where id = current_setting('test.s9')::uuid) = 'F3CODE', 'code personnalisé minuscules → F3CODE');
 reset role;
@@ -250,7 +250,7 @@ reset role;
 -- Un code tenu par une session en cours (autre quiz) ne peut pas être pris
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000f', false);
 set role authenticated;
-select test.doit_echouer($$update public.quiz set code = 'F3CODE' where id = '60000000-0000-0000-0000-000000000002'$$, 'déjà utilisé par un autre quiz');
+select test.doit_echouer($$update public.quiz set code = 'F3CODE' where id = '60000000-0000-0000-0000-000000000002'$$, 'déjà utilisé par une autre présentation');
 select test.verifier(public.archiver_session(current_setting('test.s9')::uuid)->>'etat' = 'terminee', 'archiver_session par un admin');
 reset role;
 select test.verifier((select etat = 'terminee' from public.sessions where id = current_setting('test.s9')::uuid), 'session de F3 archivée par l''admin');

@@ -10,7 +10,7 @@ export type EtapesAccueil = Record<EtapeAccueil, boolean>
 export interface Accueil {
   nom: string | null
   email: string
-  /** Arrivé par une invitation : lui seul voit le rappel dans « Mes quiz ». */
+  /** Arrivé par une invitation : lui seul voit le rappel dans « Mes présentations ». */
   invite: boolean
   /** Une fiche « Formateurs » de Notion porte l'adresse du compte. */
   relie: boolean
@@ -35,7 +35,7 @@ export async function afficherAccueil(afficher: boolean): Promise<void> {
 }
 
 // Place de « Bien démarrer » dans le menu : en tête tant que le parcours est en cours, en bas ensuite, ou masqué.
-// Copie gardée dans le navigateur, pour ne pas relire le serveur à chaque page ; « Mes quiz » la remet à jour.
+// Copie gardée dans le navigateur, pour ne pas relire le serveur à chaque page ; « Mes présentations » la remet à jour.
 export type PlaceAccueil = 'tete' | 'bas' | 'masque'
 const CLE = 'revolia-live:accueil-menu'
 const abonnes = new Set<() => void>()

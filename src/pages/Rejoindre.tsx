@@ -89,7 +89,7 @@ export default function Rejoindre() {
     return (
       <MiseEnPageParticipant>
         <Mascotte etat="reflexion" taille={132} anime />
-        <h1 className="text-3xl">On ne trouve pas ce quiz</h1>
+        <h1 className="text-3xl">On ne trouve pas cette session</h1>
         <p className="text-lg">{erreurChargement}</p>
         <Bouton type="button" onClick={() => navigate('/')}>
           Entrer un autre code

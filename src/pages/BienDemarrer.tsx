@@ -29,7 +29,7 @@ export default function BienDemarrer() {
     )
   }
   if (formateur.statut === 'deconnecte') return <Navigate to="/formateur/connexion" replace />
-  if (formateur.statut === 'non_autorise') return <Navigate to="/formateur" replace /> // « Mes quiz » explique quoi faire
+  if (formateur.statut === 'non_autorise') return <Navigate to="/formateur" replace /> // « Mes présentations » explique quoi faire
   if (formateur.statut === 'erreur') {
     return (
       <MiseEnPageParticipant>
@@ -132,16 +132,16 @@ function Etapes({ formateurId }: { formateurId: string }) {
     },
     {
       cle: 'essai',
-      titre: 'Essayer un quiz',
-      aide: 'Lance le quiz de démonstration, rejoins-le avec ton téléphone et va jusqu’au bilan.',
+      titre: 'Essayer une présentation',
+      aide: 'Lance la démonstration, rejoins-la avec ton téléphone et va jusqu’au bilan.',
       action: etapes.essai ? 'Recommencer' : 'Essayer',
       faire: () => void agir(async () => setDemo((await trouverQuizDemo(formateurId)) ?? (await creerQuizDemo(formateurId)))),
     },
     {
       cle: 'quiz',
-      titre: 'Créer ton premier quiz',
+      titre: 'Créer ta première présentation',
       aide: 'Trois questions sur ton sujet suffisent. Pense à enregistrer.',
-      action: etapes.quiz ? 'Voir mes quiz' : premierQuiz ? 'Continuer' : 'Créer',
+      action: etapes.quiz ? 'Voir mes présentations' : premierQuiz ? 'Continuer' : 'Créer',
       vers: etapes.quiz ? '/formateur' : premierQuiz ? `/formateur/quiz/${premierQuiz}` : undefined,
       faire: () => void agir(creerPremierQuiz),
     },
@@ -229,7 +229,7 @@ function Etapes({ formateurId }: { formateurId: string }) {
       <p className="text-base text-gris">
         Un souci technique ? Écris à Victorien. Pour tout le reste, passe par JF.{' '}
         <Link to="/formateur" target="_blank" className="inline-flex min-h-[44px] items-center font-semibold text-vertFonce underline underline-offset-4">
-          Aller à mes quiz
+          Aller à mes présentations
         </Link>
       </p>
 
@@ -244,12 +244,12 @@ function Etapes({ formateurId }: { formateurId: string }) {
         />
       )}
       {demo && (
-        <Fenetre titre="Essayer un quiz" onFermer={() => setDemo(null)}>
+        <Fenetre titre="Essayer une présentation" onFermer={() => setDemo(null)}>
           <div className="flex flex-col gap-5">
             <ol className="flex list-decimal flex-col gap-1 pl-5 text-base">
-              <li>Lance le quiz depuis ton ordinateur.</li>
+              <li>Lance la présentation depuis ton ordinateur.</li>
               <li>Scanne le QR code avec ton téléphone et choisis un pseudo.</li>
-              <li>Réponds aux trois questions, puis va jusqu’à « Terminer le quiz ».</li>
+              <li>Réponds aux trois questions, puis va jusqu’à « Terminer la session ».</li>
             </ol>
             <PanneauLancement quizId={demo} libelle="Lancer l’essai" essai onNouvelOnglet={() => setDemo(null)} />
           </div>

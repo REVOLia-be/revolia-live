@@ -6,7 +6,7 @@ export default function PageIntrouvable() {
   return (
     <MiseEnPageParticipant>
       <h1 className="text-4xl">Cette page n'existe pas</h1>
-      <p className="text-lg">Le lien est peut-être incorrect. Reviens à l'accueil pour rejoindre un quiz.</p>
+      <p className="text-lg">Le lien est peut-être incorrect. Reviens à l'accueil pour rejoindre une session.</p>
       <Link to="/">
         <Bouton type="button">Retour à l'accueil</Bouton>
       </Link>

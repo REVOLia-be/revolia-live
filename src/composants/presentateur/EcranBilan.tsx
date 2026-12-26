@@ -79,7 +79,7 @@ export default function EcranBilan({ etat, participants, indice: choisi }: Props
           <p className="font-titre text-[0.42em] !font-extrabold uppercase tracking-[0.1em] text-pAccent">
             {etat.titre} · {indice + 1} / {sections.length}
           </p>
-          <h1 className="text-[1.3em] !font-black leading-tight">{etat.etat === 'terminee' ? 'Quiz terminé. Merci à tous !' : 'Bilan de la salle'}</h1>
+          <h1 className="text-[1.3em] !font-black leading-tight">{etat.etat === 'terminee' ? 'Session terminée. Merci à tous !' : 'Bilan de la salle'}</h1>
         </div>
         {section !== 'final' && section !== 'podium' && <Mascotte etat="celebration" taille="24vh" anime className="shrink-0" />}
       </div>

@@ -220,7 +220,7 @@ function PageResultats({ sessionId }: { sessionId: string }) {
 
   const retour = (
     <Link to="/formateur/sessions" className="inline-flex min-h-[44px] items-center self-start font-semibold underline underline-offset-4">
-      ← Quiz lancés
+      ← Mes sessions
     </Link>
   )
 

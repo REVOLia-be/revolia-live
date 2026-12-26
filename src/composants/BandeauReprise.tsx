@@ -6,7 +6,7 @@ import { appelerRpc } from '../lib/api'
 import { messageErreur } from '../lib/erreurs'
 import { supabase } from '../lib/supabase'
 
-const JOURS = 7 // au-delà, une session oubliée ne s'impose plus à l'accueil (elle reste dans « Quiz lancés »)
+const JOURS = 7 // au-delà, une session oubliée ne s'impose plus à l'accueil (elle reste dans « Mes sessions »)
 const formatLancee = new Intl.DateTimeFormat('fr-BE', { timeZone: 'Europe/Brussels', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
 const CLASSE_LIEN = 'inline-flex min-h-[44px] items-center text-base font-semibold underline underline-offset-4'
@@ -19,7 +19,7 @@ interface SessionEnCours {
 }
 
 // Accueil formateur : retrouver d'un clic la dernière session lancée et pas encore terminée.
-// Simple raccourci vers la page « Quiz lancés » : si la lecture échoue, le bandeau ne s'affiche pas.
+// Simple raccourci vers la page « Mes sessions » : si la lecture échoue, le bandeau ne s'affiche pas.
 export default function BandeauReprise() {
   const [sessions, setSessions] = useState<SessionEnCours[]>([])
   const [confirmer, setConfirmer] = useState(false)
@@ -82,13 +82,13 @@ export default function BandeauReprise() {
           </button>
         )}
         <Link to="/formateur/sessions" className={CLASSE_LIEN}>
-          {sessions.length > 1 ? `Voir les ${sessions.length} sessions en cours` : 'Voir dans Quiz lancés'}
+          {sessions.length > 1 ? `Voir les ${sessions.length} sessions en cours` : 'Voir dans Mes sessions'}
         </Link>
       </div>
       {confirmer && (
         <div role="alertdialog" aria-label="Confirmer la fin de la session" className="flex basis-full flex-wrap items-center gap-x-4 gap-y-3 border-t border-trait pt-3">
           <p className="min-w-0 flex-1 basis-60 text-base font-semibold">
-            Terminer cette session ? Les participants ne pourront plus y répondre. Ses résultats restent disponibles dans « Quiz lancés ».
+            Terminer cette session ? Les participants ne pourront plus y répondre. Ses résultats restent disponibles dans « Mes sessions ».
           </p>
           <Bouton type="button" className="!min-h-[44px] !w-auto px-5 !text-base" onClick={() => void terminer()} disabled={envoi}>
             {envoi ? 'Un instant…' : 'Oui, terminer'}

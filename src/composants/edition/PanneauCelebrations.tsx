@@ -96,7 +96,7 @@ export default function PanneauCelebrations({ celebrations, questions, erreur, o
                   </div>
                   {c.apres > n && (
                     <p role="alert" className="text-sm font-semibold">
-                      Ton quiz n'a que {n} question{n > 1 ? 's' : ''} : ce message ne s'affichera jamais. Choisis une autre question ou retire-le.
+                      Ta présentation n'a que {n} question{n > 1 ? 's' : ''} : ce message ne s'affichera jamais. Choisis une autre question ou retire-le.
                     </p>
                   )}
                   <label htmlFor={`${idCorps}-m${i}`} className="text-base font-semibold">

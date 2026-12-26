@@ -29,7 +29,7 @@ export default function Accueil() {
       <form onSubmit={valider} className="flex flex-col gap-4">
         <p className="text-xl font-semibold leading-snug">Bienvenue dans REVOLia Live !</p>
         <label htmlFor="code-quiz" className="-mb-2 text-base font-semibold">
-          Code du quiz
+          Code de la session
         </label>
         <input
           id="code-quiz"

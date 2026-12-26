@@ -184,8 +184,8 @@ type Ligne = Record<string, any>
 
 async function chargerQuiz(ctx: Contexte, quizId: string): Promise<Ligne> {
   const { data, error } = await ctx.sb.from('quiz').select('*').eq('id', quizId).eq('formateur_id', ctx.uid).maybeSingle()
-  if (error) echec(error, 'lire ce quiz')
-  if (!data) refuser("Quiz introuvable : l'identifiant ne correspond à aucun de tes quiz. Utilise lister_mes_quiz pour retrouver le bon.")
+  if (error) echec(error, 'lire cette présentation')
+  if (!data) refuser("Présentation introuvable : l'identifiant ne correspond à aucune de tes présentations. Utilise lister_mes_quiz pour retrouver le bon.")
   return data
 }
 
@@ -374,7 +374,7 @@ async function supprimerSiInutilisee(ctx: Contexte, anciens: (string | null | un
 async function ecrirePhotos(ctx: Contexte, cible: Ligne, quizId: string, maj: Ligne) {
   const { data, error } = await ctx.sb.from('questions').update(maj).eq('id', cible.id).eq('quiz_id', quizId).select('id')
   if (error) echec(error, 'enregistrer la photo')
-  if (!data || data.length !== 1) refuser("La question n'a pas pu être modifiée (elle a peut-être été supprimée entre-temps). Relis le quiz avec lire_quiz.")
+  if (!data || data.length !== 1) refuser("La question n'a pas pu être modifiée (elle a peut-être été supprimée entre-temps). Relis la présentation avec lire_quiz.")
 }
 
 const RAPPEL_DROITS = "Rappel : n'utilise que des images libres de droits ou fournies par le formateur, et aucune personne reconnaissable sans son accord."
@@ -487,7 +487,8 @@ const idQuiz = z.string().describe("Identifiant du quiz (uuid, fourni par lister
 // Construction du serveur MCP (un par requête)
 // ---------------------------------------------------------------------------
 const INSTRUCTIONS =
-  "REVOLia Live est un outil de quiz en direct, pédagogique et coopératif par défaut, pour des formations en présentiel auprès de débutants en IA. " +
+  "REVOLia Live est un outil de présentation interactive en direct (slides, questions, exercices et ateliers), pédagogique et coopératif par défaut, pour des formations en présentiel auprès de débutants en IA. " +
+  "Vocabulaire : dans l'application, un « quiz » s'appelle désormais une « présentation » (ce que le formateur prépare) et chaque passage devant un groupe est une « session ». Les outils et leurs paramètres gardent le mot « quiz » : creer_quiz crée une présentation. Avec le formateur, dis « présentation ». Les slides se déposent dans l'application, pas par ce connecteur. " +
   "Ne propose jamais de classement ni de comparaison entre personnes. Seule exception : le « mode compétition » d'un quiz (points + top 5), à n'activer que si le formateur le demande explicitement. " +
   "Écris des questions courtes, bienveillantes et adaptées à des débutants (vocabulaire simple, jamais piégeux). " +
   `Propositions de QCM et de sondage : ${LIMITES.proposition} caractères maximum, de même longueur et de même forme. ` +
@@ -506,7 +507,7 @@ const INSTRUCTIONS =
   "Chartes graphiques : lister_chartes donne celles du formateur ; ne choisis une charte (paramètre « charte » de creer_quiz / modifier_quiz) que si le formateur le demande, sinon laisse la charte REVOLia par défaut. Tu ne peux pas créer de charte. " +
   "Tu ne peux pas supprimer un quiz ni lancer une session en direct ; le formateur le fait dans l'application.";
 
-const VERSION_SERVEUR = '1.9.0'
+const VERSION_SERVEUR = '1.10.0'
 const SECURITE_OUTILS = [{ type: 'oauth2', scopes: ['openid', 'email', 'profile'] }]
 
 // Liens publics d'un quiz : participation (code permanent) et page de lancement.
@@ -516,9 +517,9 @@ function liensQuiz(id: string, code: string | null) {
     lien_participation: code ? `${URL_APPLI}/rejoindre/${code}` : null,
     lien_edition: lienQuiz(id),
     qr_code: code
-      ? `Le QR code de participation (qui ouvre ${URL_APPLI}/rejoindre/${code}) se télécharge en haute définition dans l'éditeur du quiz, bloc « Code permanent ».`
+      ? `Le QR code de participation (qui ouvre ${URL_APPLI}/rejoindre/${code}) se télécharge en haute définition dans l'éditeur de la présentation, bloc « Code permanent ».`
       : null,
-    lancement: "Le formateur lance la session en direct depuis l'application (Mes quiz → Lancer) ; le connecteur ne lance jamais de session.",
+    lancement: "Le formateur lance la session en direct depuis l'application (Mes présentations → Lancer) ; le connecteur ne lance jamais de session.",
   }
 }
 
@@ -590,7 +591,7 @@ function construireServeur(ctx: Contexte): McpServer {
   serveur.registerTool(
     'lister_mes_quiz',
     {
-      title: 'Lister mes quiz',
+      title: 'Lister mes présentations',
       description: "Use this to find the formateur's quizzes. Liste les quiz du formateur connecté (les siens uniquement), avec recherche facultative par titre : id, titre, description, nombre de questions, types de questions, mode compétition, charte graphique, code et lien de participation, date de dernière modification et lien d'édition. Commence par là pour retrouver l'id d'un quiz.",
       inputSchema: {
         recherche: z.string().optional().describe('Facultatif : mot ou partie du titre à rechercher (insensible à la casse).'),
@@ -608,7 +609,7 @@ function construireServeur(ctx: Contexte): McpServer {
       const base = 'id, titre, description, code, mode_competition, cree_le, modifie_le, charte_id, questions(type)'
       let { data, error } = await lire(`${base}, chartes(nom)`)
       if (error) ({ data, error } = await lire(base))
-      if (error) echec(error, 'lister tes quiz')
+      if (error) echec(error, 'lister tes présentations')
       const quiz = (data ?? []).map((q: Ligne) => ({
         id: q.id,
         titre: q.titre,
@@ -630,7 +631,7 @@ function construireServeur(ctx: Contexte): McpServer {
   serveur.registerTool(
     'lire_quiz',
     {
-      title: 'Lire un quiz',
+      title: 'Lire une présentation',
       description: "Renvoie un quiz complet : titre, description, charte graphique (nom), célébrations et toutes les questions dans l'ordre (numéro, type, énoncé, propositions, bonnes réponses en indices base 0, exercice (trous, relier, classer, erreur), deux_tours, durée, explication, et adresses publiques des photos : photo_question, photos_propositions). Le numéro d'une question (à partir de 1) sert aux outils de modification.",
       inputSchema: { quiz_id: idQuiz },
       annotations: lecture,
@@ -661,7 +662,7 @@ function construireServeur(ctx: Contexte): McpServer {
   serveur.registerTool(
     'creer_quiz',
     {
-      title: 'Créer un quiz',
+      title: 'Créer une présentation',
       description: `Crée un quiz complet avec ses questions en une seule fois. Tout est vérifié avant l'écriture : en cas de problème rien n'est créé et la liste des corrections à faire est renvoyée. Au plus ${LIMITES.questionsParQuiz} questions. Charte graphique facultative (paramètre charte, voir lister_chartes). Pas de photos à la création : ajoute-les ensuite avec ajouter_photo_question / definir_photos_propositions. Renvoie l'id, le lien d'édition et un résumé.`,
       inputSchema: {
         titre: z.string().describe(`Titre du quiz, ${LIMITES.titre} caractères maximum.`),
@@ -681,7 +682,7 @@ function construireServeur(ctx: Contexte): McpServer {
       erreurs.push(...d.erreurs)
       const qs = validerQuestions(a.questions)
       erreurs.push(...qs.erreurs)
-      if (qs.lignes.length > LIMITES.questionsParQuiz) erreurs.push(`Trop de questions (${qs.lignes.length}) : ${LIMITES.questionsParQuiz} au maximum par quiz.`)
+      if (qs.lignes.length > LIMITES.questionsParQuiz) erreurs.push(`Trop de questions (${qs.lignes.length}) : ${LIMITES.questionsParQuiz} au maximum par présentation.`)
       const c = validerCelebrations(a.celebrations, Array.isArray(a.questions) ? a.questions.length : undefined)
       erreurs.push(...c.erreurs)
       if (erreurs.length > 0) rapport(erreurs)
@@ -692,7 +693,7 @@ function construireServeur(ctx: Contexte): McpServer {
         .insert({ formateur_id: ctx.uid, titre: t.valeur, description: d.valeur, celebrations: c.valeur, mode_competition: a.mode_competition === true, charte_id: charteId })
         .select('id, code')
         .single()
-      if (error || !quiz) echec(error, 'créer le quiz')
+      if (error || !quiz) echec(error, 'créer la présentation')
 
       const lignes = qs.lignes.map((l, i) => ({ ...l, quiz_id: quiz.id, ordre: i + 1 }))
       const { error: errQ } = await ctx.sb.from('questions').insert(lignes)
@@ -714,7 +715,7 @@ function construireServeur(ctx: Contexte): McpServer {
           nb_celebrations: c.valeur.length,
           questions_sans_explication: lignes.filter((l) => !l.explication).length,
         },
-        suite: "Tu peux ajouter des photos avec ajouter_photo_question / definir_photos_propositions. Le formateur peut relire le quiz et lancer la session depuis le lien d'édition.",
+        suite: "Tu peux ajouter des photos avec ajouter_photo_question / definir_photos_propositions. Le formateur peut relire la présentation et lancer la session depuis le lien d'édition.",
       }
     }),
   )
@@ -738,10 +739,10 @@ function construireServeur(ctx: Contexte): McpServer {
       const nouvelles = validerQuestions(a.questions, (a.position ?? existantes.length + 1))
       const erreurs = [...nouvelles.erreurs]
       const total = existantes.length + nouvelles.lignes.length
-      if (total > LIMITES.questionsParQuiz) erreurs.push(`Le quiz aurait ${total} questions : ${LIMITES.questionsParQuiz} au maximum.`)
+      if (total > LIMITES.questionsParQuiz) erreurs.push(`La présentation aurait ${total} questions : ${LIMITES.questionsParQuiz} au maximum.`)
       const position = a.position ?? existantes.length + 1
       if (!Number.isInteger(position) || position < 1 || position > existantes.length + 1) {
-        erreurs.push(`« position » doit être entre 1 et ${existantes.length + 1} (le quiz a ${existantes.length} question(s)).`)
+        erreurs.push(`« position » doit être entre 1 et ${existantes.length + 1} (la présentation a ${existantes.length} question(s)).`)
       }
       if (erreurs.length > 0) rapport(erreurs)
 
@@ -867,7 +868,7 @@ function construireServeur(ctx: Contexte): McpServer {
       const questions = await chargerQuestions(ctx, a.quiz_id)
       const n = questions.length
       const ok = Array.isArray(a.ordre) && a.ordre.length === n && new Set(a.ordre).size === n && a.ordre.every((x) => Number.isInteger(x) && x >= 1 && x <= n)
-      if (!ok) refuser(`« ordre » doit contenir chaque numéro de 1 à ${n} exactement une fois (le quiz a ${n} question(s)), par exemple [${Array.from({ length: n }, (_, i) => i + 1).join(',')}].`)
+      if (!ok) refuser(`« ordre » doit contenir chaque numéro de 1 à ${n} exactement une fois (la présentation a ${n} question(s)), par exemple [${Array.from({ length: n }, (_, i) => i + 1).join(',')}].`)
       const lignes: Ligne[] = a.ordre.map((ancien, i) => ({ ...questions[ancien - 1], ordre: i + 1 }))
       await ecrireOrdre(ctx, lignes, 'réordonner les questions')
       await toucherQuiz(ctx, a.quiz_id)
@@ -879,7 +880,7 @@ function construireServeur(ctx: Contexte): McpServer {
   serveur.registerTool(
     'modifier_quiz',
     {
-      title: 'Modifier le quiz',
+      title: 'Modifier la présentation',
       description: "Modifie le titre, la description, les célébrations, le mode compétition ou la charte graphique d'un quiz (seuls les champs fournis changent). Description : null ou vide pour l'effacer. Célébrations : la liste fournie REMPLACE l'ancienne ([] pour tout retirer).",
       inputSchema: {
         quiz_id: idQuiz,
@@ -911,14 +912,14 @@ function construireServeur(ctx: Contexte): McpServer {
         erreurs.push(...c.erreurs)
         maj.celebrations = c.valeur
         const nb = (await chargerQuestions(ctx, a.quiz_id)).length
-        if (c.valeur.some((x) => x.apres_question > nb)) avertissement = `Certaines célébrations sont placées après une question qui n'existe pas encore (le quiz a ${nb} question(s)) : elles ne s'afficheront pas tant que la question n'existe pas.`
+        if (c.valeur.some((x) => x.apres_question > nb)) avertissement = `Certaines célébrations sont placées après une question qui n'existe pas encore (la présentation a ${nb} question(s)) : elles ne s'afficheront pas tant que la question n'existe pas.`
       }
       if (typeof a.mode_competition === 'boolean') maj.mode_competition = a.mode_competition
       if (erreurs.length > 0) rapport(erreurs)
       if (a.charte !== undefined) maj.charte_id = await resoudreCharte(ctx, a.charte)
       if (Object.keys(maj).length === 0) refuser('Aucun champ à modifier : fournis titre, description, celebrations, mode_competition ou charte.')
       const { error } = await ctx.sb.from('quiz').update(maj).eq('id', a.quiz_id).eq('formateur_id', ctx.uid)
-      if (error) echec(error, 'modifier le quiz')
+      if (error) echec(error, 'modifier la présentation')
       return { resultat: 'Quiz modifié.', champs_modifies: Object.keys(maj), ...(avertissement ? { avertissement } : {}), lien_edition: lienQuiz(a.quiz_id) }
     }),
   )
@@ -1195,7 +1196,7 @@ function trouverQuestion(questions: Ligne[], ref: number | string): Ligne {
   else if (/^\d+$/.test(ref.trim())) numero = Number(ref.trim())
   if (numero !== null) {
     const q = questions[numero - 1]
-    if (!q || !Number.isInteger(numero) || numero < 1) refuser(`Il n'y a pas de question numéro ${numero} : le quiz a ${questions.length} question(s), numérotées de 1 à ${questions.length}.`)
+    if (!q || !Number.isInteger(numero) || numero < 1) refuser(`Il n'y a pas de question numéro ${numero} : la présentation a ${questions.length} question(s), numérotées de 1 à ${questions.length}.`)
     return q
   }
   const q = questions.find((x) => x.id === ref)

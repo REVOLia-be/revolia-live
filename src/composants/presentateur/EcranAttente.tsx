@@ -35,11 +35,11 @@ export default function EcranAttente({ etat, participants: tous }: Props) {
       <header className="flex min-w-0 items-start justify-between gap-[2vw]">
        <div className="min-w-0 flex-1">
         {/* Titre long : la police se réduit pour que tout le titre reste visible (jamais coupé). */}
-        <p className="font-titre text-[0.42em] !font-extrabold uppercase tracking-[0.1em] text-pAccent">{t('Rejoins le quiz', 'Rejoignez le quiz')}</p>
+        <p className="font-titre text-[0.42em] !font-extrabold uppercase tracking-[0.1em] text-pAccent">{t('Rejoins la session', 'Rejoignez la session')}</p>
         <ContenuAjuste cle={`titre-${etat.titre}`} plancherEm={0.85} className="max-h-[20vh]">
           {() => <h1 data-texte-principal className="text-[1.15em] !font-black leading-[1.02] [overflow-wrap:anywhere]">{etat.titre}</h1>}
         </ContenuAjuste>
-        {etat.competition && <p className="mt-[0.6vh] text-[0.5em] font-semibold text-pAccent">Quiz avec points : les premiers pseudos seront affichés.</p>}
+        {etat.competition && <p className="mt-[0.6vh] text-[0.5em] font-semibold text-pAccent">Session avec points : les premiers pseudos seront affichés.</p>}
        </div>
        <Mascotte etat="bienvenue" taille="13vh" anime className="shrink-0" />
       </header>

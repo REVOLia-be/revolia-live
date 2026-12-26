@@ -69,6 +69,16 @@ Téléphone : fond blanc, texte encre, gros boutons violets ; bonne réponse en 
 
 Voir `docs/SPEC-SCENE-VIVANTE.md`. Animations de l'écran projeté : une lumière par participant (arrivée, décompte, question, révélation, podium, bilan, image finale). Lumières identiques dans les résultats, aucune bibliothèque, version calme et son réglables sur la projection. Les téléphones attendent le signal de l'écran avant de montrer la bonne réponse. Carte des idées (question ouverte) : la fonction Edge `ranger-idees` envoie les réponses, sans pseudo, à Claude pour les regrouper ; le formateur relit toujours avant de projeter.
 
+## Vocabulaire à l'écran (choix de JF, 26/12/2026)
+
+« Quiz » n'apparaît plus à l'écran : le produit réunit slides, questions, exercices et ateliers.
+- **Présentation** : ce que le formateur prépare (« Mes présentations », onglet « Déroulé »).
+- **Session** : un passage en direct devant un groupe (« Mes sessions »). C'est aussi le mot des participants (« Rejoins la session »).
+- **Séance** : une date de formation du suivi client et du planning, jamais un passage en direct.
+- Dans le déroulé : slide, question, exercice, atelier.
+
+Dans le code, la base, les adresses et les outils du connecteur, le nom historique `quiz` reste : ne pas le renommer (liens, QR codes et usages existants).
+
 ## Conventions
 
 - Tutoiement, vocabulaire non technique, messages d'erreur qui disent ce qui s'est passé et quoi faire. Jamais de code d'erreur brut.

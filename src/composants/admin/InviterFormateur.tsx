@@ -124,7 +124,7 @@ export default function InviterFormateur({ accueil, recharger }: { accueil: Accu
               </p>
             ) : /@.+\../.test(email) && (
               <p className="rounded-champ bg-selectionDoux px-4 py-3 text-base">
-                <b className="font-semibold">Pas de fiche « Formateurs » à cette adresse.</b> Cette personne pourra créer et animer des quiz, mais pas relier son agenda ni indiquer ses jours. Pour tout ouvrir, crée sa fiche dans Notion avec cette adresse.
+                <b className="font-semibold">Pas de fiche « Formateurs » à cette adresse.</b> Cette personne pourra créer et animer des présentations, mais pas relier son agenda ni indiquer ses jours. Pour tout ouvrir, crée sa fiche dans Notion avec cette adresse.
               </p>
             )}
           </div>

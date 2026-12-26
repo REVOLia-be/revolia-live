@@ -164,8 +164,8 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
       <div className="flex flex-wrap items-end gap-4">
         <div className="mr-auto min-w-[14rem] flex-1">
           <p className="surtitre text-gris">Espace formateur</p>
-          <h1 className="text-4xl">Mes quiz</h1>
-          <p className="mt-1 text-base text-gris">Prépare tes quiz ici, puis lance-les devant ton groupe.</p>
+          <h1 className="text-4xl">Mes présentations</h1>
+          <p className="mt-1 text-base text-gris">Prépare tes présentations ici, puis lance-les devant ton groupe.</p>
         </div>
         <div className="flex flex-col gap-1 sm:items-end">
           <div className="flex flex-wrap items-center gap-3">
@@ -175,10 +175,10 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
               disabled={creation}
               className="min-h-[44px] px-2 text-base font-semibold text-vertFonce underline underline-offset-4 disabled:text-gris"
             >
-              {creation ? 'Création…' : 'Quiz de démonstration'}
+              {creation ? 'Création…' : 'Démonstration'}
             </button>
             <Bouton type="button" variante="secondaire" onClick={() => void creerNouveau()} disabled={creation} className="!w-auto min-h-[44px] px-5 !text-base">
-              + Nouveau quiz
+              + Nouvelle présentation
             </Bouton>
             <Bouton type="button" variante="secondaire" onClick={() => void creerNouveau(true)} disabled={creation} aria-describedby="aide-atelier" className="!w-auto min-h-[44px] px-5 !text-base">
               + Nouvel atelier
@@ -212,7 +212,7 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
               onChange={(e) => setTri(e.target.value as Tri)}
               className="min-h-[44px] rounded-champ border border-trait bg-blanc px-3 text-base font-normal text-vertFonce"
             >
-              <option value="recent">Modifiés récemment</option>
+              <option value="recent">Modifiées récemment</option>
               <option value="titre">Titre (A → Z)</option>
             </select>
           </label>
@@ -231,11 +231,11 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
       {quiz === null && !erreur && <p className="text-lg">Un instant…</p>}
       {quiz?.length === 0 && (
         <Carte>
-          <p className="text-lg">Tu n'as pas encore de quiz. Crée un nouveau quiz, ou le quiz de démonstration pour essayer.</p>
+          <p className="text-lg">Tu n'as pas encore de présentation. Crée une nouvelle présentation, ou la démonstration pour essayer.</p>
         </Carte>
       )}
       {quiz && quiz.length > 0 && visibles?.length === 0 && (
-        <p className="text-lg">Aucun quiz ne correspond à « {filtre.trim()} ».</p>
+        <p className="text-lg">Aucune présentation ne correspond à « {filtre.trim()} ».</p>
       )}
       {visibles && visibles.length > 0 && vue === 'liste' && (
         <ul className="flex flex-col gap-3">
@@ -333,7 +333,7 @@ function LigneListeQuiz({
             )}
             {quiz.mode_competition && <> · Compétition</>}
             {quiz.charte_nom && <> · Charte {quiz.charte_nom}</>}
-            {date && <> · Modifié le {date}</>}
+            {date && <> · Modifiée le {date}</>}
           </p>
         </div>
         <div className="flex items-center gap-2">

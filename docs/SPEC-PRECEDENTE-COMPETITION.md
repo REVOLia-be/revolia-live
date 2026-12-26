@@ -51,7 +51,7 @@ L'outil reste **coopératif par défaut**. Le mode compétition est un choix exp
 - Export CSV (formateur) : colonne `points` par réponse.
 
 ### Interface
-- Éditeur du quiz : interrupteur « Mode compétition (points + classement) » avec l'explication : « Les participants gagnent des points (bonne réponse + rapidité). Le top 5 est projeté ; chacun voit son score et son rang sur son téléphone. Désactivé, le quiz reste 100 % coopératif. » Badge « Compétition » sur la carte du quiz dans Mes quiz.
+- Éditeur du quiz : interrupteur « Mode compétition (points + classement) » avec l'explication : « Les participants gagnent des points (bonne réponse + rapidité). Le top 5 est projeté ; chacun voit son score et son rang sur son téléphone. Désactivé, le quiz reste 100 % coopératif. » Badge « Compétition » sur la carte du quiz dans Mes présentations.
 - Écran projeté, en résultats : bouton « Classement » (et touche « suivant » : résultats → classement → question suivante, quand le mode est actif). Écran classement : top 5 animé (barres ou cartes, pseudo + score, 1re place mise en valeur), sans afficher les autres. Bilan : podium (3 premières places en marches, 4e et 5e en dessous) **puis** la jauge/mentions habituelles.
 - Téléphone : en résultats, « +840 points » (ou « 0 point cette fois — la prochaine sera la bonne ! ») et « Ton score : 2 340 · Tu es 4e sur 23 ». Au bilan : score final et rang. Ton toujours bienveillant, aucune couleur rouge.
 - Rapport par email : inchangé (pas de points).

@@ -115,7 +115,7 @@ function Document({ rapport }: { rapport: RapportComplet }) {
         <div className="relative z-10 mx-auto max-w-[880px]">
           <LogoMarque variante="clair" className="h-9 md:h-11" />
           <p className="mt-16 text-xs font-semibold uppercase tracking-[0.16em] text-vertClair md:mt-24 print:mt-[150px]">
-            Rapport de quiz{prenom && ` · pour ${prenom}`}
+            Rapport de session{prenom && ` · pour ${prenom}`}
           </p>
           <h1 className="mb-2 mt-3.5 text-[40px] leading-[1.12] [overflow-wrap:anywhere] md:text-[64px] print:text-[46px]">{rapport.quiz_titre}</h1>
           <p className="mt-[18px] flex flex-wrap gap-x-[22px] gap-y-1.5 text-[15px] text-blancDoux md:text-base">

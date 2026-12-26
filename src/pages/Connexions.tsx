@@ -145,7 +145,7 @@ function ListeApplications({ estAdmin }: { estAdmin: boolean }) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <h1 className="text-4xl">Applications connectées</h1>
-      <p className="-mt-4 text-base text-gris">Relie Claude ou ChatGPT à ton espace, pour créer et modifier tes quiz en leur parlant.</p>
+      <p className="-mt-4 text-base text-gris">Relie Claude ou ChatGPT à ton espace, pour créer et modifier tes présentations en leur parlant.</p>
 
       <Carte className="flex flex-col gap-4">
         <h2 className="text-2xl">Connecter une application</h2>

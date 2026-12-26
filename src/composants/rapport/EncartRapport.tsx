@@ -32,8 +32,8 @@ type Phase =
 
 const mention90 = (t: (tu: string, vous: string) => string) =>
   t(
-    "Ton email sert uniquement à t'envoyer ce rapport. Il est supprimé avec les données du quiz après 90 jours.",
-    "Votre email sert uniquement à vous envoyer ce rapport. Il est supprimé avec les données du quiz après 90 jours.",
+    "Ton email sert uniquement à t'envoyer ce rapport. Il est supprimé avec les données de la session après 90 jours.",
+    "Votre email sert uniquement à vous envoyer ce rapport. Il est supprimé avec les données de la session après 90 jours.",
   )
 
 function Confidentialite({ url }: { url: string | null }) {
@@ -139,7 +139,7 @@ export default function EncartRapport({ sessionId, rapport }: { sessionId: strin
           Renvoyer le rapport
         </button>
         <p className="text-xs leading-relaxed text-sourdine">
-          {t('Ton email est supprimé avec les données du quiz après 90 jours.', 'Votre email est supprimé avec les données du quiz après 90 jours.')}
+          {t('Ton email est supprimé avec les données de la session après 90 jours.', 'Votre email est supprimé avec les données de la session après 90 jours.')}
           <Confidentialite url={rapport.url_confidentialite} />
         </p>
       </section>
@@ -150,7 +150,7 @@ export default function EncartRapport({ sessionId, rapport }: { sessionId: strin
   return (
     <section aria-labelledby="titre-rapport" className={base}>
       <h2 id="titre-rapport" className="text-xl leading-snug text-bleuViolet">
-        {t('Veux-tu recevoir le rapport de ton quiz par email ?', 'Voulez-vous recevoir le rapport de votre quiz par email ?')}
+        {t('Veux-tu recevoir le rapport de ta session par email ?', 'Voulez-vous recevoir le rapport de votre session par email ?')}
       </h2>
       <p className="mb-4 mt-1 text-base text-sourdine">
         {t('Tes réponses, les bonnes réponses et le « Pourquoi ? », à relire quand tu veux.', 'Vos réponses, les bonnes réponses et le « Pourquoi ? », à relire quand vous voulez.')}

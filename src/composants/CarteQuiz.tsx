@@ -4,7 +4,7 @@ import Bouton from './Bouton'
 import Photo from './Photo'
 import PanneauLancement from './edition/PanneauLancement'
 
-// Carte d'un quiz (vue galerie), partagée entre « Mes quiz » et l'administration.
+// Carte d'un quiz (vue galerie), partagée entre « Mes présentations » et l'administration.
 // Seuls les boutons de la carte se prennent au clavier : la carte elle-même n'est pas un lien.
 
 export interface DonneesCarteQuiz {
@@ -159,7 +159,7 @@ export default function CarteQuiz({
 
         <p className="text-sm text-gris">
           {auteur && <>Auteur : {auteur}<br /></>}
-          {date ? `Modifié le ${date}` : 'Jamais modifié'}
+          {date ? `Modifiée le ${date}` : 'Jamais modifiée'}
         </p>
 
         <div className="mt-auto flex items-center gap-2 pt-1">
@@ -196,7 +196,7 @@ export default function CarteQuiz({
         {confirmer && (
           <div className="flex flex-col gap-3 rounded-champ border border-trait bg-fond p-4">
             <p className="text-base font-semibold">
-              Supprimer « {quiz.titre} »{auteur ? `, le quiz de ${auteur},` : ''} et {auteur ? 'toutes ses questions' : 'ses questions'} ? Cette action est définitive.
+              Supprimer « {quiz.titre} »{auteur ? `, la présentation de ${auteur},` : ''} et {auteur ? 'toutes ses questions' : 'ses questions'} ? Cette action est définitive.
             </p>
             <div className="flex flex-col gap-2">
               <Bouton type="button" className="min-h-[44px] text-base" onClick={supprimer} disabled={occupe}>
