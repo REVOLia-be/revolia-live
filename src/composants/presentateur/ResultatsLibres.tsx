@@ -60,7 +60,8 @@ interface Reglage extends Disposition {
   px: number | null
 }
 
-function MurDeCartes({ resultats, dense }: Pick<Props, 'resultats' | 'dense'>) {
+/** `pilote` : un écran qui contient le mur choisit la page et reçoit leur nombre (carte des idées). Sinon le mur se pilote seul. */
+export function MurDeCartes({ resultats, dense, pilote }: Pick<Props, 'resultats' | 'dense'> & { pilote?: { page: number; surPages: (pages: number) => void } }) {
   const { masquerReponse } = useMasquage()
   const reponses = resultats.reponses ?? []
   const total = reponses.length
@@ -120,20 +121,24 @@ function MurDeCartes({ resultats, dense }: Pick<Props, 'resultats' | 'dense'>) {
       }
     }
     if (!retenu) {
-      // Même la disposition la plus serrée (encore lisible) ne suffit pas : on pagine avec elle.
-      const d = candidates[candidates.length - 1]
-      appliquer(d)
-      let bas = 1
-      let haut = total - 1
-      while (bas < haut) {
-        const milieu = Math.ceil((bas + haut) / 2)
-        montrer(0, milieu)
-        if (tient()) bas = milieu
-        else haut = milieu - 1
+      // Même la disposition la plus serrée (encore lisible) ne suffit pas : on pagine, avec celle qui montre le plus de réponses
+      // à la fois. Des textes longs tiennent parfois mieux dans des colonnes larges ; à égalité, le texte le plus grand gagne.
+      let meilleur = { d: candidates[0], n: 0 }
+      for (const d of candidates) {
+        appliquer(d)
+        let bas = 0
+        let haut = total - 1
+        while (bas < haut) {
+          const milieu = Math.ceil((bas + haut) / 2)
+          montrer(0, milieu)
+          if (tient()) bas = milieu
+          else haut = milieu - 1
+        }
+        let n = bas
+        while (n > meilleur.n && !pagesTiennent(n)) n--
+        if (n > meilleur.n) meilleur = { d, n }
       }
-      let n = bas
-      while (n > 1 && !pagesTiennent(n)) n--
-      retenu = { ...d, parPage: n, px: basePx * 0.6 * d.echelle }
+      retenu = { ...meilleur.d, parPage: Math.max(1, meilleur.n), px: basePx * 0.6 * meilleur.d.echelle }
     }
     appliquer(retenu)
     cartes.forEach((c) => (c.style.display = '')) // l'affichage final est piloté par React (page courante)
@@ -143,7 +148,7 @@ function MurDeCartes({ resultats, dense }: Pick<Props, 'resultats' | 'dense'>) {
 
   const parPage = reglage.parPage
   const nbPages = Number.isFinite(parPage) ? Math.ceil(total / parPage) : 1
-  const pageCourante = Math.min(page, Math.max(0, nbPages - 1))
+  const pageCourante = Math.min(pilote?.page ?? page, Math.max(0, nbPages - 1))
   const debut = Number.isFinite(parPage) ? pageCourante * parPage : 0
   const fin = Number.isFinite(parPage) ? Math.min(total, debut + parPage) : total
 
@@ -152,15 +157,21 @@ function MurDeCartes({ resultats, dense }: Pick<Props, 'resultats' | 'dense'>) {
     (delta: number) => setPage((p) => (nbPages > 1 ? (Math.min(p, nbPages - 1) + delta + nbPages) % nbPages : 0)),
     [nbPages],
   )
+  const autonome = !pilote
+  const surPages = pilote?.surPages
+  useEffect(() => surPages?.(nbPages), [surPages, nbPages])
   useEffect(() => {
+    if (!autonome) return
     const ecouteur = (e: Event) => aller((e as CustomEvent<number>).detail)
     window.addEventListener('mur-page', ecouteur)
     return () => window.removeEventListener('mur-page', ecouteur)
-  }, [aller])
+  }, [aller, autonome])
   useEffect(() => {
+    if (!autonome) return
     window.dispatchEvent(new CustomEvent('mur-etat', { detail: { pages: total === 0 ? 1 : nbPages, page: pageCourante } }))
-  }, [nbPages, pageCourante, total])
-  useEffect(() => () => void window.dispatchEvent(new CustomEvent('mur-etat', { detail: { pages: 1, page: 0 } })), [])
+    // Le mur s'en va : plus de pages à faire défiler.
+    return () => void window.dispatchEvent(new CustomEvent('mur-etat', { detail: { pages: 1, page: 0 } }))
+  }, [nbPages, pageCourante, total, autonome])
 
   if (total === 0) return <p className="text-pAccent">Aucune réponse cette fois.</p>
 

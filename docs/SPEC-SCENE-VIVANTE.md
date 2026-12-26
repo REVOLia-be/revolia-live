@@ -12,6 +12,7 @@ Demande de JF du 25/12/2026. Une seule idée : **chaque participant est une lumi
 6. **Podium** (mode compétition seulement) : 5e et 4e, 3e, 2e, puis la salle s'assombrit, un silence, et la première marche monte d'un seul élan. À égalité, même marche et même moment.
 7. **Bilan** : les lumières remplissent la jauge une par une, les chiffres montent l'un après l'autre.
 8. **Image finale** (dernière section du bilan) : les réponses de la séance forment leur nombre, puis le caméléon (le nom de l'organisme sous une charte partenaire), et chaque prénom s'allume autour.
+9. **Carte des idées** (question ouverte, facultatif) : des réponses apparaissent en désordre, se changent en lumières, puis les lumières se rassemblent idée par idée. Voir plus bas.
 
 ## Règles
 
@@ -38,6 +39,33 @@ Demande de JF du 25/12/2026. Une seule idée : **chaque participant est une lumi
 | `src/lib/reglageScene.ts`, `src/lib/sons.ts` | Réglages mémorisés, sons |
 
 Le signal (canal temps réel `revelation-<session>`) contient seulement l'identifiant de la question, jamais la réponse. S'il n'arrive pas, le téléphone se débloque seul après la durée prévue.
+
+## Carte des idées
+
+Pour une question ouverte, une fois les réponses à l'écran (au moins 4) :
+
+1. **Ranger par idées** (régie, ou barre de la projection avec un seul écran) : la question et les réponses partent chez Claude Sonnet, qui propose 2 à 7 idées avec un titre. JF a choisi Claude plutôt qu'un modèle local le 25/12/2026, après comparaison (un petit modèle local confond des avis contraires, ou demande 3 Go sur l'ordinateur).
+2. **Relire** : dans la régie, le formateur change un titre, déplace une réponse, crée ou réunit des idées. Rien n'est projeté avant son clic.
+3. **Projeter la carte** : une île par idée, une lumière par réponse. Puis « Idée suivante » montre toutes les réponses d'une idée. « Revenir aux réponses » rend l'affichage habituel.
+
+À savoir :
+
+- **Confidentialité** : aucun pseudo ni identifiant n'est envoyé, seulement la question et les textes numérotés. Un participant peut toutefois avoir écrit un nom dans sa réponse. Les réponses masquées ne partent pas.
+- **Coût** : environ 2 centimes pour 20 à 30 réponses, 7 centimes pour 100 réponses longues. 6 demandes au plus par question.
+- **Panne** (Claude indisponible, délai dépassé, réponse illisible) : un message au formateur, et les réponses restent affichées comme d'habitude.
+- Une réponse oubliée par Claude, ou démasquée ensuite, va dans « Autres idées » : personne ne disparaît. Une réponse masquée quitte la carte tout de suite.
+- Le pied de la carte dit toujours « Idées regroupées avec l'aide de l'IA ».
+- Animation jouée une seule fois, « Suivant » la termine. Version calme : points immobiles.
+
+| Fichier | Rôle |
+|---|---|
+| `supabase/migrations/20261226120000_cartes_idees.sql` | Table `cartes_idees` (illisible en direct) et ses fonctions, réservées au formateur de la session |
+| `supabase/functions/ranger-idees/` | L'appel à Claude (`index.ts`), la consigne et le contrôle du résultat (`idees.ts`) |
+| `src/lib/idees.ts` | L'état de la carte, partagé par la régie et la projection |
+| `src/composants/regie/CarteIdeesRegie.tsx` | La relecture |
+| `src/composants/presentateur/CarteIdees.tsx` | L'affichage projeté et son animation |
+
+Ordre de mise en ligne : la migration, la fonction Edge `ranger-idees` (`verify_jwt = true`, secret `ANTHROPIC_API_KEY` déjà posé pour `generer-questions`), puis le site.
 
 ## Limites connues
 

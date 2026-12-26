@@ -4,8 +4,8 @@
 import { useEffect, useRef, useState } from 'react'
 import Bouton from '../Bouton'
 import Carte from '../Carte'
+import { demanderAClaude } from '../../lib/demanderAClaude'
 import { messageErreur } from '../../lib/erreurs'
-import { supabase } from '../../lib/supabase'
 import ResumeExercice from '../exercices/ResumeExercice'
 import { estExercice, type ExerciceAuteur } from '../../lib/exercices'
 import { TYPES, estSondage, type QuestionEdition, type TypeQuestion } from './modele'
@@ -85,35 +85,7 @@ function lireEnBase64(fichier: File): Promise<string> {
   })
 }
 
-// La fonction serveur renvoie { error: "phrase en français" } : on la récupère telle quelle.
-async function messageDepuisFonction(erreur: unknown): Promise<string> {
-  const contexte = (erreur as { context?: unknown } | null)?.context
-  if (contexte instanceof Response) {
-    try {
-      const corps = await contexte.json()
-      if (typeof corps?.error === 'string' && corps.error) return corps.error
-    } catch {
-      /* corps illisible : message générique ci-dessous */
-    }
-    return "Le service de proposition n'a pas répondu comme prévu. Réessaie dans un instant."
-  }
-  return messageErreur(erreur)
-}
-
 const niveauSuperieur = (n: Niveau): Niveau => (n === 'decouverte' ? 'intermediaire' : 'expert')
-
-// Note la consommation de jetons pour le journal d'utilisation. Silencieux : un échec ne gêne jamais le formateur.
-async function journaliser(usage: { input_tokens?: number; output_tokens?: number } | undefined) {
-  if (!usage) return
-  try {
-    await supabase.rpc('journaliser_generation', {
-      p_tokens_entree: usage.input_tokens,
-      p_tokens_sortie: usage.output_tokens,
-    })
-  } catch {
-    /* journalisation ratée : on ignore */
-  }
-}
 
 interface Props {
   onAjouter: (questions: QuestionEdition[]) => void
@@ -169,11 +141,7 @@ export default function PanneauPropositions({ onAjouter, onFermer }: Props) {
     setEnCours(true)
     try {
       const contenu = source === 'pdf' ? { pdf_base64: await lireEnBase64(fichier as File), nom_fichier: fichier?.name } : { texte: texte.trim() }
-      const { data, error } = await supabase.functions.invoke('generer-questions', {
-        body: { ...contenu, nombre, types, niveau, consignes: consignes.trim() || undefined },
-      })
-      if (error) throw new Error(await messageDepuisFonction(error))
-      void journaliser(data?.usage)
+      const data = await demanderAClaude<{ questions?: unknown; question?: unknown }>('generer-questions', { ...contenu, nombre, types, niveau, consignes: consignes.trim() || undefined })
       const recues = (data?.questions ?? []) as Proposition[]
       if (recues.length === 0) throw new Error("Claude n'a rien proposé cette fois. Réessaie, ou précise tes consignes.")
       setLignes(recues.map((p) => ({ cle: crypto.randomUUID(), courante: p, durcissement: false, statut: 'a_traiter' })))
@@ -205,11 +173,7 @@ export default function PanneauPropositions({ onAjouter, onFermer }: Props) {
   async function durcir(l: Ligne) {
     modifierLigne(l.cle, { durcissement: true, erreur: undefined })
     try {
-      const { data, error } = await supabase.functions.invoke('generer-questions', {
-        body: { mode: 'durcir', question: l.courante, niveau_cible: niveauSuperieur(l.courante.niveau) },
-      })
-      if (error) throw new Error(await messageDepuisFonction(error))
-      void journaliser(data?.usage)
+      const data = await demanderAClaude<{ questions?: unknown; question?: unknown }>('generer-questions', { mode: 'durcir', question: l.courante, niveau_cible: niveauSuperieur(l.courante.niveau) })
       if (!data?.question) throw new Error("Claude n'a pas pu durcir cette question. Réessaie.")
       modifierLigne(l.cle, { courante: data.question as Proposition, precedente: l.courante, durcissement: false })
     } catch (e) {
