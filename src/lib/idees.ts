@@ -125,6 +125,8 @@ export function useCarteIdees(etat: EtatSession | null) {
   const carte = question && lue?.question === question ? lue.carte : undefined
   const idees = useMemo(() => (carte ? ideesVisibles(carte.groupes, reponses ?? []) : []), [carte, reponses])
   return {
+    /** Les résultats d'une question ouverte sont à l'écran : la carte est proposée, ou on dit pourquoi elle ne l'est pas. */
+    proposee: Boolean(question),
     /** Une question ouverte est à l'écran, avec assez de réponses pour une carte. */
     possible: (reponses?.length ?? 0) >= MIN_REPONSES,
     /** Lecture en cours : on ne sait pas encore s'il y a une carte. */

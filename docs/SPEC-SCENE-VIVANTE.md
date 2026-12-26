@@ -44,7 +44,7 @@ Le signal (canal temps réel `revelation-<session>`) contient seulement l'identi
 
 Pour une question ouverte, une fois les réponses à l'écran (au moins 4) :
 
-1. **Ranger par idées** (régie, ou barre de la projection avec un seul écran) : la question et les réponses partent chez Claude Sonnet, qui propose 2 à 7 idées avec un titre. JF a choisi Claude plutôt qu'un modèle local le 25/12/2026, après comparaison (un petit modèle local confond des avis contraires, ou demande 3 Go sur l'ordinateur).
+1. **Ranger par idées** (régie, ou barre de la projection avec un seul écran) : la question et les réponses partent chez Claude Sonnet, qui propose 2 à 7 idées avec un titre. JF a choisi Claude plutôt qu'un modèle local le 25/12/2026, après comparaison (un petit modèle local confond des avis contraires, ou demande 3 Go sur l'ordinateur). Sous 4 réponses affichées, le bouton reste visible mais inactif, et dit pourquoi (essai de JF du 26/12/2026 : le bouton caché ne s'expliquait pas).
 2. **Relire** : dans la régie, le formateur change un titre, déplace une réponse, crée ou réunit des idées. Rien n'est projeté avant son clic.
 3. **Projeter la carte** : une île par idée, une lumière par réponse. Puis « Idée suivante » montre toutes les réponses d'une idée. « Revenir aux réponses » rend l'affichage habituel.
 

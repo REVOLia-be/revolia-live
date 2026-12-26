@@ -254,7 +254,7 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
             </div>
           </Bloc>
 
-          {carte.possible && (
+          {carte.proposee && (
             <Bloc titre="Carte des idées" aide="Facultatif : pour voir d'un coup d'œil ce que dit la salle.">
               <CarteIdeesRegie key={etat.question?.id} carte={carte} nbReponses={etat.resultats?.reponses?.length ?? 0} />
             </Bloc>
