@@ -308,6 +308,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
       pilotage={pilotage}
       carte={carte}
       slides={cleDiapo ? { codeVisible, changerCode: (v) => (setCodeVisible(v), memoriserCodeVisible(v)) } : null}
+      codeEnBas={etat.etat === 'attente' && !cleDiapo && !position}
     />
   )
   const prets = position?.genre === 'prets' ? position.avant : null
@@ -388,6 +389,7 @@ function BarreCommandes({
   pilotage,
   carte,
   slides,
+  codeEnBas,
 }: {
   sessionId: string
   regieVue: number
@@ -398,6 +400,8 @@ function BarreCommandes({
   carte: CarteIdeesSession
   /** Pendant une slide : le petit code affiché dans le coin. */
   slides: { codeVisible: boolean; changerCode: (visible: boolean) => void } | null
+  /** Écran d'attente : le code de la session est en bas à gauche, la barre reste à droite pour ne pas le cacher. */
+  codeEnBas: boolean
 }) {
   const retour = useRetourFin()
   const calme = useAnimationsCalmes()
@@ -449,7 +453,7 @@ function BarreCommandes({
         data-barre-commandes
         onMouseEnter={() => setSurvol(true)}
         onMouseLeave={() => setSurvol(false)}
-        className="pointer-events-auto flex max-w-full flex-col gap-2 rounded-carte border-2 border-pTrait bg-pCarte px-3 py-2 text-pSurCarte shadow-lg"
+        className={`pointer-events-auto flex ${codeEnBas ? 'max-w-[54vw]' : 'max-w-full'} flex-col gap-2 rounded-carte border-2 border-pTrait bg-pCarte px-3 py-2 text-pSurCarte shadow-lg`}
         style={{ fontSize: 'max(15px, 1.9vh)' }}
       >
         {message && (

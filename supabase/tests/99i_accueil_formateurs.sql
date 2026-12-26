@@ -31,6 +31,7 @@ select test.doit_echouer('select public.formateur_afficher_accueil(false)', 'for
 select test.doit_echouer('select * from public.formateurs_invitations', 'permission');
 select test.doit_echouer('select * from public.formateurs_accueil', 'permission');
 select test.doit_echouer('select public.accueil_etapes(auth.uid())', 'permission');
+select test.doit_echouer('select public.question_de_demonstration(''x'')', 'permission');
 select test.verifier(not public.formateur_accepter_invitation(), 'sans invitation : pas formateur');
 
 -- ===== 2. Inviter =====
@@ -73,8 +74,15 @@ insert into public.questions (quiz_id, ordre, type, enonce) values
   ('b0000000-0000-0000-0000-000000000001', 3, 'ouverte', 'Quelle bonne habitude avoir avec une réponse de l''IA ?'),
   ('b0000000-0000-0000-0000-000000000002', 1, 'ouverte', 'Un ?'), ('b0000000-0000-0000-0000-000000000002', 2, 'ouverte', 'Deux ?');
 select test.verifier(test.ac_etapes() = 'profil', 'ni la démonstration, ni deux questions, ne comptent');
+begin;
+insert into public.supports (quiz_id, nom, fichier, diapos) values ('b0000000-0000-0000-0000-000000000002', 'Support', auth.uid() || '/essai.html', '[{"cle":"a","titre":"Une","notes":"","empreinte":"x","masquee":false,"apres":null}]');
+select test.verifier(test.ac_etapes() = 'profil,quiz', 'des slides suffisent');
+rollback;
+update public.quiz set titre = 'Sans titre' where id = 'b0000000-0000-0000-0000-000000000002';
 insert into public.questions (quiz_id, ordre, type, enonce) values ('b0000000-0000-0000-0000-000000000002', 3, 'ouverte', 'Trois ?');
-select test.verifier(test.ac_etapes() = 'profil,quiz', 'trois questions à soi');
+select test.verifier(test.ac_etapes() = 'profil', 'modèle ou brouillon sans titre : ne compte pas encore');
+update public.quiz set titre = 'Le mien' where id = 'b0000000-0000-0000-0000-000000000002';
+select test.verifier(test.ac_etapes() = 'profil,quiz', 'trois questions à soi et un titre');
 create temp table ac_s as select (public.lancer_session('b0000000-0000-0000-0000-000000000001', false, null)->>'session_id')::uuid as id;
 reset role;
 update public.sessions set etat = 'terminee' where id = (select id from ac_s);
@@ -83,26 +91,35 @@ select test.verifier(test.ac_etapes() = 'profil,quiz', 'session sans participant
 reset role;
 insert into public.participants (session_id, utilisateur_id, pseudo) select id, '00000000-0000-0000-0000-00000000000a', 'Tel' from ac_s;
 set role authenticated;
-select test.verifier(test.ac_etapes() = 'essai,profil,quiz', 'essai terminé');
+select test.verifier(test.ac_etapes() = 'essai,profil,quiz', 'démonstration terminée : essai, pas répétition');
+create temp table ac_r as select (public.lancer_session('b0000000-0000-0000-0000-000000000002', false, null)->>'session_id')::uuid as id;
+reset role;
+insert into public.participants (session_id, utilisateur_id, pseudo) select id, '00000000-0000-0000-0000-00000000000a', 'Tel' from ac_r;
+set role authenticated;
+select test.verifier(test.ac_etapes() = 'essai,profil,quiz', 'répétition en cours : pas encore cochée');
+reset role;
+update public.sessions set etat = 'terminee' where id = (select id from ac_r);
+set role authenticated;
+select test.verifier(test.ac_etapes() = 'essai,profil,quiz,repetition', 'sa présentation menée au bout : répétition');
 create temp table ac_j as select public.suivi_formateur_creer_agenda('google') as jeton;
-select test.verifier((public.formateur_accueil()->>'agenda_en_attente')::boolean and test.ac_etapes() = 'essai,profil,quiz', 'agenda pas encore lu : en attente');
+select test.verifier((public.formateur_accueil()->>'agenda_en_attente')::boolean and test.ac_etapes() = 'essai,profil,quiz,repetition', 'agenda pas encore lu : en attente');
 reset role;
 select public.suivi_agenda_flux((select jeton from ac_j));
 set role authenticated;
-select test.verifier(test.ac_etapes() = 'agenda,essai,profil,quiz' and not (public.formateur_accueil()->>'agenda_en_attente')::boolean, 'agenda lu');
+select test.verifier(test.ac_etapes() = 'agenda,essai,profil,quiz,repetition' and not (public.formateur_accueil()->>'agenda_en_attente')::boolean, 'agenda lu');
 select public.suivi_marquer_jour(current_date + 10, 'libre');
-select test.verifier(test.ac_etapes() = 'agenda,essai,jours,profil,quiz', 'cinq étapes');
+select test.verifier(test.ac_etapes() = 'agenda,essai,jours,profil,quiz,repetition', 'tout est fait');
 select public.suivi_marquer_jour(current_date + 10, null);
 delete from public.quiz where formateur_id = auth.uid();
 reset role;
-delete from public.sessions where id = (select id from ac_s);
+delete from public.sessions where id in (select id from ac_s union select id from ac_r);
 set role authenticated;
-select test.verifier(test.ac_etapes() = 'agenda,essai,jours,profil,quiz', 'une étape faite le reste après effacement');
+select test.verifier(test.ac_etapes() = 'agenda,essai,jours,profil,quiz,repetition', 'une étape faite le reste après effacement');
 
 -- « Ne plus afficher », puis remettre : les étapes ne bougent pas.
 select test.verifier(not (public.formateur_accueil()->>'masque')::boolean, 'affichée par défaut');
 select public.formateur_afficher_accueil(false);
-select test.verifier((public.formateur_accueil()->>'masque')::boolean and test.ac_etapes() = 'agenda,essai,jours,profil,quiz', 'masquée, étapes gardées');
+select test.verifier((public.formateur_accueil()->>'masque')::boolean and test.ac_etapes() = 'agenda,essai,jours,profil,quiz,repetition', 'masquée, étapes gardées');
 select test.pf_qui('b0');
 select test.verifier(not (public.formateur_accueil()->>'masque')::boolean, 'masquée pour elle seule');
 select test.pf_qui('b1');

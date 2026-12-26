@@ -92,7 +92,9 @@ const instantane = (q: QuizEdition) => JSON.stringify(q)
 
 function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAdmin: boolean }) {
   const navigate = useNavigate()
-  const nouvelAtelier = new URLSearchParams(useLocation().search).has('atelier')
+  const parametres = new URLSearchParams(useLocation().search)
+  const nouvelAtelier = parametres.has('atelier')
+  const depart = parametres.get('depart') // « Bien démarrer » : commencer par ses slides ou par un document
   const [quiz, setQuiz] = useState<QuizEdition | null>(null)
   const [reference, setReference] = useState('') // état enregistré, pour détecter les modifications
   const idsEnBase = useRef<Set<string>>(new Set())
@@ -111,10 +113,10 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   const [auteur, setAuteur] = useState<{ id: string; email: string } | null>(null) // seulement si le quiz n'est pas à moi
   const [copieEnCours, setCopieEnCours] = useState(false)
   const [erreurCopie, setErreurCopie] = useState<string | null>(null)
-  const [panneauIA, setPanneauIA] = useState(false) // panneau « Proposer des questions »
+  const [panneauIA, setPanneauIA] = useState(depart === 'document') // panneau « Proposer des questions »
   const [selection, setSelection] = useState<string | null>(null) // question affichée au centre (l'état de toutes reste dans `quiz`)
   const [infosOuvertes, setInfosOuvertes] = useState(false) // « Informations » (titre, description)
-  const [vueMobile, setVueMobile] = useState<'liste' | 'question' | 'apercu'>('question') // téléphone : un seul panneau à la fois
+  const [vueMobile, setVueMobile] = useState<'liste' | 'question' | 'apercu'>(depart === 'slides' ? 'liste' : 'question') // téléphone : un seul panneau à la fois
   const [apercuOuvert, setApercuOuvert] = useState(() => window.matchMedia?.('(min-width: 1280px)').matches ?? true)
   const [vueApercu, setVueApercu] = useState<VueApercu>('telephone')
   const modeDefaut = useModeProjection(false)
@@ -958,7 +960,11 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                 })()
               ) : (
                 <Carte>
-                  <p className="text-lg">Cette présentation n'a pas encore de question. Ajoutes-en une avec « + Question » ou « + Atelier », ou dépose des slides avec « + Slides ».</p>
+                  <p className="text-lg">
+                    {depart === 'slides'
+                      ? 'Commence par « + Slides » et choisis ton fichier HTML. Tu glisseras ensuite tes questions entre les slides.'
+                      : "Cette présentation n'a pas encore de question. Ajoutes-en une avec « + Question » ou « + Atelier », ou dépose des slides avec « + Slides »."}
+                  </p>
                 </Carte>
               )}
             </section>
