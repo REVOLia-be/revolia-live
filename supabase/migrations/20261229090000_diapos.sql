@@ -27,8 +27,8 @@ create table public.supports_session (
   cle         text,                    -- slide montrée (ou « prets » : écran « Prêts ? » avant une question)
   pas         int not null default 0,  -- nombre d'apparitions déjà jouées sur cette slide
   avant       int,                     -- écran « Prêts ? » : numéro de la question qui va s'ouvrir
-  auteur      text,                    -- fenêtre qui a bougé en dernier : elle ignore son propre écho
-  numero      bigint not null default 0
+  etape       text,                    -- étape de la session quand la slide a été montrée
+  numero      bigint not null default 0 -- compteur partagé par les fenêtres : un message plus ancien est ignoré
 );
 
 alter table public.supports enable row level security;
@@ -95,7 +95,7 @@ revoke execute on function public.copier_support(uuid, uuid), public.quitter_dia
 -- Montrer une slide, l'écran « Prêts ? » ou revenir à l'étape de la session (p_cle null).
 -- La position est absolue : un double clic ou un message en double ne fait rien sauter.
 create or replace function public.montrer_diapo(
-  p_session uuid, p_etape text, p_cle text, p_pas int default 0, p_avant int default null, p_auteur text default null)
+  p_session uuid, p_etape text, p_cle text, p_pas int default 0, p_avant int default null, p_numero bigint default null)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 declare
   s public.sessions := public.verifier_animateur(p_session);
@@ -109,7 +109,8 @@ begin
     raise exception 'Termine d''abord la question en cours.' using errcode = '55000';
   end if;
   update public.supports_session
-     set cle = p_cle, pas = greatest(coalesce(p_pas, 0), 0), avant = p_avant, auteur = left(p_auteur, 60), numero = numero + 1
+     set cle = p_cle, pas = greatest(coalesce(p_pas, 0), 0), avant = p_avant, etape = p_etape,
+         numero = greatest(numero + 1, coalesce(p_numero, 0))
    where session_id = s.id
      and (p_cle is null or p_cle = 'prets' or exists (select 1 from jsonb_array_elements(diapos) d where d->>'cle' = p_cle));
   if not found then
@@ -162,9 +163,9 @@ begin
                        where x.fichier = o.name and s.etat <> 'terminee');
 end $$;
 
-revoke execute on function public.montrer_diapo(uuid, text, text, int, int, text), public.aller_question(uuid, text, int),
+revoke execute on function public.montrer_diapo(uuid, text, text, int, int, bigint), public.aller_question(uuid, text, int),
   public.supports_inutiles() from public, anon;
-grant execute on function public.montrer_diapo(uuid, text, text, int, int, text), public.aller_question(uuid, text, int),
+grant execute on function public.montrer_diapo(uuid, text, text, int, int, bigint), public.aller_question(uuid, text, int),
   public.supports_inutiles() to authenticated;
 
 -- -----------------------------------------------------------------------------

@@ -50,8 +50,8 @@ select test.doit_echouer_code(format('select public.aller_question(%L, %L, 1)', 
 
 -- ===== Montrer une slide =====
 call test.devenir(:'uF');
-select from public.montrer_diapo(test.s(), 'attente:', 'd1', 0, null, 'fenetre-1');
-select test.verifier(test.sur() and (test.ligne()).cle = 'd1' and (test.ligne()).numero = 1, 'slide d1 montrée');
+select from public.montrer_diapo(test.s(), 'attente:', 'd1', 0, null, 7);
+select test.verifier(test.sur() and (test.ligne()).cle = 'd1' and (test.ligne()).numero = 7 and (test.ligne()).etape = 'attente:', 'slide d1 montrée');
 select test.doit_echouer_code(format('select public.montrer_diapo(%L, %L, %L)', test.s(), 'attente:', 'd3'), 'P0002');
 select from public.montrer_diapo(test.s(), 'attente:', 'prets', 0, 1);
 select test.verifier((test.ligne()).avant = 1 and test.sur(), 'écran « Prêts ? » avant la question 1');
