@@ -15,6 +15,7 @@ import EspaceFormateur from '../composants/EspaceFormateur'
 import { Avis, BOUTON_LEGER, Choix, Compteur } from '../composants/suivi/Elements'
 import { useParametres } from '../composants/suivi/useParametres'
 import { lireEtatIA, type EtatAdministrationIA } from '../lib/administrationIA'
+import { lireReglagesApres, type ReglagesApres } from '../lib/apres'
 import { messageErreur } from '../lib/erreurs'
 import { lireEmails, lireInscriptions, lireTableau, preparerEmails, synchroniserMaintenant, type BilanContact, type EmailsSuivi, type InscriptionsAdmin, type TableauSuivi } from '../lib/suivi'
 
@@ -48,6 +49,7 @@ function Console() {
   const [tableau, setTableau] = useState<TableauSuivi | null>(null)
   const [emails, setEmails] = useState<EmailsSuivi | null>(null)
   const [inscriptions, setInscriptions] = useState<InscriptionsAdmin | null>(null)
+  const [apres, setApres] = useState<ReglagesApres | null>(null)
   const [ia, setIa] = useState<EtatAdministrationIA | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
@@ -57,12 +59,13 @@ function Console() {
 
   // Les lectures sont indépendantes : un problème d'emails ne cache pas les séances, et inversement.
   const recharger = useCallback(async () => {
-    const [t, e, i, a] = await Promise.allSettled([lireTableau(), lireEmails(), lireInscriptions(), lireEtatIA()])
+    const [t, e, i, a, x] = await Promise.allSettled([lireTableau(), lireEmails(), lireInscriptions(), lireEtatIA(), lireReglagesApres()])
     if (t.status === 'fulfilled') setTableau(t.value)
     if (e.status === 'fulfilled') setEmails(e.value)
     if (i.status === 'fulfilled') setInscriptions(i.value)
     if (a.status === 'fulfilled') setIa(a.value)
-    const echec = [t, e, i, a].find((x): x is PromiseRejectedResult => x.status === 'rejected')
+    if (x.status === 'fulfilled') setApres(x.value)
+    const echec = [t, e, i, a, x].find((r): r is PromiseRejectedResult => r.status === 'rejected')
     setErreur(echec ? messageErreur(echec.reason) : null)
     setMaintenant(Date.now())
   }, [])
@@ -220,7 +223,7 @@ function Console() {
 
       {vue === 'confirmer' && <VueConfirmer demandes={ia ? demandes : null} pilotage={pilotage} />}
 
-      {seance && <FicheSeance key={seance.id} seance={seance} formateurs={tableau.formateurs} inscriptions={Boolean(seance.organisme && inscriptions?.organismes.includes(seance.organisme.id))} reunion={inscriptions?.seances[seance.id] ?? null} pilotage={pilotage} />}
+      {seance && <FicheSeance key={seance.id} seance={seance} formateurs={tableau.formateurs} inscriptions={Boolean(seance.organisme && inscriptions?.organismes.includes(seance.organisme.id))} reunion={inscriptions?.seances[seance.id] ?? null} apres={apres && { organisme: Boolean(seance.organisme && apres.organismes.includes(seance.organisme.id)), seance: apres.seances.includes(seance.id) }} pilotage={pilotage} />}
       {!seance && organisme && (
         <FicheOrganisme
           key={organisme.id}
@@ -231,6 +234,7 @@ function Console() {
           seanceDepart={lire('ajout') || undefined}
           inscriptions={inscriptions && inscriptions.organismes.includes(organisme.id)}
           emailsParticipants={inscriptions?.emails?.[organisme.id] ?? 'jamais'}
+          exercices={apres && apres.organismes.includes(organisme.id)}
           participantsIA={ia && ia.organismes.includes(organisme.id)}
           pilotage={pilotage}
         />

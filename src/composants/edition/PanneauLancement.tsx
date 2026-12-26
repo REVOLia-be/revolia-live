@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Bouton from '../Bouton'
+import ChoixGroupe from '../apres/ChoixGroupe'
 import { appelerRpc } from '../../lib/api'
+import { lireGroupes, rattacherSession, type GroupesApres } from '../../lib/apres'
 import { messageErreur } from '../../lib/erreurs'
 import { lireModeAnimation, memoriserModeAnimation, type ModeAnimation } from '../../lib/modeAnimation'
 import { preparerOnglet, type NouvelOnglet } from '../../lib/nouvelOnglet'
@@ -34,6 +36,20 @@ export default function PanneauLancement({
   const [lancement, setLancement] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [enCours, setEnCours] = useState<string | null>(null) // date de lancement d'une session non terminée de ce quiz, à confirmer
+
+  // Exercices d'après session : quel groupe est dans la salle ? Une seule séance ce jour-là : elle est déjà choisie.
+  const [groupes, setGroupes] = useState<GroupesApres | null>(null)
+  const [groupe, setGroupe] = useState<string | null>(null)
+  useEffect(() => {
+    if (essai) return
+    lireGroupes(quizId).then(
+      (g) => {
+        setGroupes(g)
+        if (g.seances.length === 1) setGroupe(g.seances[0].id)
+      },
+      () => {}, // sans réponse, rien n'est proposé aux participants : le lancement continue
+    )
+  }, [quizId, essai])
 
   // Avant de lancer : y a-t-il déjà une session non terminée pour ce quiz ? La relancer la terminerait.
   async function verifierPuisLancer() {
@@ -76,6 +92,8 @@ export default function PanneauLancement({
         p_mode_tables: parTable,
         p_noms_tables: parTable ? tables : null,
       })
+      // Un échec ici ne bloque pas la formation : sans groupe, rien n'est proposé. Le groupe se choisit aussi dans les résultats.
+      if (groupe) await rattacherSession(resultat.session_id, groupe).catch(() => {})
       if (!essai) memoriserModeAnimation(mode) // un essai ne change pas le réglage des vraies animations
       // Un écran : directement la projection (avec sa barre de commandes). Deux écrans : la régie, qui ouvre la projection.
       const adresse = `${mode === 'un_ecran' ? '/presenter' : '/formateur/regie'}/${resultat.session_id}${essai ? '?essai' : ''}`
@@ -139,6 +157,12 @@ export default function PanneauLancement({
           className="min-h-[56px] w-full rounded-champ border-2 border-vert bg-blanc px-4 text-lg text-vertFonce placeholder:text-discret"
         />
       )}
+      {groupes?.actif &&
+        (groupes.seances.length > 0 ? (
+          <ChoixGroupe groupes={groupes} valeur={groupe} onChange={setGroupe} />
+        ) : (
+          <p className="text-base">Aucune séance prévue aujourd’hui : la fiche et les exercices ne seront pas proposés.</p>
+        ))}
       {erreur && (
         <p role="alert" className="text-lg font-semibold">
           {erreur}

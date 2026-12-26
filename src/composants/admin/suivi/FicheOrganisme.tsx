@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { reglerParticipantsIA } from '../../../lib/administrationIA'
+import { reglerApresOrganisme } from '../../../lib/apres'
 import { messageErreur } from '../../../lib/erreurs'
 import {
   ADRESSE_SUIVI,
@@ -37,6 +38,7 @@ export default function FicheOrganisme({
   seanceDepart,
   inscriptions,
   emailsParticipants,
+  exercices,
   participantsIA,
   pilotage,
 }: {
@@ -50,6 +52,8 @@ export default function FicheOrganisme({
   /** Null : réglage pas encore lu. */
   inscriptions: boolean | null
   emailsParticipants: ModeEmail
+  /** Fiche et exercices après la formation : organisme autorisé ? Null : pas encore lu. */
+  exercices: boolean | null
   /** Claude ou ChatGPT peuvent-ils lire et compléter ses listes ? Null : pas encore lu. */
   participantsIA: boolean | null
   pilotage: Pilotage
@@ -171,6 +175,27 @@ export default function FicheOrganisme({
                 onChange={(v) => void agir(() => reglerParticipantsIA(o.id, v))}
               />
             )}
+          </section>
+        )}
+
+        {exercices !== null && (
+          <section aria-label="Après la formation">
+            <Interrupteur
+              actif={exercices}
+              disabled={occupe}
+              libelle="Exercices après la formation"
+              aide={
+                exercices
+                  ? 'Autorisé : active ensuite chaque formation dans la fiche de sa séance.'
+                  : 'Exclu : ses participants ne voient ni fiche ni exercices, et ne reçoivent aucun email. Aucune de ses formations ne peut être activée.'
+              }
+              onChange={(v) => {
+                const question = v
+                  ? `Autoriser les exercices après la formation pour « ${o.nom} » ?\n\nRien ne part encore : il faudra activer chaque formation.`
+                  : `Exclure « ${o.nom} » des exercices ?\n\nToutes ses formations sont éteintes, les envois prévus sont annulés et les adresses des inscrits sont effacées.`
+                if (window.confirm(question)) void agir(() => reglerApresOrganisme(o.id, v))
+              }}
+            />
           </section>
         )}
 

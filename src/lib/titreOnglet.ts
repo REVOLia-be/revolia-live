@@ -16,6 +16,7 @@ const TITRES: [RegExp, string][] = [
   [/^\/formateur\/connexions/, 'Connexions'],
   [/^\/formateur\/connexion/, 'Connexion'],
   [/^\/formateur\/entrer/, 'Connexion'],
+  [/^\/formateur\/quiz\/[^/]+\/apres/, 'Après la session'],
   [/^\/formateur\/quiz\//, 'Éditeur'],
   [/^\/formateur\/regie\//, 'Régie'],
   [/^\/presenter\/[^/]+\/suivi/, "Suivi de l'atelier"],

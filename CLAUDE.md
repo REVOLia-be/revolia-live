@@ -97,6 +97,10 @@ Voir `docs/SPEC-EXERCICES.md`. Contenu dans `questions.exercice` ; mélange et s
 
 Voir `docs/SPEC-SLIDES.md` (dont la copie de secours de la projection, rechargée sans connexion). Export HTML de Claude Design ajouté à un quiz : slides, questions et ateliers dans un seul déroulé. Le fichier n'est jamais exécuté (nettoyé, cadre isolé), le support n'est visible que par son auteur, la copie est figée au lancement. Une slide se montre par-dessus l'étape de la session et ne touche jamais une question ni une réponse.
 
+## Après la session
+
+Voir `docs/SPEC-APRES-SESSION.md`. En fin de session, le participant choisit une première action et garde une fiche ; s'il laisse son email, il reçoit trois exercices de 3 minutes (J+1, J+3, J+7, jamais le week-end). **Éteint par défaut : un réglage par organisme (« exclu » commande) puis un par formation** (décision de JF, 27/12/2026). Le refus est décidé par le serveur (`apres_refus`) à chaque affichage et avant chaque email ; dans le doute, rien n'est proposé. Aucune offre commerciale dans ces emails : les nouvelles de REVOLia demandent un second accord, séparé. Adresse effacée à l'arrêt, sinon 30 jours après le dernier exercice.
+
 ## Documentation (Notion)
 
 La documentation de référence vit dans Notion, base « REVOLia — Documentation interne », propriété **Application = REVOLia Live** (fiche application, guide formateur, générateur, check-list, comptes et services, décisions, maintenance, journal des changements).
