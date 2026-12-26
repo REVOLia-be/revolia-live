@@ -132,7 +132,7 @@ function EcranProbleme({ message, onRetour }: { message: string; onRetour: () =>
   return (
     <MiseEnPageParticipant>
       <Mascotte etat="reflexion" taille={132} anime />
-      <h1 className="text-3xl">{t("On n'arrive pas à t'afficher le quiz", "On n'arrive pas à vous afficher le quiz")}</h1>
+      <h1 className="text-3xl">{t("On n'arrive pas à t'afficher la session", "On n'arrive pas à vous afficher la session")}</h1>
       <p className="text-lg">{message}</p>
       <Bouton type="button" onClick={onRetour}>
         Rejoindre avec le code
@@ -219,7 +219,7 @@ export function VueParticipant({
     return (
       <MiseEnPageParticipant
         centre={false}
-        bandeau={<BandeauParticipant surtitre={`Code ${etat.code}`} titre={etat.titre?.trim() || 'Le quiz'} />}
+        bandeau={<BandeauParticipant surtitre={`Code ${etat.code}`} titre={etat.titre?.trim() || 'La session'} />}
       >
         {messageConnexion}
         <EcranDiapos etat={etat} />
@@ -232,7 +232,7 @@ export function VueParticipant({
     return (
       <MiseEnPageParticipant
         centre={false}
-        bandeau={<BandeauParticipant surtitre={`Code ${etat.code}`} titre={etat.titre?.trim() || 'Le quiz'} />}
+        bandeau={<BandeauParticipant surtitre={`Code ${etat.code}`} titre={etat.titre?.trim() || 'La session'} />}
       >
         {messageConnexion}
         <Ecran etat={etat} decalage={decalage} recharger={recharger} connexionPerdue={connexionPerdue} />
@@ -359,7 +359,7 @@ function Ecran({
         <p className="text-lg text-discret">
           {t('Garde cette page ouverte. La question arrive ici.', 'Gardez cette page ouverte. La question arrive ici.')}
         </p>
-        {etat.competition && <p className="text-lg font-semibold">Quiz avec points : les premiers pseudos seront affichés.</p>}
+        {etat.competition && <p className="text-lg font-semibold">Session avec points : les premiers pseudos seront affichés.</p>}
       </>
     )
   }
@@ -1650,7 +1650,7 @@ function EcranBilanParticipant({ etat }: { etat: EtatSession }) {
           <h2 id="titre-terminee" className="text-2xl">La session est terminée</h2>
           <p className="text-lg">{t('Tu peux fermer cette page.', 'Vous pouvez fermer cette page.')}</p>
           <Bouton type="button" variante="secondaire" onClick={() => navigate('/')}>
-            Rejoindre un autre quiz
+            Rejoindre une autre session
           </Bouton>
         </section>
       ) : (

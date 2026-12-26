@@ -50,7 +50,7 @@ function ensuite({ diapo, diapos, position, suivant, ateliers }: Diaporama, nbQu
   if (diapo) {
     const apres = diapos[diapos.indexOf(diapo) + 1]
     if (apres?.apres === diapo.apres) return apres
-    if (position?.genre === 'diapo' && position.pas < diapo.pas) return { titre: diapo.apres < nbQuestions ? nom(diapo.apres + 1) : 'La fin de la séance' }
+    if (position?.genre === 'diapo' && position.pas < diapo.pas) return { titre: diapo.apres < nbQuestions ? nom(diapo.apres + 1) : 'La fin de la session' }
   }
   if (!suivant) return null
   switch (suivant.type) {
@@ -64,7 +64,7 @@ function ensuite({ diapo, diapos, position, suivant, ateliers }: Diaporama, nbQu
     case 'etape':
       return { titre: 'Résultats de la question' }
     case 'bilan':
-      return { titre: 'La fin de la séance' }
+      return { titre: 'La fin de la session' }
   }
 }
 

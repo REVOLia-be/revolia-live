@@ -197,7 +197,7 @@ export default function FicheCharte({
 
       <Section num={6} titre="Attribution aux formateurs">
         <p>
-          Coche les formateurs qui pourront choisir cette charte pour leurs quiz. <b>REVOLia reste la charte par défaut de tous les formateurs.</b>
+          Coche les formateurs qui pourront choisir cette charte pour leurs présentations. <b>REVOLia reste la charte par défaut de tous les formateurs.</b>
         </p>
         <div className="flex flex-col gap-1.5">
           {formateurs.length === 0 && <p className="text-base">Aucun formateur à afficher pour le moment.</p>}
@@ -239,7 +239,7 @@ export default function FicheCharte({
       {confirmerSuppr && (
         <div role="alertdialog" aria-label="Confirmer la suppression" className="flex flex-col gap-3 rounded-champ border-2 border-vert p-4">
           <p className="text-base font-semibold">
-            Supprimer la charte « {b.nom} » ? Les quiz qui l’utilisent repasseront en REVOLia. Les sessions déjà lancées gardent leur apparence. Cette action est définitive.
+            Supprimer la charte « {b.nom} » ? Les présentations qui l’utilisent repasseront en REVOLia. Les sessions déjà lancées gardent leur apparence. Cette action est définitive.
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Bouton type="button" className="min-h-[44px] text-base sm:w-auto" onClick={onSupprimer} disabled={occupe}>

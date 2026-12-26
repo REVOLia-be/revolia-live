@@ -140,7 +140,7 @@ export default function PanneauCode({
           Code permanent
         </h2>
         <p className="text-base">
-          Ce code et ce QR code ne changent jamais : tu peux les imprimer sur tes supports. Ils ouvrent toujours la dernière session lancée de ce quiz.
+          Ce code et ce QR code ne changent jamais : tu peux les imprimer sur tes supports. Ils ouvrent toujours la dernière session lancée de cette présentation.
         </p>
       </div>
 
@@ -162,7 +162,7 @@ export default function PanneauCode({
           </div>
         </div>
       ) : (
-        <p className="text-base font-semibold">Ce quiz n'a pas encore de code. Enregistre-le pour en obtenir un.</p>
+        <p className="text-base font-semibold">Cette présentation n'a pas encore de code. Enregistre-la pour en obtenir un.</p>
       )}
 
       <div>

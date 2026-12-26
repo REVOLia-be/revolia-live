@@ -23,14 +23,14 @@ export default function EcranPasCommence({ onReessayer, peutEtreTermine = false 
   return (
     <MiseEnPageParticipant>
       <Mascotte etat="attente" taille={150} anime />
-      <h1 className="text-3xl">{peutEtreTermine ? 'Aucun quiz en cours avec ce code' : "Le quiz n'a pas encore commencé"}</h1>
+      <h1 className="text-3xl">{peutEtreTermine ? 'Aucune session en cours avec ce code' : "La session n'a pas encore commencé"}</h1>
       {peutEtreTermine && (
-        <p className="text-lg">{t('Il est peut-être terminé : demande à ton formateur.', 'Il est peut-être terminé : demandez à votre formateur.')}</p>
+        <p className="text-lg">{t('Elle est peut-être terminée : demande à ton formateur.', 'Elle est peut-être terminée : demandez à votre formateur.')}</p>
       )}
       <p className="text-lg">
         {peutEtreTermine ? t(
-          "S'il va commencer, laisse cet écran ouvert : on réessaie tout seul toutes les 10 secondes.",
-          "S'il va commencer, laissez cet écran ouvert : on réessaie tout seul toutes les 10 secondes.",
+          "Si elle va commencer, laisse cet écran ouvert : on réessaie tout seul toutes les 10 secondes.",
+          "Si elle va commencer, laissez cet écran ouvert : on réessaie tout seul toutes les 10 secondes.",
         ) : t(
           'Attends le signal de ton formateur. On réessaie tout seul toutes les 10 secondes : tu peux laisser cet écran ouvert.',
           'Attendez le signal de votre formateur. On réessaie tout seul toutes les 10 secondes : vous pouvez laisser cet écran ouvert.',

@@ -187,7 +187,7 @@ select test.verifier(current_setting('test.cpc_rev') = 'Centre Bravo', 'charte_p
 select test.verifier(current_setting('test.cpc')::jsonb ?& array['nom','adresse','couleurs','logo_clair','logo_fonce','police_titres','police_texte','graisse_titres']
                      and current_setting('test.cpc')::jsonb->'couleurs' ?& array['principale','foncee','accent','fond'], 'charte_par_code : format session');
 call test.devenir(:'uX');
-select test.doit_echouer($$select public.charte_par_code('ZZZZZZ')$$, 'Aucun quiz');
+select test.doit_echouer($$select public.charte_par_code('ZZZZZZ')$$, 'Aucune session');
 select test.doit_echouer($$select public.infos_session(current_setting('test.code'))$$, 'pas encore commencé');
 
 select set_config('test.s', public.lancer_session('90000000-0000-0000-0000-00000000f001')->>'session_id', false);

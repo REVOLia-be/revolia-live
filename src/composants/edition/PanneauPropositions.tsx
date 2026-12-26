@@ -420,7 +420,7 @@ export default function PanneauPropositions({ onAjouter, onFermer }: Props) {
                   </Bouton>
                 </div>
               )}
-              {l.statut === 'ajoutee' && <p className="text-base font-semibold">✓ Ajoutée à ton quiz (pense à enregistrer).</p>}
+              {l.statut === 'ajoutee' && <p className="text-base font-semibold">✓ Ajoutée à ta présentation (pense à enregistrer).</p>}
               {l.statut === 'ignoree' && (
                 <button type="button" className="self-start text-base font-semibold text-vert underline" onClick={() => modifierLigne(l.cle, { statut: 'a_traiter' })}>
                   Finalement, la remettre

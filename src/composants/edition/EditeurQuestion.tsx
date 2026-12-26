@@ -336,7 +336,7 @@ export default function EditeurQuestion({
               className={PETIT_BOUTON}
               onClick={() => onChange(melangerPropositions(question))}
               disabled={question.choix.length < 2}
-              title="Change une fois l'ordre des propositions dans ce quiz (le même ordre pour tout le monde)"
+              title="Change une fois l'ordre des propositions dans cette présentation (le même ordre pour tout le monde)"
             >
               Mélanger les propositions
             </button>

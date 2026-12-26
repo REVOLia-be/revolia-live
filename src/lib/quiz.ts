@@ -77,7 +77,8 @@ export async function dupliquerQuiz(quizId: string, proprietaireId: string): Pro
 // Quiz de démonstration : trois QCM simples sur l'IA, pour tester sans rien préparer.
 // Ses énoncés sont aussi dans la fonction accueil_etapes (base de données) : il ne compte pas comme « premier quiz ».
 const QUIZ_DEMO = {
-  titre: "Quiz de démonstration : l'IA pour débuter",
+  titre: "Démonstration : l'IA pour débuter",
+  ancienTitre: "Quiz de démonstration : l'IA pour débuter", // avant le 26/12/2026 : ceux déjà créés gardent ce titre
   description: 'Trois questions simples pour tester REVOLia Live avec ta salle.',
   questions: [
     {
@@ -134,7 +135,7 @@ export async function trouverQuizDemo(formateurId: string): Promise<string | nul
     .from('quiz')
     .select('id')
     .eq('formateur_id', formateurId)
-    .eq('titre', QUIZ_DEMO.titre)
+    .in('titre', [QUIZ_DEMO.titre, QUIZ_DEMO.ancienTitre])
     .order('cree_le', { ascending: false })
     .limit(1)
   if (error) throw error

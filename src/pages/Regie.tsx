@@ -92,7 +92,7 @@ function libelleEtat(etat: EtatSession): string {
   const q = etat.question
   switch (etat.etat) {
     case 'attente':
-      return 'Accueil : la salle rejoint le quiz'
+      return 'Accueil : la salle rejoint la session'
     case 'question':
       if (q?.phase) return `Question ${q.ordre} sur ${etat.nb_questions} : ${{ vote1: 'premier vote', discussion: 'discussion', vote2: 'deuxième vote' }[q.phase]}`
       return q?.type === 'atelier' ? `Atelier en cours (${q.ordre} sur ${etat.nb_questions})` : `Question ${q?.ordre} sur ${etat.nb_questions} en cours`
@@ -224,7 +224,7 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
           <p className="text-lg">{erreur ?? 'Un instant…'}</p>
           {erreur && (
             <Link to="/formateur" className="text-lg font-semibold underline">
-              Retour à mes quiz
+              Retour à mes présentations
             </Link>
           )}
         </main>
@@ -426,7 +426,7 @@ function EnTeteRegie({ sessionId, etat, projectionVue }: { sessionId: string; et
           {ouverte && <p className="text-sm">Déplace cette fenêtre sur le projecteur, puis passe en plein écran (touche F).</p>}
         </div>
         <Link to="/formateur" className="inline-flex min-h-[44px] items-center text-base text-gris underline-offset-4 hover:underline">
-          ← Mes quiz
+          ← Mes présentations
         </Link>
       </div>
       {bloquee && (
@@ -560,7 +560,7 @@ function Presence({ etat, sessionId, nbListe }: { etat: EtatSession; sessionId: 
           Mode par table{tables && tables.length > 0 ? ` : ${tables.join(' · ')}` : ''}
         </p>
       )}
-      {etat.competition && <p className="mt-2 text-base">Mode compétition activé pour ce quiz.</p>}
+      {etat.competition && <p className="mt-2 text-base">Mode compétition activé pour cette présentation.</p>}
     </Bloc>
   )
 }
@@ -802,7 +802,7 @@ function ExportCsv({ sessionId, titre }: { sessionId: string; titre: string }) {
         {enCours ? 'Export en cours…' : 'Exporter les résultats (CSV)'}
       </Bouton>
       <Link to={retour.adresse} className="text-center text-base font-semibold underline">
-        {retour.libelle === 'Mes quiz' ? 'Retour à mes quiz' : retour.libelle}
+        {retour.libelle === 'Mes présentations' ? 'Retour à mes présentations' : retour.libelle}
       </Link>
       {erreur && (
         <p role="alert" className="text-base font-semibold">

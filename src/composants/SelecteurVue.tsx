@@ -56,7 +56,7 @@ const OPTIONS: { cle: VueQuiz; libelle: string; Icone: () => JSX.Element }[] = [
 
 export default function SelecteurVue({ vue, onChange }: { vue: VueQuiz; onChange: (v: VueQuiz) => void }) {
   return (
-    <div role="group" aria-label="Affichage des quiz" className="inline-flex self-start overflow-hidden rounded-pilule border-2 border-vert">
+    <div role="group" aria-label="Affichage des présentations" className="inline-flex self-start overflow-hidden rounded-pilule border-2 border-vert">
       {OPTIONS.map(({ cle, libelle, Icone }) => (
         <button
           key={cle}

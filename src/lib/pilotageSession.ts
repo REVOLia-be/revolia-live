@@ -175,7 +175,7 @@ export function usePilotageSession(o: Options) {
       case 'bilan':
         return e.nb_questions
           ? { libelle: 'Voir le bilan', faire, confirmerTouche: position ? 'Appuie encore pour passer au bilan' : undefined }
-          : { libelle: 'Terminer la séance', faire, confirmerTouche: 'Appuie encore pour terminer la séance' }
+          : { libelle: 'Terminer la session', faire, confirmerTouche: 'Appuie encore pour terminer la session' }
     }
   }
   function reculerDiapos() {
@@ -270,7 +270,7 @@ export function usePilotageSession(o: Options) {
         }
         if (e.etat === 'bilan') {
           return {
-            principale: { libelle: 'Terminer le quiz', faire: () => void commande('terminer_session'), confirmerTouche: 'Appuie encore pour terminer le quiz' },
+            principale: { libelle: 'Terminer la session', faire: () => void commande('terminer_session'), confirmerTouche: 'Appuie encore pour terminer la session' },
             secondaires: precedent,
           }
         }
@@ -318,7 +318,7 @@ export function usePilotageSession(o: Options) {
     const c = courant.current
     const a = c.actions.principale
     if (tropTot(a?.immediat) || !a) return
-    // L'image finale se termine d'abord : sans cela, la première pression demanderait déjà de terminer le quiz.
+    // L'image finale se termine d'abord : sans cela, la première pression demanderait déjà de terminer la session.
     if (a.confirmerTouche && !c.diapos?.position && c.terminerAnimation?.()) return
     if (a.confirmerTouche && !demander(a.confirmerTouche)) return
     a.faire()

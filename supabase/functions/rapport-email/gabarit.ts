@@ -96,7 +96,7 @@ export function construireEmail(d: DonneesRapport): { html: string; text: string
   const urlNewsletter = d.jeton_newsletter ? `${site}/newsletter/${encodeURIComponent(d.jeton_newsletter)}` : null
   const confidentialite = urlHttps(d.url_confidentialite)
   const liens = liensValides(d.liens_suivi)
-  const titre = (d.quiz_titre || 'ton quiz').trim()
+  const titre = (d.quiz_titre || 'ta session').trim()
   const pseudo = (d.pseudo ?? '').trim()
   const date = dateLongue(d.date)
   const formateur = (d.formateur_nom ?? '').trim()
@@ -139,13 +139,13 @@ ${liens.map((l, i) => carteLien(l, i, i === liens.length - 1)).join('\n')}`
 
   const pied = `<tr><td class="px" style="background:#030159;padding:34px 44px 36px;border-radius:0 0 18px 18px;font-family:${POLICE};">
  <img src="${echapper(site)}/marque/logo-vert-pastel.png" width="96" alt="REVOLia" style="width:96px;height:auto;">
- <div style="padding-top:18px;font-size:12px;line-height:20px;color:#c9c9e3;">Tu reçois cet email parce que tu as demandé l'envoi de ton rapport à la fin du quiz «&nbsp;${echapper(titre)}&nbsp;» avec REVOLia. Ton adresse email sert uniquement à cet envoi&nbsp;: elle est supprimée avec les données du quiz après 90&nbsp;jours.</div>
+ <div style="padding-top:18px;font-size:12px;line-height:20px;color:#c9c9e3;">Tu reçois cet email parce que tu as demandé l'envoi de ton rapport à la fin de la session «&nbsp;${echapper(titre)}&nbsp;» avec REVOLia. Ton adresse email sert uniquement à cet envoi&nbsp;: elle est supprimée avec les données de la session après 90&nbsp;jours.</div>
  <div style="padding-top:14px;font-size:12px;line-height:20px;color:#c9c9e3;">${confidentialite ? `<a href="${echapper(confidentialite)}" style="color:#80bf9e;text-decoration:underline;">Confidentialité</a> &nbsp;·&nbsp; ` : ''}<a href="https://revolia.be" style="color:#80bf9e;text-decoration:underline;">revolia.be</a> &nbsp;·&nbsp; REVOLia, formations à l'IA pour les équipes</div>
 </td></tr>`
 
   const html = `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light"><title>Ton rapport de quiz – REVOLia</title>
+<meta name="color-scheme" content="light"><title>Ton rapport de session – REVOLia</title>
 <style>
 body{margin:0;padding:0;background:#eaf1ed}
 img{border:0;display:block}
@@ -169,7 +169,7 @@ a{color:#00824d}
 <tr><td class="px" style="background:#030159;padding:34px 44px 44px;border-radius:18px 18px 0 0;">
  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
  <tr><td align="left"><img src="${echapper(site)}/marque/logo-blanc.png" width="140" alt="REVOLia" style="width:140px;height:auto;"></td></tr>
- <tr><td style="padding-top:44px;font-family:${POLICE};font-size:12px;line-height:16px;letter-spacing:2px;text-transform:uppercase;color:#80bf9e;font-weight:600;">Ton rapport de quiz</td></tr>
+ <tr><td style="padding-top:44px;font-family:${POLICE};font-size:12px;line-height:16px;letter-spacing:2px;text-transform:uppercase;color:#80bf9e;font-weight:600;">Ton rapport de session</td></tr>
  <tr><td class="h1" style="padding-top:12px;font-family:${POLICE};font-size:42px;line-height:48px;color:#ffffff;font-weight:600;letter-spacing:-0.5px;">${bonjour}<br><span style="color:#80bf9e;">Voici ton rapport.</span></td></tr>
  <tr><td style="padding-top:18px;font-family:${POLICE};font-size:16px;line-height:26px;color:#d9d9ee;">Merci d'avoir joué le jeu pendant la formation. Tes réponses et les explications sont réunies au même endroit, à relire quand tu veux, à ton rythme.</td></tr>
  </table>
@@ -177,7 +177,7 @@ a{color:#00824d}
 
 <!-- RÉSUMÉ -->
 <tr><td class="px" style="padding:40px 44px 8px;font-family:${POLICE};">
- <div style="font-size:12px;line-height:16px;letter-spacing:2px;text-transform:uppercase;color:#00824d;font-weight:600;">Le quiz</div>
+ <div style="font-size:12px;line-height:16px;letter-spacing:2px;text-transform:uppercase;color:#00824d;font-weight:600;">La session</div>
  <div style="padding-top:8px;font-size:24px;line-height:32px;color:#030159;font-weight:600;">${fine(echapper(titre))}</div>
  <div style="padding-top:8px;font-size:14px;line-height:22px;color:#55557a;">${echapper(ligneDate).replace(' · ', ' &nbsp;·&nbsp; ')}</div>
 </td></tr>
@@ -204,7 +204,7 @@ ${pied}
   const lignes: string[] = [
     pseudo ? `Bravo ${pseudo} ! Voici ton rapport.` : 'Bravo ! Voici ton rapport.',
     '',
-    `Quiz : ${titre}`,
+    `Session : ${titre}`,
   ]
   if (ligneDate) lignes.push(ligneDate)
   if (nbQ !== null) lignes.push(`${nbQ} question(s) explorée(s) ensemble`)
@@ -235,7 +235,7 @@ ${pied}
   lignes.push(
     '',
     '--',
-    `Tu reçois cet email parce que tu as demandé l'envoi de ton rapport à la fin du quiz « ${titre} » avec REVOLia. Ton adresse email sert uniquement à cet envoi : elle est supprimée avec les données du quiz après 90 jours.`,
+    `Tu reçois cet email parce que tu as demandé l'envoi de ton rapport à la fin de la session « ${titre} » avec REVOLia. Ton adresse email sert uniquement à cet envoi : elle est supprimée avec les données de la session après 90 jours.`,
   )
   if (confidentialite) lignes.push(`Confidentialité : ${confidentialite}`)
   lignes.push("REVOLia, formations à l'IA pour les équipes - https://revolia.be")

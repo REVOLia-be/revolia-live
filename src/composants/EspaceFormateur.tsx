@@ -19,8 +19,8 @@ interface Lien {
 // Premiers pas : en tête du menu tant que le parcours est en cours, en bas ensuite, absent si la personne l'a masqué.
 const ACCUEIL: Lien = { cle: 'accueil', libelle: 'Bien démarrer', vers: '/formateur/bien-demarrer' }
 const PRINCIPAUX: Lien[] = [
-  { cle: 'quiz', libelle: 'Mes quiz', vers: '/formateur' },
-  { cle: 'sessions', libelle: 'Quiz lancés', vers: '/formateur/sessions' },
+  { cle: 'quiz', libelle: 'Mes présentations', vers: '/formateur' },
+  { cle: 'sessions', libelle: 'Mes sessions', vers: '/formateur/sessions' },
   { cle: 'planning', libelle: 'Mon planning', vers: '/formateur/planning' },
 ]
 const SECONDAIRES: Lien[] = [
@@ -58,7 +58,7 @@ export default function EspaceFormateur({
     <div className="min-h-dvh bg-brume lg:flex">
       {/* Ordinateur : barre latérale fixe. */}
       <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:gap-8 lg:bg-encre lg:px-4 lg:py-6">
-        <Link to="/formateur" className="px-3" aria-label="REVOLia, Mes quiz">
+        <Link to="/formateur" className="px-3" aria-label="REVOLia, Mes présentations">
           <LogoMarque variante="clair" cadre="telephone" className="h-7" />
         </Link>
         {liens}
@@ -67,7 +67,7 @@ export default function EspaceFormateur({
       {/* Téléphone et petite largeur : bandeau + menu. */}
       <header className="sticky top-0 z-30 border-b border-surfaceSombre bg-encre px-4 py-2 lg:hidden">
         <div className="flex items-center justify-between gap-3">
-          <Link to="/formateur" aria-label="REVOLia, Mes quiz">
+          <Link to="/formateur" aria-label="REVOLia, Mes présentations">
             <LogoMarque variante="clair" cadre="telephone" className="h-6" />
           </Link>
           <button

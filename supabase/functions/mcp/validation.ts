@@ -315,7 +315,7 @@ export function validerCelebrations(brut: unknown, nbQuestions?: number): { vale
       return
     }
     if (nbQuestions !== undefined && apres_question > nbQuestions) {
-      erreurs.push(`${e} : « apres_question » vaut ${apres_question} mais le quiz n'a que ${nbQuestions} question(s).`)
+      erreurs.push(`${e} : « apres_question » vaut ${apres_question} mais la présentation n'a que ${nbQuestions} question(s).`)
     }
     if (positions.has(apres_question)) erreurs.push(`${e} : deux célébrations sont placées après la question ${apres_question} ; une seule par position.`)
     positions.add(apres_question)

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { lireAccueil, NOMBRE_ETAPES, nombreFaites } from '../lib/accueil'
 
-// Rappel discret en haut de « Mes quiz », pour une personne invitée qui n'a pas fini ses premiers pas.
+// Rappel discret en haut de « Mes présentations », pour une personne invitée qui n'a pas fini ses premiers pas.
 // Simple raccourci : si la lecture échoue, il ne s'affiche pas.
 export default function RappelAccueil() {
   const [faites, setFaites] = useState<number | null>(null)

@@ -68,7 +68,7 @@ export default function ChoixCharte({
       <Carte className="flex flex-col gap-3">
         <h2 className="text-xl">Exemple de charte</h2>
         <ApercuCharte charte={choisie} largeurProjete={440} largeurTelephone={156} libelleProjete="Écran projeté" libelleTelephone="Téléphone" />
-        <p className="text-sm text-gris">Contenu d'exemple. Ajoute une question pour voir l'aperçu de ton quiz.</p>
+        <p className="text-sm text-gris">Contenu d'exemple. Ajoute une question pour voir l'aperçu de ta présentation.</p>
       </Carte>
     )
   }
@@ -81,7 +81,7 @@ export default function ChoixCharte({
         <h2 id="t-charte" className="text-2xl">
           Charte graphique
         </h2>
-        {!compact && <p className="mt-1">Choisis l’apparence de l’écran projeté et des téléphones des participants pour ce quiz. Ton espace formateur ne change pas.</p>}
+        {!compact && <p className="mt-1">Choisis l’apparence de l’écran projeté et des téléphones des participants pour cette présentation. Ton espace formateur ne change pas.</p>}
       </div>
       {erreur && (
         <p role="alert" className="text-base font-semibold">
@@ -101,7 +101,7 @@ export default function ChoixCharte({
           />
         ))}
         {chartes && charteId !== null && !choisie && (
-          <p className="text-base font-semibold">La charte actuelle de ce quiz ne t’est plus attribuée. Tu peux la garder ou choisir une autre charte.</p>
+          <p className="text-base font-semibold">La charte actuelle de cette présentation ne t’est plus attribuée. Tu peux la garder ou choisir une autre charte.</p>
         )}
       </div>
       {!compact && (choisie || charteId === null) && chartes && (

@@ -41,7 +41,7 @@ interface LigneQuizAdmin extends DonneesCarteQuiz {
 type Onglet = 'quiz' | 'formateurs' | 'rapport' | 'utilisation' | 'chartes'
 
 const ONGLETS: { cle: Onglet; libelle: string }[] = [
-  { cle: 'quiz', libelle: 'Tous les quiz' },
+  { cle: 'quiz', libelle: 'Toutes les présentations' },
   { cle: 'formateurs', libelle: 'Formateurs' },
   { cle: 'rapport', libelle: 'Rapport & suivi' },
   { cle: 'utilisation', libelle: 'Statistiques globales' },
@@ -132,7 +132,7 @@ function Administration({ moi }: { moi: string }) {
   )
 }
 
-// --- Tous les quiz ------------------------------------------------------------------------
+// --- Toutes les présentations ------------------------------------------------------------------------
 
 function OngletQuiz({
   moi,
@@ -212,7 +212,7 @@ function OngletQuiz({
     setInfo(null)
     try {
       await dupliquerQuiz(q.id, moi)
-      setInfo(`« ${q.titre} » a été copié dans tes quiz.`)
+      setInfo(`« ${q.titre} » a été copiée dans tes présentations.`)
       await charger()
       await onChangeQuiz()
     } catch (e) {
@@ -229,7 +229,7 @@ function OngletQuiz({
     const { error } = await supabase.from('quiz').delete().eq('id', q.id)
     if (error) setErreur(messageErreur(error))
     else {
-      setInfo(`« ${q.titre} » a été supprimé.`)
+      setInfo(`« ${q.titre} » a été supprimée.`)
       await charger()
       await onChangeQuiz()
     }
@@ -264,7 +264,7 @@ function OngletQuiz({
       {quiz === null && !erreur && <p className="text-lg">Un instant…</p>}
       {quiz && visibles.length === 0 && (
         <Carte>
-          <p className="text-lg">{quiz.length === 0 ? "Il n'y a aucun quiz pour l'instant." : 'Aucun quiz ne correspond à ta recherche.'}</p>
+          <p className="text-lg">{quiz.length === 0 ? "Il n'y a aucune présentation pour l'instant." : 'Aucune présentation ne correspond à ta recherche.'}</p>
         </Carte>
       )}
 
@@ -285,7 +285,7 @@ function OngletQuiz({
               action={{ libelle: 'Modifier', onChoisir: () => navigate(`/formateur/quiz/${q.id}`) }}
               menu={[
                 { libelle: 'Rapport & liens', onChoisir: () => setPanneauRapport(q.id) },
-                { libelle: 'Dupliquer dans mes quiz', onChoisir: () => void dupliquer(q) },
+                { libelle: 'Dupliquer dans mes présentations', onChoisir: () => void dupliquer(q) },
               ]}
               occupe={occupe === q.id}
               onSupprimer={() => supprimer(q)}
@@ -323,7 +323,7 @@ function OngletQuiz({
               Modifier
             </Bouton>
             <Bouton type="button" variante="secondaire" className="sm:w-auto" onClick={() => dupliquer(q)} disabled={occupe === q.id}>
-              Dupliquer dans mes quiz
+              Dupliquer dans mes présentations
             </Bouton>
             <Bouton
               type="button"
@@ -347,7 +347,7 @@ function OngletQuiz({
           {aSupprimer === q.id && (
             <div className="flex flex-col gap-3 rounded-champ border-2 border-vert p-4">
               <p className="text-lg font-semibold">
-                Supprimer « {q.titre} », le quiz de {nomAuteur(q)}, et toutes ses questions ? Cette action est définitive.
+                Supprimer « {q.titre} », la présentation de {nomAuteur(q)}, et toutes ses questions ? Cette action est définitive.
               </p>
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Bouton type="button" className="sm:w-auto" onClick={() => supprimer(q)} disabled={occupe === q.id}>
@@ -450,12 +450,12 @@ function OngletFormateurs({
   function phrase(f: FicheFormateur, a: Action): string {
     if (a.type === 'actif') {
       return f.actif
-        ? `Désactiver ${f.email} ? Cette personne ne pourra plus créer ni lancer de quiz. Ses quiz sont conservés.`
-        : `Réactiver ${f.email} ? Cette personne retrouvera l'accès à ses quiz.`
+        ? `Désactiver ${f.email} ? Cette personne ne pourra plus créer ni lancer de présentation. Ses présentations sont conservées.`
+        : `Réactiver ${f.email} ? Cette personne retrouvera l'accès à ses présentations.`
     }
     return f.est_admin
       ? `Retirer les droits d'administrateur à ${f.email} ?`
-      : `Nommer ${f.email} administrateur ? Cette personne pourra voir, modifier et supprimer tous les quiz, et gérer les formateurs.`
+      : `Nommer ${f.email} administrateur ? Cette personne pourra voir, modifier et supprimer toutes les présentations, et gérer les formateurs.`
   }
 
   return (
@@ -484,7 +484,7 @@ function OngletFormateurs({
                 {soi ? ' (toi)' : ''}
               </h2>
               <p className="text-base">
-                Administrateur : {f.est_admin ? 'oui' : 'non'} · {f.actif ? 'Actif' : 'Désactivé'} · {f.nb_quiz} quiz · dernière
+                Administrateur : {f.est_admin ? 'oui' : 'non'} · {f.actif ? 'Actif' : 'Désactivé'} · {f.nb_quiz} présentation{f.nb_quiz > 1 ? 's' : ''} · dernière
                 session : {dateCourte(f.derniere_session)}
               </p>
               {accueil?.parcours[f.id] && <Parcours etapes={accueil.parcours[f.id]} />}
@@ -513,7 +513,7 @@ function OngletFormateurs({
                 actif={f.rapport_autorise}
                 disabled={occupe}
                 libelle="Rapport autorisé"
-                aide="Désactivé, le rapport par email n'est proposé dans aucun quiz de cette personne."
+                aide="Désactivé, le rapport par email n'est proposé dans aucune présentation de cette personne."
                 onChange={(v) => void changerRapport(f, v)}
               />
             )}
@@ -562,8 +562,8 @@ function OngletFormateurs({
 // Où en est une personne invitée : ce qui est fait, et le nom de ce qui reste.
 const NOMS_ETAPES: Record<EtapeAccueil, string> = {
   profil: 'profil',
-  essai: 'essai d’un quiz',
-  quiz: 'premier quiz',
+  essai: 'essai',
+  quiz: 'première présentation',
   agenda: 'agenda',
   jours: 'jours',
 }

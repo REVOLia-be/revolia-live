@@ -37,7 +37,7 @@ export default function GardeAdmin({ children }: { children: (moi: string) => Re
         <h1 className="text-3xl">Administration</h1>
         <p className="text-lg">Cette page est réservée aux administrateurs.</p>
         <Link to="/formateur" className="text-lg font-semibold text-vert underline">
-          ← Mes quiz
+          ← Mes présentations
         </Link>
       </MiseEnPageParticipant>
     )

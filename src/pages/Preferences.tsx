@@ -24,7 +24,7 @@ export default function Preferences() {
     )
   }
   if (formateur.statut === 'deconnecte') return <Navigate to="/formateur/connexion" replace />
-  if (formateur.statut === 'non_autorise') return <Navigate to="/formateur" replace /> // « Mes quiz » explique quoi faire
+  if (formateur.statut === 'non_autorise') return <Navigate to="/formateur" replace /> // « Mes présentations » explique quoi faire
   if (formateur.statut === 'erreur') {
     return (
       <MiseEnPageParticipant>

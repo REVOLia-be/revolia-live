@@ -40,7 +40,7 @@ Métadonnées du serveur d'autorisation : `https://igwnzxyraxxyaprdkkvu.supabase
 
 | Outil | Rôle |
 |---|---|
-| `lister_mes_quiz` | Mes quiz : id, titre, nb de questions, types, date, lien d'édition |
+| `lister_mes_quiz` | Mes présentations : id, titre, nb de questions, types, date, lien d'édition |
 | `lire_quiz` | Un quiz complet (questions numérotées, célébrations) |
 | `creer_quiz` | Crée quiz + questions en une fois ; tout est validé avant écriture ; annulation du quiz si l'insertion des questions échoue |
 | `ajouter_questions` | Ajoute à la fin ou à une position |

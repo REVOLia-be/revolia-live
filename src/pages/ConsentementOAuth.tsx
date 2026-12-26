@@ -265,11 +265,11 @@ function Consentement({ identifiant, email, estAdmin }: { identifiant: string; e
       <Carte className="flex flex-col gap-3">
         <p className="text-lg font-semibold">Elle pourra :</p>
         <ul className="list-disc pl-6 text-lg">
-          <li>créer des quiz dans ton espace ;</li>
-          <li>lister et modifier tes quiz ;</li>
+          <li>créer des présentations dans ton espace ;</li>
+          <li>lister et modifier tes présentations ;</li>
           <li>consulter les résultats agrégés de tes sessions (sans pseudos).</li>
         </ul>
-        <p className="text-lg">Elle ne pourra pas supprimer de quiz.</p>
+        <p className="text-lg">Elle ne pourra pas supprimer de présentation.</p>
       </Carte>
       {estAdmin && (
         <label className="flex min-h-[56px] cursor-pointer items-start gap-3 rounded-carte border border-trait bg-blanc p-4">

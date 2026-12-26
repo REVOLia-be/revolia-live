@@ -246,8 +246,8 @@ function ListeSessions() {
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div>
         <p className="surtitre text-gris">Espace formateur</p>
-        <h1 className="text-4xl">Quiz lancés</h1>
-        <p className="mt-1 text-base text-gris">Chaque lancement d'un quiz crée une session. Reprends celle qui est en cours, ou relis les résultats des autres.</p>
+        <h1 className="text-4xl">Mes sessions</h1>
+        <p className="mt-1 text-base text-gris">Chaque lancement d'une présentation crée une session. Reprends celle qui est en cours, ou relis les résultats des autres.</p>
       </div>
 
       {/* Sessions non terminées : accès rapide, en dehors des filtres de la liste.
@@ -367,7 +367,7 @@ function ListeSessions() {
         <Carte className="flex items-center gap-4">
           <Mascotte etat="attente" taille={88} />
           <p className="text-lg">
-            Tu n'as pas encore lancé de session. Lance un quiz depuis <Link to="/formateur" className="font-semibold underline underline-offset-4">Mes quiz</Link>.
+            Tu n'as pas encore lancé de session. Lance une présentation depuis <Link to="/formateur" className="font-semibold underline underline-offset-4">Mes présentations</Link>.
           </p>
         </Carte>
       )}
@@ -394,7 +394,7 @@ function ListeSessions() {
                   <table className="w-full text-left text-base">
                     <thead className="bg-brume text-sm text-gris">
                       <tr>
-                        <th scope="col" className="px-4 py-3 font-semibold">Quiz</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">Présentation</th>
                         <th scope="col" className="px-3 py-3 font-semibold">Date et heure</th>
                         <th scope="col" className="px-3 py-3 text-right font-semibold">Participants</th>
                         <th scope="col" className="px-3 py-3 font-semibold">Statut</th>
@@ -595,9 +595,9 @@ function PanneauDetails({
         {s.quiz_id && (
           <p className="mt-3 text-sm">
             <Link to={`/formateur/quiz/${s.quiz_id}`} className="font-semibold underline underline-offset-4">
-              Modifier le quiz d'origine
+              Modifier la présentation d'origine
             </Link>
-            <span className="block text-gris">Les questions de cette session ont été copiées au lancement : modifier le quiz ne change pas ses réponses ni ses résultats.</span>
+            <span className="block text-gris">Les questions de cette session ont été copiées au lancement : modifier la présentation ne change pas ses réponses ni ses résultats.</span>
           </p>
         )}
 

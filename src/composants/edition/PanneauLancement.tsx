@@ -9,7 +9,7 @@ import { supabase } from '../../lib/supabase'
 
 const formatLancee = new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
-// Lancement d'un quiz en direct : partagé entre « Mes quiz » et l'éditeur.
+// Lancement d'un quiz en direct : partagé entre « Mes présentations » et l'éditeur.
 export default function PanneauLancement({
   quizId,
   libelle = 'Lancer',
@@ -148,7 +148,7 @@ export default function PanneauLancement({
       {enCours ? (
         <div role="alertdialog" aria-label="Confirmer le lancement" className="flex flex-col gap-3 rounded-champ border-2 border-vert p-4">
           <p className="text-lg font-semibold">
-            Une session de ce quiz est en cours (lancée le {enCours}). La lancer à nouveau la terminera. Continuer ?
+            Une session de cette présentation est en cours (lancée le {enCours}). La lancer à nouveau la terminera. Continuer ?
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Bouton type="button" onClick={() => void lancer()} disabled={lancement}>
@@ -167,7 +167,7 @@ export default function PanneauLancement({
       <p className="text-base">
         {mode === 'un_ecran'
           ? "Sur l'écran projeté, la touche F (ou le bouton « Plein écran ») passe en plein écran. La modération des réponses reste dans la régie (« Ouvrir la régie » dans la barre)."
-          : "Ouvre la régie pour piloter la session. Utilise ensuite « Ouvrir la projection » pour afficher le quiz aux participants. Sur l'écran projeté, la touche F (ou le bouton « Plein écran ») passe en plein écran."}
+          : "Ouvre la régie pour piloter la session. Utilise ensuite « Ouvrir la projection » pour montrer la présentation aux participants. Sur l'écran projeté, la touche F (ou le bouton « Plein écran ») passe en plein écran."}
       </p>
     </div>
   )

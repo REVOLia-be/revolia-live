@@ -15,19 +15,19 @@ import EditeurLiens from './EditeurLiens'
 
 const MODES: { valeur: ModeReglage; libelle: string }[] = [
   { valeur: 'herite', libelle: 'Comme les réglages généraux' },
-  { valeur: 'actif', libelle: 'Activé pour ce quiz' },
-  { valeur: 'inactif', libelle: 'Désactivé pour ce quiz' },
+  { valeur: 'actif', libelle: 'Activé pour cette présentation' },
+  { valeur: 'inactif', libelle: 'Désactivé pour cette présentation' },
 ]
 
 const AIDE_RAPPORT: Record<ModeReglage, string> = {
-  herite: 'Ce quiz suit le réglage général.',
+  herite: 'Cette présentation suit le réglage général.',
   actif: "Activé ici, mais le rapport n'est proposé que si l'interrupteur général et celui du formateur sont aussi allumés.",
-  inactif: "Désactivé ici, le rapport n'est pas proposé pour ce quiz.",
+  inactif: "Désactivé ici, le rapport n'est pas proposé pour cette présentation.",
 }
 const AIDE_NEWSLETTER: Record<ModeReglage, string> = {
-  herite: 'Ce quiz suit le réglage général.',
+  herite: 'Cette présentation suit le réglage général.',
   actif: "Activée ici, la newsletter n'est proposée que si le rapport l'est aussi et si elle est allumée dans les réglages généraux.",
-  inactif: "Désactivée ici, aucune invitation à la newsletter pour ce quiz.",
+  inactif: "Désactivée ici, aucune invitation à la newsletter pour cette présentation.",
 }
 
 function ChoixMode({ legende, valeur, onChange, aide, disabled }: { legende: string; valeur: ModeReglage; onChange: (m: ModeReglage) => void; aide: string; disabled: boolean }) {
@@ -83,7 +83,7 @@ export default function PanneauRapportQuiz({ quizId, titre, onFermer }: { quizId
     try {
       await enregistrerReglagesQuiz(quizId, { rapport: r.rapport, newsletter: r.newsletter, liens_suivi: propres })
       setR({ ...r, liens_suivi: propres })
-      setInfo('Réglages du quiz enregistrés.')
+      setInfo('Réglages de la présentation enregistrés.')
     } catch (e) {
       setErreur(messageErreur(e))
     } finally {
@@ -111,16 +111,16 @@ export default function PanneauRapportQuiz({ quizId, titre, onFermer }: { quizId
               disabled={occupe}
               onChange={(e) => setR({ ...r, liens_suivi: e.target.checked ? r.liens_generaux.map((l) => ({ ...l })) : null })}
             />
-            Utiliser des liens propres à ce quiz
+            Utiliser des liens propres à cette présentation
           </label>
           {r.liens_suivi !== null ? (
             <>
-              <p className="text-base">Ces liens remplacent les liens généraux pour ce quiz. Aucun lien = aucun bloc « Prochaines étapes ».</p>
+              <p className="text-base">Ces liens remplacent les liens généraux pour cette présentation. Aucun lien = aucun bloc « Prochaines étapes ».</p>
               <EditeurLiens liens={r.liens_suivi} onChange={(liens_suivi) => setR({ ...r, liens_suivi })} disabled={occupe} />
             </>
           ) : (
             <div className="flex flex-col gap-2">
-              <p className="text-base">Ce quiz utilise les liens généraux (à modifier dans l'onglet « Rapport & suivi ») :</p>
+              <p className="text-base">Cette présentation utilise les liens généraux (à modifier dans l'onglet « Rapport & suivi ») :</p>
               {r.liens_generaux.length === 0 ? (
                 <p className="text-base font-semibold">Aucun lien général pour l'instant.</p>
               ) : (

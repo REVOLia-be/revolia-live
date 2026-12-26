@@ -52,7 +52,7 @@ import { supabase } from '../lib/supabase'
 
 type Onglet = 'questions' | 'apparence' | 'acces'
 const ONGLETS: { cle: Onglet; libelle: string }[] = [
-  { cle: 'questions', libelle: 'Questions' },
+  { cle: 'questions', libelle: 'Déroulé' },
   { cle: 'apparence', libelle: 'Apparence' },
   { cle: 'acces', libelle: 'Accès' },
 ]
@@ -113,7 +113,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   const [erreurCopie, setErreurCopie] = useState<string | null>(null)
   const [panneauIA, setPanneauIA] = useState(false) // panneau « Proposer des questions »
   const [selection, setSelection] = useState<string | null>(null) // question affichée au centre (l'état de toutes reste dans `quiz`)
-  const [infosOuvertes, setInfosOuvertes] = useState(false) // « Informations du quiz » (titre, description)
+  const [infosOuvertes, setInfosOuvertes] = useState(false) // « Informations » (titre, description)
   const [vueMobile, setVueMobile] = useState<'liste' | 'question' | 'apercu'>('question') // téléphone : un seul panneau à la fois
   const [apercuOuvert, setApercuOuvert] = useState(() => window.matchMedia?.('(min-width: 1280px)').matches ?? true)
   const [vueApercu, setVueApercu] = useState<VueApercu>('telephone')
@@ -249,10 +249,10 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   if (chargement === 'absent') {
     return (
       <MiseEnPageParticipant>
-        <h1 className="text-3xl">Quiz introuvable</h1>
-        <p className="text-lg">Ce quiz n'existe plus ou ne t'appartient pas.</p>
+        <h1 className="text-3xl">Présentation introuvable</h1>
+        <p className="text-lg">Cette présentation n'existe plus ou ne t'appartient pas.</p>
         <Bouton type="button" onClick={() => navigate('/formateur')}>
-          Retour à mes quiz
+          Retour à mes présentations
         </Bouton>
       </MiseEnPageParticipant>
     )
@@ -260,7 +260,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   if (chargement === 'erreur' || !quiz || !validation) {
     return (
       <MiseEnPageParticipant>
-        <h1 className="text-3xl">Impossible d'ouvrir ce quiz</h1>
+        <h1 className="text-3xl">Impossible d'ouvrir cette présentation</h1>
         <p className="text-lg">{erreurChargement}</p>
         <Bouton type="button" onClick={() => void charger()}>
           Réessayer
@@ -335,7 +335,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   function fermerLancement() {
     setLancementOuvert(false)
     const cible = lancementDepuisMenu.current
-      ? document.querySelector<HTMLButtonElement>('button[aria-label="Actions du quiz"]')
+      ? document.querySelector<HTMLButtonElement>('button[aria-label="Actions de la présentation"]')
       : document.getElementById('bouton-lancer')
     window.setTimeout(() => cible?.focus(), 0)
   }
@@ -399,7 +399,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
         if (codeErreur(e1) === '23505' || /code/i.test(e1.message ?? '')) {
           // Code déjà pris par un autre quiz : message de la base s'il est lisible, sinon celui de la spécification.
           const msg = (e1.message ?? '').trim()
-          setErreurCode(msg && !/duplicate|violates|unique/i.test(msg) ? msg : 'Ce code est déjà utilisé par un autre quiz. Choisis-en un autre.')
+          setErreurCode(msg && !/duplicate|violates|unique/i.test(msg) ? msg : 'Ce code est déjà utilisé par une autre présentation. Choisis-en un autre.')
           setErreurSauvegarde('Le code choisi n\'est pas disponible. Change-le (bloc « Code permanent »), puis enregistre à nouveau.')
           return
         }
@@ -484,7 +484,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   }
 
   function rechargerVersionAJour() {
-    if (modifie && !window.confirm('Recharger le quiz tel qu\'il est enregistré maintenant ? Tes modifications non enregistrées seront perdues.')) return
+    if (modifie && !window.confirm('Recharger la présentation telle qu\'elle est enregistrée maintenant ? Tes modifications non enregistrées seront perdues.')) return
     setErreurSauvegarde(null)
     setAfficherErreurs(false)
     void charger()
@@ -494,8 +494,8 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
   const nbVisibles = courant.support?.diapos.filter((d) => !d.masquee).length ?? 0
   const peutLancer = !modifie && nb + nbVisibles > 0
   let raison: string | undefined
-  if (modifie) raison = 'Enregistre tes modifications pour pouvoir lancer le quiz.'
-  else if (nb + nbVisibles === 0) raison = 'Ajoute au moins une question ou des slides pour pouvoir lancer le quiz.'
+  if (modifie) raison = 'Enregistre tes modifications pour pouvoir lancer la présentation.'
+  else if (nb + nbVisibles === 0) raison = 'Ajoute au moins une question ou des slides pour pouvoir lancer la présentation.'
 
   const indexSel = Math.max(0, courant.questions.findIndex((q) => q.id === selection))
   const diapoSel = elementSel?.genre === 'diapo' ? elementSel.diapo : null
@@ -589,7 +589,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
         <div className="flex items-center justify-between gap-3">
           <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2 text-sm text-gris">
             <Link to={auteur ? '/admin' : '/formateur'} className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap font-semibold underline-offset-4 hover:text-vertFonce hover:underline sm:min-h-[32px]">
-              {auteur ? '← Administration' : '← Mes quiz'}
+              {auteur ? '← Administration' : '← Mes présentations'}
             </Link>
             {/* Téléphone : le titre complet est juste en dessous, inutile de le répéter tronqué. */}
             <span aria-hidden className="hidden sm:inline">
@@ -602,10 +602,10 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
           {/* Téléphone : « Lancer » passe dans ce menu pour laisser la place à la question. Ouvrir le menu ne lance rien. */}
           <MenuActions
             className="sm:hidden"
-            libelleBouton="Actions du quiz"
+            libelleBouton="Actions de la présentation"
             texte="Actions"
             disabled={false}
-            actions={[{ libelle: auteur ? 'Dupliquer pour animer…' : 'Lancer le quiz…', onChoisir: () => ouvrirLancement(true) }]}
+            actions={[{ libelle: auteur ? 'Dupliquer pour animer…' : 'Lancer la présentation…', onChoisir: () => ouvrirLancement(true) }]}
           />
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:mt-1 lg:flex-nowrap">
@@ -624,11 +624,11 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
           </Bouton>
           <div className="hidden shrink-0 lg:block">{boutonEnregistrer}</div>
         </div>
-        {auteur && <p className="mt-1 text-sm font-semibold">Quiz de {auteur.email}. Tu le modifies en tant qu'administrateur.</p>}
+        {auteur && <p className="mt-1 text-sm font-semibold">Présentation de {auteur.email}. Tu la modifies en tant qu'administrateur.</p>}
 
         <div
           role="tablist"
-          aria-label="Parties du quiz"
+          aria-label="Parties de la présentation"
           className="mt-1 flex gap-1 overflow-x-auto sm:mt-3"
           onKeyDown={(e) => {
             const i = ONGLETS.findIndex((o) => o.cle === onglet)
@@ -655,7 +655,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
               }`}
             >
               {o.libelle}
-              {o.cle === 'questions' && <span className="text-sm font-semibold text-gris sm:text-base">{nb}</span>}
+              {o.cle === 'questions' && <span className="text-sm font-semibold text-gris sm:text-base">{elements.length}</span>}
               {ongletsAvecErreurs.includes(o.cle) && (
                 <>
                   {/* Téléphone : un point (le libellé reste lu par les lecteurs d'écran) ; ordinateur : la pastille. */}
@@ -673,9 +673,9 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
           <div id="panneau-lancement" ref={panneauLancement} tabIndex={-1} className="scroll-mt-20 outline-none lg:scroll-mt-48">
             {auteur ? (
               <Carte className="flex flex-col gap-3">
-                <h2 className="text-2xl">Animer ce quiz</h2>
+                <h2 className="text-2xl">Animer cette présentation</h2>
                 <p className="text-base">
-                  Ce quiz appartient à {auteur.email} : tu ne peux pas le lancer directement. Duplique-le dans tes quiz, puis lance ta copie.
+                  Cette présentation appartient à {auteur.email} : tu ne peux pas la lancer directement. Duplique-la dans tes présentations, puis lance ta copie.
                 </p>
                 {erreurCopie && (
                   <p role="alert" className="text-base font-semibold">
@@ -683,19 +683,19 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                   </p>
                 )}
                 <Bouton type="button" className="sm:w-auto" onClick={dupliquerChezMoi} disabled={copieEnCours || modifie}>
-                  {copieEnCours ? 'Copie en cours…' : 'Dupliquer dans mes quiz'}
+                  {copieEnCours ? 'Copie en cours…' : 'Dupliquer dans mes présentations'}
                 </Bouton>
                 {modifie && <p className="text-base">Enregistre tes modifications avant de dupliquer.</p>}
               </Carte>
             ) : (
               <Carte>
                 <div className="mb-3 flex items-start justify-between gap-3">
-                  <h2 className="text-2xl">Lancer ce quiz en direct</h2>
+                  <h2 className="text-2xl">Lancer cette présentation en direct</h2>
                   <button type="button" onClick={fermerLancement} className="min-h-[44px] px-2 text-sm font-semibold text-gris hover:text-vertFonce">
                     Fermer
                   </button>
                 </div>
-                <PanneauLancement quizId={quizId} libelle="Lancer ce quiz" desactive={!peutLancer} raisonDesactive={raison} />
+                <PanneauLancement quizId={quizId} libelle="Lancer cette présentation" desactive={!peutLancer} raisonDesactive={raison} />
               </Carte>
             )}
           </div>
@@ -703,7 +703,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
 
         {conflit && (
           <div role="alert" className="flex flex-col gap-3 rounded-carte border-2 border-vert bg-blanc p-5">
-            <p className="text-lg font-semibold">Ce quiz a été modifié ailleurs depuis que tu l'as ouvert (par exemple depuis Claude ou un autre onglet).</p>
+            <p className="text-lg font-semibold">Cette présentation a été modifiée ailleurs depuis que tu l'as ouverte (par exemple depuis Claude ou un autre onglet).</p>
             <p className="text-base">
               Si tu enregistres, ta version remplace la sienne. Tu peux aussi recharger la version enregistrée, mais tes modifications non enregistrées seront perdues.
             </p>
@@ -737,7 +737,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
               <span aria-hidden className={`inline-block transition-transform ${infosOuvertes ? 'rotate-90' : ''}`}>
                 ›
               </span>
-              <span className="font-titre text-lg font-extrabold">Informations du quiz</span>
+              <span className="font-titre text-lg font-extrabold">Informations</span>
               {afficherErreurs && (valid.titre || valid.description) && (
                 <span className="rounded-pilule bg-selectionDoux px-2 py-0.5 text-xs font-semibold text-vertFonce">à corriger</span>
               )}
@@ -746,7 +746,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
             <div id="infos-quiz" hidden={!infosOuvertes} className={infosOuvertes ? 'flex flex-col gap-4 pb-2 pt-3' : 'hidden'}>
               <div>
                 <label className="mb-1 block text-base font-semibold" htmlFor="titre">
-                  Titre du quiz
+                  Titre de la présentation
                 </label>
                 <input
                   id="titre"
@@ -803,9 +803,9 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
             }`}
           >
             {/* Liste des questions et ateliers */}
-            <nav aria-label="Questions du quiz" className={`${vueMobile === 'liste' ? 'flex' : 'hidden'} flex-col gap-3 lg:sticky lg:top-[11.5rem] lg:flex`}>
+            <nav aria-label="Déroulé" className={`${vueMobile === 'liste' ? 'flex' : 'hidden'} flex-col gap-3 lg:sticky lg:top-[11.5rem] lg:flex`}>
               <Carte className="flex flex-col gap-2 !p-3">
-                <h2 className="px-1 text-lg">Déroulé ({elements.length})</h2>
+                <h2 className="px-1 text-lg">{courant.support ? 'Slides et questions' : 'Questions et ateliers'}</h2>
                 {!auteur && (
                   <PanneauSupport
                     support={courant.support}
@@ -823,7 +823,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                   />
                 )}
                 {elements.length === 0 ? (
-                  <p className="px-1 text-base">Ce quiz n'a pas encore de question.</p>
+                  <p className="px-1 text-base">Cette présentation n'a pas encore de question.</p>
                 ) : (
                   <ListeDeroule
                     elements={elements}
@@ -932,7 +932,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                       {confirmationSuppr === q.id && (
                         <Carte className="flex flex-col gap-3" role="alertdialog" aria-label="Confirmer la suppression">
                           <p className="text-lg font-semibold">
-                            Supprimer {q.type === 'atelier' ? "l'atelier" : 'la question'} {i + 1} ? Elle disparaîtra du quiz quand tu enregistreras.
+                            Supprimer {q.type === 'atelier' ? "l'atelier" : 'la question'} {i + 1} ? Elle disparaîtra de la présentation quand tu enregistreras.
                           </p>
                           <div className="flex flex-col gap-3 sm:flex-row">
                             <Bouton type="button" className="sm:w-auto" onClick={() => supprimer(i)}>
@@ -958,7 +958,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                 })()
               ) : (
                 <Carte>
-                  <p className="text-lg">Ce quiz n'a pas encore de question. Ajoutes-en une avec « + Question » ou « + Atelier », ou dépose des slides avec « + Slides ».</p>
+                  <p className="text-lg">Cette présentation n'a pas encore de question. Ajoutes-en une avec « + Question » ou « + Atelier », ou dépose des slides avec « + Slides ».</p>
                 </Carte>
               )}
             </section>
@@ -1026,7 +1026,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                 </div>
                 <ApercuQuestion vue={vueApercu} mode={modeEffectif} quiz={courant} question={questionSel} numero={indexSel + 1} largeurMax={vueApercu === 'telephone' ? 320 : undefined} />
                 <p className="text-sm text-gris">
-                  Question {indexSel + 1} de ce quiz, avant réponse. Le choix clair ou foncé ne vaut que pour cet aperçu : pendant la session, il se fait depuis la régie.
+                  Question {indexSel + 1} de cette présentation, avant réponse. Le choix clair ou foncé ne vaut que pour cet aperçu : pendant la session, il se fait depuis la régie.
                 </p>
               </Carte>
             ) : (
@@ -1060,7 +1060,7 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
                 Mode compétition (points + classement)
               </label>
               <p className="mt-1 text-base">
-                Les participants gagnent des points (bonne réponse + rapidité). Les cinq premières places sont projetées (trois sous dix participants) ; chacun voit son score et son rang sur son téléphone. Désactivé, le quiz reste 100 % coopératif.
+                Les participants gagnent des points (bonne réponse + rapidité). Les cinq premières places sont projetées (trois sous dix participants) ; chacun voit son score et son rang sur son téléphone. Désactivé, la session reste 100 % coopérative.
               </p>
             </div>
           </Carte>

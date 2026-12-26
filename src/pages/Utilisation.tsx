@@ -166,7 +166,7 @@ function JournalUtilisation({ formateurId }: { formateurId: string }) {
       <div>
         <h1 className="text-4xl">Statistiques</h1>
         <p className="mt-1 text-base text-gris">
-          Tes quiz lancés, tes participants et les questions proposées par l'IA.
+          Tes sessions, tes participants et les questions proposées par l'IA.
         </p>
         <p className="mt-1 text-base text-gris">
           Les questions proposées par l'IA sont gratuites pour toi. L'IA ne prend ni café ni pourboire, et REVOLia s'occupe du reste.

@@ -89,14 +89,14 @@ export default function OngletRapport() {
       <Carte className="flex flex-col gap-3">
         <h2 className="text-2xl">Rapport par email</h2>
         <p className="text-base">
-          Quand c'est activé, chaque participant peut recevoir par email le rapport de son quiz (ses réponses, les bonnes réponses, les « Pourquoi ? »).
+          Quand c'est activé, chaque participant peut recevoir par email le rapport de sa session (ses réponses, les bonnes réponses, les « Pourquoi ? »).
           Tout est désactivé tant que tu ne l'as pas allumé.
         </p>
         <Interrupteur
           actif={p.rapport_actif}
           onChange={(v) => setP({ ...p, rapport_actif: v })}
           libelle="Rapport proposé aux participants"
-          aide="Désactivé ici, le rapport n'est proposé dans aucun quiz, même si un quiz ou un formateur l'autorise."
+          aide="Désactivé ici, le rapport n'est proposé dans aucune présentation, même si une présentation ou un formateur l'autorise."
         />
         <Interrupteur
           actif={p.newsletter_active}
@@ -124,7 +124,7 @@ export default function OngletRapport() {
       <Carte className="flex flex-col gap-4">
         <h2 className="text-2xl">Liens « Prochaines étapes » par défaut</h2>
         <p className="text-base">
-          Ces liens apparaissent à la fin du rapport et de l'email, sauf pour un quiz qui a ses propres liens (de 0 à 5). Le premier est mis en avant.
+          Ces liens apparaissent à la fin du rapport et de l'email, sauf pour une présentation qui a ses propres liens (de 0 à 5). Le premier est mis en avant.
         </p>
         <EditeurLiens liens={p.liens_suivi} onChange={(liens_suivi) => setP({ ...p, liens_suivi })} disabled={occupe} />
         <h3 className="text-xl">Aperçu tel que le participant le verra</h3>

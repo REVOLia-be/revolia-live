@@ -82,7 +82,7 @@ set role authenticated; select public.atelier_rendre(current_setting('test.e1'):
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000a701', false);
 set role authenticated;
 select test.verifier(not (public.etat_session(current_setting('test.s')::uuid) ? 'rapport'), 'pas de bloc rapport avant le bilan');
-select test.doit_echouer($$select public.demander_rapport(current_setting('test.s')::uuid, 'alice@exemple.be')$$, 'à la fin du quiz');
+select test.doit_echouer($$select public.demander_rapport(current_setting('test.s')::uuid, 'alice@exemple.be')$$, 'à la fin de la session');
 reset role;
 
 -- Bilan
@@ -98,7 +98,7 @@ set role authenticated;
 select test.verifier((public.etat_session(current_setting('test.s')::uuid)->'rapport'->>'propose')::boolean = false, 'réglages désactivés : rapport non proposé');
 select test.verifier((public.etat_session(current_setting('test.s')::uuid)->'rapport'->>'newsletter_proposee')::boolean = false, 'newsletter non proposée');
 select test.verifier((public.etat_session(current_setting('test.s')::uuid)->'rapport'->>'deja_demande')::boolean = false, 'pas encore demandé');
-select test.doit_echouer($$select public.demander_rapport(current_setting('test.s')::uuid, 'alice@exemple.be')$$, 'n''est pas disponible pour ce quiz');
+select test.doit_echouer($$select public.demander_rapport(current_setting('test.s')::uuid, 'alice@exemple.be')$$, 'n''est pas disponible pour cette session');
 reset role;
 
 -- ===== Droits : non-admin refusé, formateur ne lit pas les réglages directement =====
@@ -162,7 +162,7 @@ reset role;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000a701', false);
 set role authenticated;
 select test.verifier(not (public.etat_session(current_setting('test.s')::uuid)->'rapport'->>'propose')::boolean, 'quiz « inactif » : rapport non proposé');
-select test.doit_echouer($$select public.demander_rapport(current_setting('test.s')::uuid, 'alice@exemple.be')$$, 'n''est pas disponible pour ce quiz');
+select test.doit_echouer($$select public.demander_rapport(current_setting('test.s')::uuid, 'alice@exemple.be')$$, 'n''est pas disponible pour cette session');
 reset role;
 
 -- « actif » sur un quiz ne contourne pas l'interrupteur général éteint
@@ -420,7 +420,7 @@ insert into public.demandes_rapport (session_id, participant_id, email, nb_envoi
   select current_setting('test.s')::uuid, ('00000000-0000-0000-0000-000000e' || lpad(i::text, 5, '0'))::uuid, 'f' || i || '@fake.be', 1
   from generate_series(1, 300) i;
 set role authenticated;
-select test.doit_echouer($$select public.demander_rapport(current_setting('test.s')::uuid, 'bob@exemple.be')$$, 'Trop de demandes pour ce quiz');
+select test.doit_echouer($$select public.demander_rapport(current_setting('test.s')::uuid, 'bob@exemple.be')$$, 'Trop de demandes pour cette session');
 reset role;
 delete from public.demandes_rapport where email like '%@fake.be';
 delete from public.participants where pseudo ~ '^(f[0-9]+|spam[0-9])$';

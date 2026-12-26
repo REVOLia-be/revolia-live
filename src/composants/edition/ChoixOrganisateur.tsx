@@ -175,7 +175,7 @@ export default function ChoixOrganisateur({
           </>
         )}
         <p id="aide-organisateur" className="text-[15px] leading-snug">
-          SVG ou PNG, 2 Mo au maximum. « Retirer » enlève le logo de ce quiz (et sa version pour fond foncé). Une session déjà lancée garde son logo.
+          SVG ou PNG, 2 Mo au maximum. « Retirer » enlève le logo de cette présentation (et sa version pour fond foncé). Une session déjà lancée garde son logo.
         </p>
       </fieldset>
     </Carte>

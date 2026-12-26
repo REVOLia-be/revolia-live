@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
   })
   if (erreurRapport || !rapport || typeof rapport !== 'object') {
     console.error('rapport_pour_envoi a échoué :', erreurRapport?.message ?? 'réponse vide')
-    return erreur(404, "Nous n'avons pas retrouvé ta demande de rapport. Redemande-le depuis l'écran de fin du quiz.")
+    return erreur(404, "Nous n'avons pas retrouvé ta demande de rapport. Redemande-le depuis l'écran de fin de la session.")
   }
   const r = rapport as Record<string, unknown>
 
@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
         'Content-Type': 'application/json',
         'Idempotency-Key': `rapport-${demandeId}-${tranche}`,
       },
-      body: JSON.stringify({ from: expediteur, to: [String(r.email)], subject: `Ton rapport de quiz : ${titre}`, html, text }),
+      body: JSON.stringify({ from: expediteur, to: [String(r.email)], subject: `Ton rapport de session : ${titre}`, html, text }),
     })
   } catch (e) {
     console.error('Resend injoignable :', e instanceof Error ? e.message : 'inconnu')
