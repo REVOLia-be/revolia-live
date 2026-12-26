@@ -79,6 +79,10 @@ Voir `docs/SPEC-SCENE-VIVANTE.md`. Animations de l'écran projeté : une lumièr
 
 Dans le code, la base, les adresses et les outils du connecteur, le nom historique `quiz` reste : ne pas le renommer (liens, QR codes et usages existants).
 
+## Archiver et effacer une session (demande de JF, 26/12/2026)
+
+« Mes sessions », menu « … » d'une session **terminée** : « Archiver » (tout formateur, réversible, filtre « Archivées ») et « Effacer… » (administrateurs, définitif, leurs propres sessions). Fonctions `ranger_session` et `effacer_session` ; ne pas confondre avec `archiver_session`, nom historique de « Terminer la session ». Une session archivée reste effacée automatiquement après `retention_jours`. Les statistiques (`journal_usage`) survivent à l'effacement.
+
 ## Conventions
 
 - Tutoiement, vocabulaire non technique, messages d'erreur qui disent ce qui s'est passé et quoi faire. Jamais de code d'erreur brut.
