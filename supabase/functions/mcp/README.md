@@ -59,9 +59,9 @@ Il n'existe **aucun outil pour supprimer un quiz** ni pour lancer une session.
 
 Format d'une question : `{ type, enonce, choix?, bonnes_reponses?, annoncer_nombre?, libelle_min?, libelle_max?, duree_secondes?, explication?, max_reponses?, exercice?, deux_tours? }`. `deux_tours` (défaut `false`, `qcm` uniquement) = voter, discuter, revoter ; toujours écrit, comme `max_reponses`. `max_reponses` (1 à 10, défaut 1) = nombre de réponses par personne, pour le type `ouverte` uniquement ; toujours écrit (colonne NOT NULL), sinon un ajout mêlé aux questions existantes est refusé par la base. `bonnes_reponses` = indices en base 0 (exactement 1 pour `qcm`, au moins 2 et pas toutes pour `qcm_multiple`, aucun pour `sondage` et `sondage_multiple`, qui n'ont pas de bonne réponse). Propositions limitées à 100 caractères (confort d'affichage ; la base n'impose pas cette limite).
 
-## Exercices (versions 1.7 et 1.8)
+## Exercices (versions 1.7 à 1.9)
 
-Quatre types dont le contenu va dans `exercice` (jamais de `choix` ni de `bonnes_reponses`) :
+Six types dont le contenu va dans `exercice` (jamais de `choix` ni de `bonnes_reponses`) :
 
 | Type | `exercice` | Limites | Durée par défaut | Quand l'utiliser |
 |---|---|---|---|---|
@@ -69,10 +69,12 @@ Quatre types dont le contenu va dans `exercice` (jamais de `choix` ni de `bonnes
 | `relier` | `{ "paires": [{ "gauche": "…", "droite": "…" }] }` | 3 à 5 paires, gauche 40, droite 80, sans doublon | 60 s | associer notion et définition |
 | `classer` | `{ "cases": ["…", "…"], "cartes": [{ "texte": "…", "case": 0 }] }` | 2 ou 3 cases (30), 3 à 8 cartes (80), sans doublon | 90 s | trier des situations |
 | `erreur` (1.8) | `{ "source": "…", "passages": [{ "texte": "…", "erreur": true, "correction": "…" }] }` | notes 400 (facultatives), 3 à 8 passages (160), 1 à 4 erreurs et au moins un passage juste, correction 120 | 90 s | relire un texte écrit par une IA |
+| `ordre` (1.9) | `{ "etapes": ["…", "…", "…"] }` | 3 à 6 étapes (80) dans le bon ordre, sans doublon | 90 s | retenir une méthode |
+| `estimer` (1.9) | `{ "valeur": 50, "min": 0, "max": 100, "unite": "entreprises sur 100", "marge": 5 }` | nombres entiers, échelle d'au moins 5, marge au plus un quart de l'échelle (défaut 5 %), unité 30 | 45 s | faire réagir à un chiffre dont on connaît la source |
 
 Public débutant : textes courts, aucune ambiguïté. `modifier_question` remplace `exercice` en entier. `resultats_session` rend chaque élément en toutes lettres avec son pourcentage de réussite, le nombre de réponses toutes justes et la part juste moyenne.
 
-**Ordre de mise en ligne** : appliquer d'abord les migrations `20261226090000` et `20261226090100` (colonne `questions.exercice`), et, pour la version 1.8, `20261227090000` et `20261227090100` (colonne `questions.deux_tours`), puis déployer la fonction. Dans l'autre ordre, l'écriture des questions échoue.
+**Ordre de mise en ligne** : appliquer d'abord les migrations `20261226090000` et `20261226090100` (colonne `questions.exercice`), et, pour la version 1.8, `20261227090000` et `20261227090100` (colonne `questions.deux_tours`), et, pour la version 1.9, `20261228090000` et `20261228090100`, puis déployer la fonction. Dans l'autre ordre, l'écriture des questions échoue.
 
 ## Photos
 

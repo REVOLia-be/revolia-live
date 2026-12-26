@@ -1,10 +1,10 @@
-// Exercices : phrases à trous, relier, classer, chasse à l'erreur (voir docs/SPEC-EXERCICES.md).
+// Exercices : phrases à trous, relier, classer, chasse à l'erreur, ordre, estimation (voir docs/SPEC-EXERCICES.md).
 // Deux formes du même exercice :
 //   - `ExerciceAuteur` : ce que le formateur écrit (contient les réponses), table `questions` ;
 //   - `ContenuExercice` : ce que la salle reçoit, mélangé par le serveur, sans la solution.
 
-export type TypeExercice = 'trous' | 'relier' | 'classer' | 'erreur'
-export const estExercice = (type: string): type is TypeExercice => type === 'trous' || type === 'relier' || type === 'classer' || type === 'erreur'
+export type TypeExercice = 'trous' | 'relier' | 'classer' | 'erreur' | 'ordre' | 'estimer'
+export const estExercice = (type: string): type is TypeExercice => ['trous', 'relier', 'classer', 'erreur', 'ordre', 'estimer'].includes(type)
 
 export const LIMITES_EXERCICE = {
   texte: 500,
@@ -26,6 +26,12 @@ export const LIMITES_EXERCICE = {
   passage: 160,
   erreurs: 4,
   correction: 120,
+  etapesMin: 3,
+  etapesMax: 6,
+  etape: 80,
+  unite: 30,
+  borne: 1_000_000_000, // estimation : nombres entiers, de −1 milliard à 1 milliard
+  echelleMin: 5, // écart minimum entre le plus petit et le plus grand nombre
 } as const
 
 // --- Côté formateur -------------------------------------------------------------------------
@@ -47,12 +53,27 @@ export interface ErreurAuteur {
   source: string
   passages: { texte: string; erreur: boolean; correction: string }[]
 }
-export type ExerciceAuteur = TrousAuteur | RelierAuteur | ClasserAuteur | ErreurAuteur
+export interface OrdreAuteur {
+  /** Dans le bon ordre : le serveur mélange au lancement. */
+  etapes: string[]
+}
+export interface EstimerAuteur {
+  /** null = pas encore écrit. */
+  valeur: number | null
+  min: number | null
+  max: number | null
+  unite: string
+  /** Écart accepté : à moins de `marge`, l'estimation compte comme juste. */
+  marge: number | null
+}
+export type ExerciceAuteur = TrousAuteur | RelierAuteur | ClasserAuteur | ErreurAuteur | OrdreAuteur | EstimerAuteur
 
 export function nouvelExercice(type: TypeExercice): ExerciceAuteur {
   if (type === 'trous') return { texte: '', intrus: [] }
   if (type === 'relier') return { paires: [1, 2, 3].map(() => ({ gauche: '', droite: '' })) }
   if (type === 'erreur') return { source: '', passages: [false, true, false].map((erreur) => ({ texte: '', erreur, correction: '' })) }
+  if (type === 'ordre') return { etapes: ['', '', ''] }
+  if (type === 'estimer') return { valeur: null, min: 0, max: 100, unite: '', marge: 5 }
   return { cases: ['', ''], cartes: [0, 1, 0].map((c) => ({ texte: '', case: c })) }
 }
 
@@ -62,8 +83,10 @@ export const CONSIGNE_EXERCICE: Record<TypeExercice, string> = {
   relier: 'Relie chaque élément à ce qui lui correspond',
   classer: 'Range chaque carte dans la bonne case',
   erreur: "Une IA a écrit ce texte : trouve les erreurs",
+  ordre: 'Remets les étapes dans le bon ordre',
+  estimer: '', // ici, l'énoncé est la question elle-même
 }
-export const DUREE_EXERCICE: Record<TypeExercice, number> = { trous: 60, relier: 60, classer: 90, erreur: 90 }
+export const DUREE_EXERCICE: Record<TypeExercice, number> = { trous: 60, relier: 60, classer: 90, erreur: 90, ordre: 90, estimer: 45 }
 
 /** Découpe « Un bon [prompt] aide. » en segments ["Un bon ", " aide."] et mots ["prompt"]. */
 export function decouperTexte(texte: string): { segments: string[]; mots: string[] } {
@@ -83,6 +106,11 @@ export function nettoyerExercice(type: TypeExercice, e: ExerciceAuteur): Exercic
   if (type === 'erreur') {
     const x = e as ErreurAuteur
     return { source: x.source.trim(), passages: x.passages.map((p) => ({ texte: p.texte.trim(), erreur: p.erreur, correction: p.erreur ? p.correction.trim() : '' })) }
+  }
+  if (type === 'ordre') return { etapes: (e as OrdreAuteur).etapes.map((t) => t.trim()) }
+  if (type === 'estimer') {
+    const x = e as EstimerAuteur
+    return { valeur: x.valeur, min: x.min, max: x.max, unite: x.unite.trim(), marge: x.marge }
   }
   const x = e as ClasserAuteur
   return { cases: x.cases.map((c) => c.trim()), cartes: x.cartes.map((c) => ({ texte: c.texte.trim(), case: c.case })) }
@@ -134,6 +162,28 @@ export function validerExercice(type: TypeExercice, e: ExerciceAuteur | null): s
     if (erreurs.some((p) => p.correction.length > L.correction)) return `Une correction est trop longue (${L.correction} caractères maximum).`
     return undefined
   }
+  if (type === 'ordre') {
+    const { etapes } = nettoyerExercice(type, e) as OrdreAuteur
+    if (etapes.length < L.etapesMin || etapes.length > L.etapesMax) return `Il faut de ${L.etapesMin} à ${L.etapesMax} étapes.`
+    if (etapes.some((t) => !t)) return 'Remplis chaque étape, ou retire celles qui sont vides.'
+    if (etapes.some((t) => t.length > L.etape)) return `Une étape est trop longue (${L.etape} caractères maximum).`
+    if (doublon(etapes)) return 'Deux étapes sont identiques : il y aurait deux bons ordres. Change-en une.'
+    return undefined
+  }
+  if (type === 'estimer') {
+    const { valeur, min, max, unite, marge } = nettoyerExercice(type, e) as EstimerAuteur
+    if (valeur === null) return 'Écris la bonne réponse, en chiffres.'
+    if (min === null || max === null) return "Écris le plus petit et le plus grand nombre de l'échelle."
+    if (marge === null) return 'Écris la marge acceptée (0 pour un nombre exact).'
+    if (![valeur, min, max, marge].every(Number.isInteger)) return 'Utilise des nombres entiers, sans virgule. Tu peux donner le chiffre exact dans le « Pourquoi ? ».'
+    if (min < -L.borne || max > L.borne) return 'Ces nombres sont trop grands. Change d’unité, par exemple en millions.'
+    if (max - min < L.echelleMin) return `Le plus grand nombre doit dépasser le plus petit d'au moins ${L.echelleMin}.`
+    if (valeur < min || valeur > max) return `La bonne réponse doit se trouver entre ${formaterNombre(min)} et ${formaterNombre(max)}.`
+    if (marge < 0) return 'La marge ne peut pas être négative.'
+    if (marge * 4 > max - min) return `La marge est trop large : ${formaterNombre(Math.floor((max - min) / 4))} au maximum pour cette échelle.`
+    if (unite.length > L.unite) return `L'unité est trop longue (${L.unite} caractères maximum).`
+    return undefined
+  }
   const { cases, cartes } = nettoyerExercice(type, e) as ClasserAuteur
   if (cases.length < L.casesMin || cases.length > L.casesMax) return `Il faut ${L.casesMin} ou ${L.casesMax} cases.`
   if (cases.some((c) => !c)) return 'Donne un nom à chaque case.'
@@ -166,9 +216,22 @@ export interface ContenuErreur {
   passages: string[] // jamais mélangés : c'est un texte
   nb: number // nombre d'erreurs à trouver
 }
-export type ContenuExercice = ContenuTrous | ContenuRelier | ContenuClasser | ContenuErreur
+export interface ContenuOrdre {
+  etapes: string[] // mélangées
+}
+export interface ContenuEstimer {
+  min: number
+  max: number
+  unite: string
+  marge: number
+  pas: number // écart entre deux crans du curseur
+}
+export type ContenuExercice = ContenuTrous | ContenuRelier | ContenuClasser | ContenuErreur | ContenuOrdre | ContenuEstimer
 
-/** Un indice par trou, élément de gauche ou carte ; chasse à l'erreur : les passages marqués. null = laissé vide. */
+/**
+ * Un indice par trou, élément de gauche ou carte ; chasse à l'erreur : les passages marqués ;
+ * ordre : l'étape placée à chaque position ; estimation : un seul nombre, celui de la personne. null = laissé vide.
+ */
 export type ReponseExercice = (number | null)[]
 
 /** Aperçu dans l'éditeur : contenu rangé par ordre alphabétique, donc sans rien dire de la solution. */
@@ -188,6 +251,13 @@ export function contenuPourApercu(type: TypeExercice, e: ExerciceAuteur): Conten
     const x = e as ErreurAuteur
     return { source: x.source.trim(), passages: x.passages.map((p, i) => ou(p.texte, `Passage ${i + 1}`)), nb: x.passages.filter((p) => p.erreur).length }
   }
+  if (type === 'ordre') return { etapes: trier((e as OrdreAuteur).etapes.map((t, i) => ou(t, `Étape ${i + 1}`))) }
+  if (type === 'estimer') {
+    const x = e as EstimerAuteur
+    const min = x.min ?? 0
+    const max = Math.max(x.max ?? 100, min + LIMITES_EXERCICE.echelleMin)
+    return { min, max, unite: x.unite.trim(), marge: x.marge ?? 0, pas: pasEstimation(min, max) }
+  }
   const x = e as ClasserAuteur
   return { cases: x.cases.map((c, i) => ou(c, `Case ${i + 1}`)), cartes: trier(x.cartes.map((c) => ou(c.texte, '…'))) }
 }
@@ -197,6 +267,8 @@ export function optionsExercice(type: TypeExercice, c: ContenuExercice): string[
   if (type === 'trous') return (c as ContenuTrous).etiquettes
   if (type === 'relier') return (c as ContenuRelier).droite
   if (type === 'erreur') return (c as ContenuErreur).passages
+  if (type === 'ordre') return (c as ContenuOrdre).etapes
+  if (type === 'estimer') return []
   return (c as ContenuClasser).cases
 }
 
@@ -205,20 +277,24 @@ export function elementsExercice(type: TypeExercice, c: ContenuExercice): string
   if (type === 'trous') return (c as ContenuTrous).segments.slice(1).map((_, i) => `Trou ${i + 1}`)
   if (type === 'relier') return (c as ContenuRelier).gauche
   if (type === 'erreur') return Array.from({ length: (c as ContenuErreur).nb }, (_, i) => `Erreur ${i + 1}`)
+  if (type === 'ordre') return (c as ContenuOrdre).etapes.map((_, i) => `Position ${i + 1}`)
+  if (type === 'estimer') return ['Estimation']
   return (c as ContenuClasser).cartes
 }
 
 /** Rappel « Tu as répondu… » : « prompt ; contexte » ou « Prompt : la consigne ; … ». */
 export function libelleReponseExercice(type: TypeExercice, c: ContenuExercice, reponse: ReponseExercice): string {
+  if (type === 'estimer') return typeof reponse[0] === 'number' ? avecUnite(reponse[0], (c as ContenuEstimer).unite) : ''
   const options = optionsExercice(type, c)
   const elements = elementsExercice(type, c)
   const mot = (v: number | null) => (v === null ? '…' : options[v] ?? '…')
-  return reponse.map((v, i) => (type === 'trous' || type === 'erreur' ? mot(v) : `${elements[i]} : ${mot(v)}`)).join(' ; ')
+  return reponse.map((v, i) => (type === 'trous' || type === 'erreur' ? mot(v) : type === 'ordre' ? `${i + 1}. ${mot(v)}` : `${elements[i]} : ${mot(v)}`)).join(type === 'ordre' ? '\n' : ' ; ')
 }
 
 /** Quels éléments sont justes ? Même règle que la base : on compare les mots (une étiquette peut exister en double). */
 export function elementsJustes(type: TypeExercice, c: ContenuExercice, solution: number[], reponse: ReponseExercice): boolean[] {
   if (type === 'erreur') return solution.map((bon) => reponse.includes(bon)) // l'ordre des marques ne compte pas
+  if (type === 'estimer') return solution.map((bon, i) => typeof reponse[i] === 'number' && Math.abs((reponse[i] as number) - bon) <= (c as ContenuEstimer).marge)
   const options = optionsExercice(type, c)
   return solution.map((bon, i) => {
     const v = reponse[i]
@@ -228,3 +304,23 @@ export function elementsJustes(type: TypeExercice, c: ContenuExercice, solution:
 
 /** Contribution à la jauge : « 2 » ou « 1,8 ». */
 export const formaterContribution = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
+
+// --- Estimation -----------------------------------------------------------------------------
+
+/** Écart entre deux crans du curseur : même règle que pas_estimation dans la base (200 crans au plus). */
+export function pasEstimation(min: number, max: number): number {
+  for (let dizaine = 1; ; dizaine *= 10) {
+    for (const m of [1, 2, 5]) if (max - min <= 200 * m * dizaine) return m * dizaine
+  }
+}
+
+/** Les crans du curseur : des nombres ronds, et toujours les deux bouts de l'échelle. */
+export function cransEstimation({ min, max, pas }: ContenuEstimer): { nombre: number; valeur: (cran: number) => number } {
+  const depart = Math.floor(min / pas)
+  const nombre = Math.ceil(max / pas) - depart
+  return { nombre, valeur: (cran) => Math.max(min, Math.min(max, (depart + cran) * pas)) }
+}
+
+/** « 2024 » reste une année ; à partir de 10 000, les chiffres sont groupés : « 12 345 ». */
+export const formaterNombre = (n: number) => (Math.abs(n) >= 10_000 ? n.toLocaleString('fr-FR') : String(n)).replace('-', '−')
+export const avecUnite = (n: number, unite: string) => (unite ? `${formaterNombre(n)}\u00a0${unite}` : formaterNombre(n))

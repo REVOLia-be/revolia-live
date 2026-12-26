@@ -4,7 +4,7 @@
 
 export interface LigneExport {
   question_ordre: number
-  question_type: 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'erreur' | 'nuage' | 'ouverte' | 'echelle'
+  question_type: 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'erreur' | 'ordre' | 'estimer' | 'nuage' | 'ouverte' | 'echelle'
   question: string
   pseudo: string
   table_nom: string | null
@@ -49,6 +49,8 @@ const TYPES: Record<LigneExport['question_type'], string> = {
   relier: 'Relier',
   classer: 'Classer',
   erreur: "Chasse à l'erreur",
+  ordre: "Remettre dans l'ordre",
+  estimer: 'Estimer',
   nuage: 'Nuage de mots',
   ouverte: 'Question ouverte',
   echelle: 'Échelle',

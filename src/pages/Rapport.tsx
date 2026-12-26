@@ -21,6 +21,8 @@ const TYPES: Record<string, string> = {
   relier: 'Relier',
   classer: 'Classer',
   erreur: "Chasse à l'erreur",
+  ordre: "Remettre dans l'ordre",
+  estimer: 'Estimer',
   nuage: 'Nuage de mots · pas de bonne réponse',
   echelle: 'Échelle · pas de bonne réponse',
   ouverte: 'Question ouverte · pas de bonne réponse',

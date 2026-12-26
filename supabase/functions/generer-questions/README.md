@@ -11,7 +11,7 @@ Niveaux : `decouverte` (notions clés, vocabulaire), `intermediaire` (compréhen
 ## Explication « Pourquoi ? »
 Chaque question renvoyée porte une `explication` (texte, 2 à 3 phrases, 800 caractères maximum, `null` si vide), copiée telle quelle dans `questions.explication` quand le formateur ajoute la proposition. Elle est fidèle au document, bienveillante, et pour un QCM elle explique pourquoi la bonne réponse est juste et ce qui rend les distracteurs trompeurs. Le mode **Durcir** la réécrit avec la question. Elle n'est jamais envoyée aux participants avant la fermeture de la question (c'est la base qui tranche).
 
-## Exercices (`trous`, `relier`, `classer`, `erreur`)
+## Exercices (`trous`, `relier`, `classer`, `erreur`, `ordre`, `estimer`)
 Proposés seulement s'ils figurent dans `types`. La proposition porte `exercice`, au format exact de `questions.exercice` (`null` pour les autres types) ; `choix`, `bonne_reponse` et `bonnes_reponses` valent alors `null`.
 
 | Type | `exercice` |
@@ -20,6 +20,8 @@ Proposés seulement s'ils figurent dans `types`. La proposition porte `exercice`
 | `relier` | `{ "paires": [{ "gauche": "…", "droite": "…" }] }` |
 | `classer` | `{ "cases": ["…", "…"], "cartes": [{ "texte": "…", "case": 0 }] }` |
 | `erreur` | `{ "source": "…", "passages": [{ "texte": "…", "erreur": true, "correction": "…" }] }` |
+| `ordre` | `{ "etapes": ["…", "…", "…"] }` |
+| `estimer` | `{ "valeur": 50, "min": 0, "max": 100, "unite": "…", "marge": 5 }` |
 
 Chaque proposition est revérifiée côté serveur (`exercices.ts`, mêmes règles que la base, copie identique de celui de `mcp/` ; `propositions.ts`) : invalide, elle est écartée. En plus de la base, une case sans carte est refusée. La qualité (mot important, une seule réponse possible, pas d'ambiguïté) est demandée dans la consigne mais ne peut pas être vérifiée par le code : le formateur relit. Le mode **Durcir** accepte et renvoie `exercice`, sans changer de type.
 

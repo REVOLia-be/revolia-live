@@ -1,5 +1,5 @@
 // Page « Résultats » du formateur : chaque trou, paire ou carte, avec la part des personnes qui l'a trouvée.
-import { elementsExercice, optionsExercice, type ContenuErreur, type ContenuExercice, type TypeExercice } from '../../lib/exercices'
+import { elementsExercice, optionsExercice, avecUnite, formaterNombre, type ContenuErreur, type ContenuEstimer, type ContenuExercice, type TypeExercice } from '../../lib/exercices'
 import type { ResultatsQuestion } from '../../lib/session'
 
 export default function DetailExercice({ type, contenu, resultats }: { type: TypeExercice; contenu: ContenuExercice; resultats: ResultatsQuestion }) {
@@ -7,6 +7,7 @@ export default function DetailExercice({ type, contenu, resultats }: { type: Typ
   const options = optionsExercice(type, contenu)
   const n = resultats.nb_reponses
   const parfaits = resultats.nb_parfaits ?? 0
+  if (type === 'estimer') return <DetailEstimer contenu={contenu as ContenuEstimer} resultats={resultats} />
   return (
     <>
       <p className="font-semibold">
@@ -57,6 +58,29 @@ function DetailErreur({ contenu, resultats }: { contenu: ContenuErreur; resultat
           )
         })}
       </ol>
+    </>
+  )
+}
+
+/** Estimation : la bonne réponse, celle du milieu de la salle et toutes les autres, sans nom. */
+function DetailEstimer({ contenu, resultats }: { contenu: ContenuEstimer; resultats: ResultatsQuestion }) {
+  const estimations = resultats.estimations ?? []
+  const n = estimations.length
+  const proches = resultats.nb_parfaits ?? 0
+  return (
+    <>
+      <p>
+        Bonne réponse : <strong>{avecUnite(resultats.solution?.[0] ?? 0, contenu.unite)}</strong>
+      </p>
+      <p className="font-semibold">
+        {n} réponse{n > 1 ? 's' : ''}, dont {proches} {contenu.marge > 0 ? `à ${formaterNombre(contenu.marge)} près` : 'pile'}
+        {n >= 3 && typeof resultats.mediane === 'number' && `. La moitié a répondu ${formaterNombre(resultats.mediane)} ou moins`}
+      </p>
+      {n > 0 && (
+        <p className="text-gris">
+          Toutes les estimations : <span className="tabular-nums">{estimations.map(formaterNombre).join(' · ')}</span>
+        </p>
+      )}
     </>
   )
 }

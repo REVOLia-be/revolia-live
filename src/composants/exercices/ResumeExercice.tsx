@@ -1,5 +1,6 @@
 // Résumé d'un exercice, réponses comprises : seulement pour le formateur (propositions de l'IA).
-import type { ClasserAuteur, ErreurAuteur, ExerciceAuteur, RelierAuteur, TrousAuteur, TypeExercice } from '../../lib/exercices'
+import type { ClasserAuteur, ErreurAuteur, EstimerAuteur, ExerciceAuteur, OrdreAuteur, RelierAuteur, TrousAuteur, TypeExercice } from '../../lib/exercices'
+import { avecUnite, formaterNombre } from '../../lib/exercices'
 
 export default function ResumeExercice({ type, exercice }: { type: TypeExercice; exercice: ExerciceAuteur }) {
   if (type === 'trous') {
@@ -25,6 +26,23 @@ export default function ResumeExercice({ type, exercice }: { type: TypeExercice;
           ))}
         </ol>
       </div>
+    )
+  }
+  if (type === 'ordre') {
+    return (
+      <ol className="list-inside list-decimal text-lg">
+        {(exercice as OrdreAuteur).etapes.map((e, i) => (
+          <li key={i}>{e}</li>
+        ))}
+      </ol>
+    )
+  }
+  if (type === 'estimer') {
+    const { valeur, min, max, unite, marge } = exercice as EstimerAuteur
+    return (
+      <p className="text-lg">
+        Bonne réponse : <strong>{avecUnite(valeur ?? 0, unite)}</strong>, à {formaterNombre(marge ?? 0)} près. Échelle de {formaterNombre(min ?? 0)} à {formaterNombre(max ?? 0)}.
+      </p>
     )
   }
   const lignes =

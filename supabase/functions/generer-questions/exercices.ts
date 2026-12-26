@@ -1,14 +1,14 @@
-// Exercices (phrases à trous, relier, classer, chasse à l'erreur) : contrôle du contenu, sans rien lire ni écrire.
-// Mêmes règles que la fonction SQL `exercice_valide` (migration 20261227090100_erreur_deux_votes.sql).
+// Exercices (phrases à trous, relier, classer, chasse à l'erreur, ordre, estimation) : contrôle du contenu, sans rien lire ni écrire.
+// Mêmes règles que la fonction SQL `exercice_valide` (migration 20261228090100_ordre_estimer.sql).
 // Ce fichier existe à l'identique dans `mcp/` et `generer-questions/` (chaque fonction Edge se déploie
 // seule) : toute modification se fait dans les deux.
 
-export const TYPES_EXERCICE = ['trous', 'relier', 'classer', 'erreur'] as const
+export const TYPES_EXERCICE = ['trous', 'relier', 'classer', 'erreur', 'ordre', 'estimer'] as const
 export type TypeExercice = (typeof TYPES_EXERCICE)[number]
 export const estExercice = (t: unknown): t is TypeExercice => TYPES_EXERCICE.includes(t as TypeExercice)
 
 /** Durée conseillée (secondes) quand aucune n'est donnée. */
-export const DUREE_EXERCICE: Record<TypeExercice, number> = { trous: 60, relier: 60, classer: 90, erreur: 90 }
+export const DUREE_EXERCICE: Record<TypeExercice, number> = { trous: 60, relier: 60, classer: 90, erreur: 90, ordre: 90, estimer: 45 }
 
 export const LIMITES_EXERCICE = {
   texte: 500, // crochets compris
@@ -27,6 +27,11 @@ export const LIMITES_EXERCICE = {
   passage: 160,
   erreurs: { min: 1, max: 4 },
   correction: 120,
+  etapes: { min: 3, max: 6 },
+  etape: 80,
+  unite: 30,
+  borne: 1_000_000_000,
+  echelleMin: 5,
 } as const
 
 export type Exercice =
@@ -34,8 +39,17 @@ export type Exercice =
   | { paires: { gauche: string; droite: string }[] }
   | { cases: string[]; cartes: { texte: string; case: number }[] }
   | { source: string; passages: { texte: string; erreur: boolean; correction: string }[] }
+  | { etapes: string[] }
+  | { valeur: number; min: number; max: number; unite: string; marge: number }
 
-const CHAMPS: Record<TypeExercice, string[]> = { trous: ['texte', 'intrus'], relier: ['paires'], classer: ['cases', 'cartes'], erreur: ['source', 'passages'] }
+const CHAMPS: Record<TypeExercice, string[]> = {
+  trous: ['texte', 'intrus'],
+  relier: ['paires'],
+  classer: ['cases', 'cartes'],
+  erreur: ['source', 'passages'],
+  ordre: ['etapes'],
+  estimer: ['valeur', 'min', 'max', 'unite', 'marge'],
+}
 
 const estObjet = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const nettoye = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
@@ -122,6 +136,32 @@ export function validerExercice(type: TypeExercice, brut: unknown): { exercice?:
     if (horsBornes(nb, L.erreurs)) erreurs.push(`Il faut ${L.erreurs.min} à ${L.erreurs.max} passages avec « erreur » à true (il y en a ${nb}).`)
     if (passages.length > 0 && nb === passages.length) erreurs.push('Garde au moins un passage juste.')
     exercice = { source, passages }
+  } else if (type === 'ordre') {
+    const liste = Array.isArray(brut.etapes) ? brut.etapes : []
+    if (!Array.isArray(brut.etapes) || horsBornes(liste.length, L.etapes)) {
+      erreurs.push(`« exercice.etapes » doit être une liste de ${L.etapes.min} à ${L.etapes.max} étapes, dans le bon ordre${Array.isArray(brut.etapes) ? ` (il y en a ${liste.length})` : ''}.`)
+    }
+    const etapes = liste.map(nettoye)
+    controlerTextes(etapes, L.etape, 'étape', erreurs)
+    if (doublons(etapes)) erreurs.push('Deux étapes sont identiques.')
+    exercice = { etapes }
+  } else if (type === 'estimer') {
+    const unite = nettoye(brut.unite)
+    const [valeur, min, max] = [brut.valeur, brut.min, brut.max].map((v) => (Number.isInteger(v) ? (v as number) : NaN))
+    if ([valeur, min, max].some(Number.isNaN)) {
+      erreurs.push('« exercice.valeur », « exercice.min » et « exercice.max » sont obligatoires : des nombres entiers, sans virgule (le chiffre exact peut aller dans l\'explication).')
+    }
+    if (min < -L.borne || max > L.borne) erreurs.push('« exercice.min » et « exercice.max » : au plus 1 milliard. Change d\'unité, par exemple en millions.')
+    if (max - min < L.echelleMin) erreurs.push(`« exercice.max » doit dépasser « exercice.min » d'au moins ${L.echelleMin}.`)
+    if (valeur < min || valeur > max) erreurs.push('« exercice.valeur » doit se trouver entre « min » et « max ».')
+    if (longueur(unite) > L.unite) erreurs.push(`« exercice.unite » fait ${longueur(unite)} caractères, le maximum est ${L.unite}.`)
+    // Sans marge donnée : 5 % de l'échelle.
+    const marge = brut.marge === undefined || brut.marge === null ? Math.floor((max - min) / 20) : (brut.marge as number)
+    const margeMax = Math.floor((max - min) / 4)
+    if (!Number.isNaN(margeMax) && (!Number.isInteger(marge) || marge < 0 || marge > margeMax)) {
+      erreurs.push(`« exercice.marge » doit être un nombre entier de 0 à ${margeMax} (le quart de l'échelle).`)
+    }
+    exercice = { valeur, min, max, unite, marge }
   } else {
     const listeCases = Array.isArray(brut.cases) ? brut.cases : []
     const listeCartes = Array.isArray(brut.cartes) ? brut.cartes : []

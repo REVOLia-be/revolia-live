@@ -6,7 +6,7 @@
 
 import { DUREE_EXERCICE, estExercice, validerExercice, type Exercice, type TypeExercice } from './exercices.ts'
 
-export const TYPES = ['qcm', 'qcm_multiple', 'sondage', 'sondage_multiple', 'nuage', 'ouverte', 'echelle', 'trous', 'relier', 'classer', 'erreur'] as const
+export const TYPES = ['qcm', 'qcm_multiple', 'sondage', 'sondage_multiple', 'nuage', 'ouverte', 'echelle', 'trous', 'relier', 'classer', 'erreur', 'ordre', 'estimer'] as const
 
 /** Types à propositions (QCM avec bonne(s) réponse(s), sondage sans bonne réponse). */
 export const aPropositions = (t: unknown) => t === 'qcm' || t === 'qcm_multiple' || t === 'sondage' || t === 'sondage_multiple'
@@ -49,7 +49,7 @@ export interface LigneQuestion {
   max_reponses: number
   // QCM voté deux fois, avec une discussion entre les deux. Toujours renseigné (NOT NULL), comme max_reponses.
   deux_tours: boolean
-  // Contenu des exercices (trous, relier, classer, erreur) ; null pour les autres types.
+  // Contenu des exercices (trous, relier, classer, erreur, ordre, estimer) ; null pour les autres types.
   exercice: Exercice | null
 }
 
@@ -198,7 +198,7 @@ export function validerQuestion(
     erreurs.push(...r.erreurs.map((e) => `${etiquette} : ${e}`))
     exercice = r.exercice ?? null
   } else if (!absent(q.exercice)) {
-    erreurs.push(`${etiquette} : « exercice » ne sert qu'aux types « trous », « relier », « classer » et « erreur » : retire-le.`)
+    erreurs.push(`${etiquette} : « exercice » ne sert qu'aux types « trous », « relier », « classer », « erreur », « ordre » et « estimer » : retire-le.`)
   }
 
   // Voter, discuter, revoter : QCM à une seule bonne réponse uniquement.
@@ -340,6 +340,10 @@ export function validerCelebrations(brut: unknown, nbQuestions?: number): { vale
 export function resultatsExercice(type: TypeExercice, contenu: any, det: any) {
   const { solution, reussite, nb_parfaits, taux_reussite, max_reponses: _m, corrections, marques, ...reste } = det
   const chiffres = { nb_reponses_toutes_justes: nb_parfaits, part_juste_moyenne_pct: taux_reussite, ...reste }
+  if (type === 'estimer') {
+    // `estimations` (triées, sans nom) et `mediane` sont déjà dans `reste`.
+    return { bonne_reponse: (solution as number[])[0], unite: contenu.unite as string, echelle: [contenu.min, contenu.max] as number[], marge_acceptee: contenu.marge as number, nb_dans_la_marge: nb_parfaits, ...reste }
+  }
   if (type === 'erreur') {
     // Un élément par passage, dans l'ordre du texte : la part de la salle qui l'a marqué, à tort ou à raison.
     const elements = (contenu.passages as string[]).map((passage, i) => {
@@ -351,6 +355,7 @@ export function resultatsExercice(type: TypeExercice, contenu: any, det: any) {
   const elements = (solution as number[]).map((bon, i) => {
     const reussite_pct: number | null = reussite?.[i] ?? null
     if (type === 'trous') return { trou: i + 1, mot_attendu: contenu.etiquettes[bon] as string, reussite_pct }
+    if (type === 'ordre') return { position: i + 1, etape: contenu.etapes[bon] as string, bien_placee_pct: reussite_pct }
     if (type === 'relier') return { gauche: contenu.gauche[i] as string, bonne_droite: contenu.droite[bon] as string, reussite_pct }
     return { carte: contenu.cartes[i] as string, bonne_case: contenu.cases[bon] as string, reussite_pct }
   })
