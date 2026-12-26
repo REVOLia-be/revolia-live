@@ -14,6 +14,11 @@ import EcranResultatsAtelier from '../composants/presentateur/EcranResultatsAtel
 import Scene, { DECOMPTE_MS, Decompte, SceneEteinte, type CommandeScene } from '../composants/scene/Scene'
 import { useCharteCourante } from '../composants/HabillageCharte'
 import { ConnexionPerdueContext } from '../composants/presentateur/ZonesEcran'
+import CadreDiapos from '../composants/diapos/CadreDiapos'
+import EcranPrets from '../composants/diapos/EcranPrets'
+import { GrandQr, lireCodeVisible, memoriserCodeVisible, PetitCode } from '../composants/diapos/RejoindreSurSlide'
+import { useSupport } from '../lib/diapos/fichiers'
+import { useDiaporama } from '../lib/diapos/useDiaporama'
 import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
 import { appelerRpc } from '../lib/api'
@@ -123,8 +128,30 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
       scene.current?.passer()
     } else if (m.type === 'regie-active') {
       setRegieVue(Date.now())
+    } else if (m.type === 'diapo') {
+      diaporama.recevoir(m)
+    } else if (m.type === 'qr') {
+      setQr(m.actif)
     }
   })
+
+  // --- Slides : montrées par-dessus l'accueil ou les résultats (src/lib/diapos) ---
+  const diaporama = useDiaporama(sessionId, etat, canal)
+  const support = useSupport(diaporama.fichier)
+  const [qr, setQr] = useState(false)
+  const [codeVisible, setCodeVisible] = useState(lireCodeVisible)
+  const { position } = diaporama
+  const cleDiapo = position?.genre === 'diapo' ? position.cle : null
+  const montrerQr = useCallback(
+    (actif: boolean) => {
+      setQr(actif)
+      canal.envoyer({ type: 'qr', actif })
+    },
+    [canal],
+  )
+  useEffect(() => {
+    if (!cleDiapo) setQr(false)
+  }, [cleDiapo])
 
   useEffect(() => {
     canal.envoyer({ type: 'demande' })
@@ -182,6 +209,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
     fermetureAuto: !apercu,
     avantOuverture: jouerDecompte,
     terminerAnimation: () => scene.current?.passer() ?? false,
+    diapos: diaporama,
   })
   const { toucheTelecommande, setErreurAction, erreurAction, info } = pilotage
   // La question ne s'est pas ouverte (réseau coupé, session déjà avancée) : l'écran d'avant revient.
@@ -238,6 +266,13 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
         basculerPleinEcran()
         return
       }
+      // Grand QR code : Q l'ouvre pendant une slide ; Q ou n'importe quelle commande le referme.
+      const commande = ['PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', ' ', 'Enter', 'Escape'].includes(e.key)
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && ((cleDiapo && (e.key === 'q' || e.key === 'Q')) || (qr && commande))) {
+        e.preventDefault()
+        montrerQr(!qr)
+        return
+      }
       // Pendant le décompte, une nouvelle pression l'abrège.
       if (finDecompte.current && !e.repeat && ['PageDown', 'ArrowRight', 'ArrowDown', ' ', 'Enter'].includes(e.key)) {
         e.preventDefault()
@@ -248,7 +283,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
     }
     window.addEventListener('keydown', touche)
     return () => window.removeEventListener('keydown', touche)
-  }, [apercu, toucheTelecommande])
+  }, [apercu, toucheTelecommande, cleDiapo, qr, montrerQr])
 
   if (!etat) {
     return (
@@ -260,7 +295,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
 
   // Pendant le bilan, la jauge est montrée en grand dans le bilan lui-même : pas de doublon en haut.
   const enBilan = etat.etat === 'bilan' || etat.etat === 'terminee'
-  const haut = enBilan ? undefined : <JaugeCollective jauge={etat.jauge} variante="grande" />
+  const haut = enBilan || etat.nb_questions === 0 ? undefined : <JaugeCollective jauge={etat.jauge} variante="grande" />
   const classementProjete = etat.etat === 'resultats' && etat.competition?.affichage === 'classement'
   const totalReponses = etat.question?.nb_reponses_total ?? null
   const barre = apercu || decompte ? undefined : (
@@ -272,32 +307,49 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
       changerNoir={changerNoir}
       pilotage={pilotage}
       carte={carte}
+      slides={cleDiapo ? { codeVisible, changerCode: (v) => (setCodeVisible(v), memoriserCodeVisible(v)) } : null}
     />
   )
+  const prets = position?.genre === 'prets' ? position.avant : null
+  const sansQuestion = enBilan && etat.nb_questions === 0
 
   return (
     <ConnexionPerdueContext.Provider value={connexionPerdue}>
       <MasquageContext.Provider value={masquage}>
       <MiseEnPagePresentateur haut={haut} bas={barre} plein>
        <Scene mode={mode} inactive={apercu} commande={scene} signaler={signaler} surOccupee={(enCours) => canal.envoyer({ type: 'animation', enCours })}>
-        {!sceneMontree(etat, classementProjete) && <SceneEteinte />}
+        {(position || sansQuestion || !sceneMontree(etat, classementProjete)) && <SceneEteinte />}
         {decompte && <Decompte />}
         <div className={`flex min-h-0 flex-1 flex-col transition-opacity duration-300 ${decompte ? 'opacity-0' : ''}`}>
-        {etat.etat === 'attente' && <EcranAttente etat={etat} participants={participants} />}
+        {prets !== null && <EcranPrets etat={etat} numero={prets} />}
+        {sansQuestion && <p className="m-auto font-titre text-[2em] !font-black">Merci à tous !</p>}
+        {!position && etat.etat === 'attente' && <EcranAttente etat={etat} participants={participants} />}
         {etat.etat === 'question' && etat.question?.type === 'atelier' && <EcranAtelier etat={etat} />}
         {etat.etat === 'question' && etat.question && etat.question.type !== 'atelier' && (
           <EcranQuestion key={etat.question.id} etat={etat} secondes={secondes} totalReponses={totalReponses} decalage={decalage} />
         )}
-        {classementProjete && <EcranClassement etat={etat} />}
-        {!classementProjete && etat.etat === 'resultats' && etat.question?.type === 'atelier' && (
+        {!position && classementProjete && <EcranClassement etat={etat} />}
+        {!position && !classementProjete && etat.etat === 'resultats' && etat.question?.type === 'atelier' && (
           <EcranResultatsAtelier key={etat.question.id} etat={etat} />
         )}
-        {!classementProjete && etat.etat === 'resultats' && etat.question && etat.question.type !== 'atelier' && (
+        {!position && !classementProjete && etat.etat === 'resultats' && etat.question && etat.question.type !== 'atelier' && (
           <EcranResultats key={etat.question.id} etat={etat} carte={carte} />
         )}
-        {enBilan && <EcranBilan etat={etat} participants={participants} indice={pilotage.indiceEffectif} />}
+        {enBilan && !sansQuestion && <EcranBilan etat={etat} participants={participants} indice={pilotage.indiceEffectif} />}
         </div>
        </Scene>
+       {diaporama.actif && (
+         // Toujours là, prêt derrière les autres écrans : les slides s'affichent sans attendre.
+         <div aria-hidden={!cleDiapo} className={`fixed inset-0 z-30 ${cleDiapo ? '' : 'invisible'}`}>
+           {support.lecture ? (
+             <CadreDiapos lecture={support.lecture} cle={cleDiapo} pas={position?.genre === 'diapo' ? position.pas : 0} calme={calme} onAvancer={apercu ? undefined : pilotage.avancer} className="h-full w-full" />
+           ) : (
+             <div className="flex h-full items-center justify-center bg-pFond px-[10vw] text-center text-[0.7em]">{support.erreur ?? 'Un instant…'}</div>
+           )}
+           {cleDiapo && codeVisible && etat.nb_questions > 0 && <PetitCode code={etat.code} onOuvrir={() => montrerQr(true)} />}
+           {cleDiapo && qr && <GrandQr code={etat.code} onFermer={() => montrerQr(false)} />}
+         </div>
+       )}
       </MiseEnPagePresentateur>
       </MasquageContext.Provider>
       {noir && (
@@ -335,6 +387,7 @@ function BarreCommandes({
   changerNoir,
   pilotage,
   carte,
+  slides,
 }: {
   sessionId: string
   regieVue: number
@@ -343,6 +396,8 @@ function BarreCommandes({
   changerNoir: (actif: boolean) => void
   pilotage: ReturnType<typeof usePilotageSession>
   carte: CarteIdeesSession
+  /** Pendant une slide : le petit code affiché dans le coin. */
+  slides: { codeVisible: boolean; changerCode: (visible: boolean) => void } | null
 }) {
   const retour = useRetourFin()
   const calme = useAnimationsCalmes()
@@ -439,6 +494,11 @@ function BarreCommandes({
           <button type="button" onClick={() => changerNoir(!noir)} className={CLASSE_LIEN}>
             Écran noir
           </button>
+          {slides && (
+            <button type="button" onClick={() => slides.changerCode(!slides.codeVisible)} className={CLASSE_LIEN}>
+              {slides.codeVisible ? 'Masquer le code' : 'Afficher le code'}
+            </button>
+          )}
           <button type="button" onClick={basculerPleinEcran} className={CLASSE_LIEN}>
             {pleinEcran ? 'Quitter le plein écran' : 'Plein écran'}
           </button>

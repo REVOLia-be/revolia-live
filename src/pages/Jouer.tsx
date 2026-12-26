@@ -214,6 +214,19 @@ export function VueParticipant({
 
   const messageConnexion = <IndicateurConnexion perdue={connexionPerdue} />
 
+  // Le formateur montre une slide, ou annonce la question : rien à faire sur le téléphone.
+  if (etat.sur_diapos && (etat.etat === 'attente' || etat.etat === 'resultats')) {
+    return (
+      <MiseEnPageParticipant
+        centre={false}
+        bandeau={<BandeauParticipant surtitre={`Code ${etat.code}`} titre={etat.titre?.trim() || 'Le quiz'} />}
+      >
+        {messageConnexion}
+        <EcranDiapos etat={etat} />
+      </MiseEnPageParticipant>
+    )
+  }
+
   // Salle d'attente : en-tête d'accueil (nom du quiz), sans jauge ni progression (rien n'a encore commencé).
   if (etat.etat === 'attente') {
     return (
@@ -293,6 +306,21 @@ function EcranRevelation({ id }: { id: string }) {
       <div>
         <h1 className="text-3xl">{t("Regarde l'écran", "Regardez l'écran")}</h1>
         <p className="mt-2 text-lg">La réponse arrive.</p>
+      </div>
+    </div>
+  )
+}
+
+function EcranDiapos({ etat }: { etat: EtatSession }) {
+  const t = useTexte()
+  return (
+    <div role="status" className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
+      <MaLumiere id={etat.moi?.participant_id ?? ''} />
+      <div>
+        <h1 className="text-3xl">{t("Regarde l'écran", "Regardez l'écran")}</h1>
+        {etat.nb_questions > 0 && (
+          <p className="mt-2 text-lg">{t('Garde cette page ouverte : la prochaine question arrivera ici.', 'Gardez cette page ouverte : la prochaine question arrivera ici.')}</p>
+        )}
       </div>
     </div>
   )

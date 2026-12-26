@@ -1,0 +1,97 @@
+import type { ReactNode } from 'react'
+import type { Diaporama } from '../../lib/diapos/useDiaporama'
+import type { Mouvement } from '../../lib/diapos/deroule'
+import type { Lecture } from '../../lib/diapos/lireExport'
+import Vignette from '../diapos/Vignette'
+
+// Pour le formateur seulement : les notes de la slide montrée et ce qui vient ensuite.
+export default function SlidesRegie({ diaporama, lecture, erreur }: { diaporama: Diaporama; lecture: Lecture | null; erreur: string | null }) {
+  const { diapo, diapos, position } = diaporama
+  const numero = diapo ? diapos.indexOf(diapo) + 1 : 0
+  const pas = position?.genre === 'diapo' ? position.pas : 0
+  const apres = ensuite(diaporama)
+  return (
+    <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_14rem]">
+      <div className="min-w-0">
+        {diapo ? (
+          <>
+            <p className="text-sm font-semibold text-gris">
+              Slide {numero} sur {diapos.length}
+              {diapo.pas > 0 && ` · ${pas} apparition${pas > 1 ? 's' : ''} sur ${diapo.pas}`}
+            </p>
+            <h3 className="text-lg leading-snug">{diapo.titre}</h3>
+            <div data-notes tabIndex={0} role="region" aria-label="Notes de la slide" className="mt-2 max-h-[18rem] overflow-y-auto whitespace-pre-line text-lg leading-relaxed [overflow-wrap:anywhere]">
+              {diapo.notes || <span className="text-gris">Pas de note pour cette slide.</span>}
+            </div>
+          </>
+        ) : (
+          <p className="text-base">
+            {position?.genre === 'prets' ? `L'écran annonce la question ${position.avant}. Appuie encore pour la lancer.` : 'Aucune slide à l’écran pour l’instant.'}
+          </p>
+        )}
+        {erreur && (
+          <p role="status" className="mt-3 rounded-champ bg-fond px-3 py-2 text-base font-semibold">
+            {erreur}
+          </p>
+        )}
+      </div>
+      {apres && (
+        <div>
+          <p className="mb-1 text-sm font-semibold text-gris">Ensuite</p>
+          {apres.cle ? <Vignette lecture={lecture} cle={apres.cle} titre={apres.titre} /> : null}
+          <p className="mt-1 text-base font-semibold leading-snug [overflow-wrap:anywhere]">{apres.titre}</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ensuite({ suivant, diapos, position }: Diaporama): { cle?: string; titre: string } | null {
+  if (!suivant) return null
+  const dire = (m: Mouvement): { cle?: string; titre: string } => {
+    if (m.type === 'montrer' && m.position.genre === 'diapo') {
+      const { cle } = m.position
+      if (position?.genre === 'diapo' && position.cle === cle) return { titre: 'La suite de cette slide' }
+      return { cle, titre: diapos.find((d) => d.cle === cle)?.titre ?? '' }
+    }
+    if (m.type === 'montrer') return { titre: m.position.genre === 'prets' ? `Question ${m.position.avant} (écran « Prêts ? »)` : '' }
+    if (m.type === 'question') return { titre: m.ouvre ? `Question ${m.numero}` : `Résultats de la question ${m.numero}` }
+    return { titre: m.type === 'etape' ? 'Résultats de la question' : 'Le bilan' }
+  }
+  return dire(suivant)
+}
+
+/** Slides d'un bloc du déroulé de la régie ; un clic y va directement. */
+export function LignesSlides({ diaporama, bloc, cliquable, entete }: { diaporama: Diaporama; bloc: number; cliquable: boolean; entete?: ReactNode }) {
+  const { diapos, position, montrer } = diaporama
+  return (
+    <>
+      {entete}
+      {diapos.map((d, i) =>
+        d.apres !== bloc ? null : (
+          <li key={d.cle}>
+            <button
+              type="button"
+              disabled={!cliquable}
+              aria-current={position?.genre === 'diapo' && position.cle === d.cle ? 'step' : undefined}
+              onClick={(e) => {
+                e.currentTarget.blur() // la télécommande reprend la main
+                montrer({ genre: 'diapo', cle: d.cle, pas: 0 })
+              }}
+              className={`flex w-full items-baseline gap-3 rounded-champ px-2 py-1.5 text-left text-base enabled:hover:bg-fond ${
+                position?.genre === 'diapo' && position.cle === d.cle ? 'bg-selectionDoux font-semibold' : ''
+              }`}
+            >
+              <span aria-hidden className="w-6 shrink-0 text-right text-xs text-gris">
+                ▭
+              </span>
+              <span className="sr-only">Aller à la slide {i + 1} : </span>
+              <span className="line-clamp-1 min-w-0 flex-1 [overflow-wrap:anywhere]">{d.titre}</span>
+              {position?.genre === 'diapo' && position.cle === d.cle && <span className="shrink-0 text-sm font-semibold">à l’écran</span>}
+            </button>
+          </li>
+        ),
+      )}
+    </>
+  )
+}

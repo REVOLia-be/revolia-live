@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { indiceParDefaut, NOMS_SECTIONS, sectionsDuBilan } from '../composants/presentateur/EcranBilan'
 import { estErreurReseau, messageErreur } from './erreurs'
-import { estCommandeDepassee, etapeDe, piloter, type CommandePilotage } from './pilotage'
+import { allerQuestion, estCommandeDepassee, etapeDe, piloter, type CommandePilotage } from './pilotage'
+import type { Mouvement } from './diapos/deroule'
+import type { Diaporama } from './diapos/useDiaporama'
 import type { EtatSession } from './session'
 
 // Pilotage d'une session : partagé par la RÉGIE et la PROJECTION (depuis le 16/12/2026).
@@ -17,6 +19,8 @@ export interface Action {
   variante?: 'principal' | 'secondaire'
   /** Touche « suivant » de la télécommande : demande une deuxième pression avant d'agir. */
   confirmerTouche?: string
+  /** Changement de slide : aussi rapide que l'on veut (pas de garde contre le double appui). */
+  immediat?: boolean
 }
 
 interface Options {
@@ -40,6 +44,8 @@ interface Options {
   avantOuverture?: () => Promise<void>
   /** Termine l'animation en cours, s'il y en a une (vrai) : l'action principale n'est alors pas exécutée. */
   terminerAnimation?: () => boolean
+  /** Slides de la session, s'il y en a (src/lib/diapos/useDiaporama.ts). */
+  diapos?: Diaporama
 }
 
 export function usePilotageSession(o: Options) {
@@ -62,7 +68,7 @@ export function usePilotageSession(o: Options) {
   const avantOuverture = useRef(o.avantOuverture)
   avantOuverture.current = o.avantOuverture
   const commande = useCallback(
-    async (nom: CommandePilotage) => {
+    async (nom: CommandePilotage | { question: number; ouvre: boolean }) => {
       if (!etat || enCoursRef.current) return
       enCoursRef.current = true
       setEnCours(true)
@@ -70,8 +76,13 @@ export function usePilotageSession(o: Options) {
       setErreurReseau(false)
       setInfo(null)
       try {
-        if (nom === 'ouvrir_question') await avantOuverture.current?.()
-        await piloter(sessionId, nom, etapeDe(etat))
+        if (typeof nom === 'object') {
+          if (nom.ouvre) await avantOuverture.current?.()
+          await allerQuestion(sessionId, nom.question, etapeDe(etat))
+        } else {
+          if (nom === 'ouvrir_question') await avantOuverture.current?.()
+          await piloter(sessionId, nom, etapeDe(etat))
+        }
       } catch (e) {
         if (estCommandeDepassee(e)) setInfo("La session avait déjà avancé (double clic ou autre écran) : rien n'a été changé, l'affichage est à jour.")
         else if (estErreurReseau(e)) {
@@ -137,6 +148,38 @@ export function usePilotageSession(o: Options) {
     etat && (etat.etat === 'bilan' || etat.etat === 'terminee') ? Math.min(o.indiceBilan ?? indiceParDefaut(etat), derniereSection) : 0
   const allerSection = (i: number) => o.choisirSectionBilan(Math.max(0, Math.min(i, derniereSection)))
 
+  // --- Slides : avancer et reculer dans le déroulé, sans jamais effacer de réponse ----------------------
+  const diapos = o.diapos?.actif ? o.diapos : null
+  function jouer(m: Mouvement) {
+    if (m.type === 'montrer') diapos?.montrer(m.position)
+    else if (m.type === 'etape') diapos?.montrer(null)
+    else if (m.type === 'question') void commande({ question: m.numero, ouvre: m.ouvre })
+    else void commande(etat?.nb_questions ? 'passer_au_bilan' : 'terminer_session')
+  }
+  function actionDe(m: Mouvement, e: EtatSession): Action {
+    const position = diapos?.position ?? null
+    const faire = () => jouer(m)
+    switch (m.type) {
+      case 'montrer': {
+        const p = m.position
+        if (p.genre === 'prets') return { libelle: `Annoncer la question ${p.avant}`, faire, immediat: true }
+        const suite = position?.genre === 'diapo' && position.cle === p.cle
+        return { libelle: suite ? 'Faire apparaître la suite' : position ? 'Slide suivante' : 'Montrer les slides', faire, immediat: true }
+      }
+      case 'etape':
+        return { libelle: `Résultats de la question ${e.question?.ordre ?? ''}`, faire, immediat: true }
+      case 'question':
+        return { libelle: m.ouvre ? `Lancer la question ${m.numero}` : `Résultats de la question ${m.numero}`, faire }
+      case 'bilan':
+        return e.nb_questions
+          ? { libelle: 'Voir le bilan', faire, confirmerTouche: position ? 'Appuie encore pour passer au bilan' : undefined }
+          : { libelle: 'Terminer la séance', faire, confirmerTouche: 'Appuie encore pour terminer la séance' }
+    }
+  }
+  function reculerDiapos() {
+    if (diapos?.precedent) jouer(diapos.precedent)
+  }
+
   // --- Action principale et actions secondaires de l'étape courante -------------------------------
   // Pendant une animation (la révélation), « Suivant » la termine d'abord : la réponse n'est jamais sautée.
   const brutes = etat ? actionsDuMoment(etat) : { principale: null, secondaires: [] as Action[] }
@@ -145,7 +188,7 @@ export function usePilotageSession(o: Options) {
     principale: brutes.principale && {
       ...brutes.principale,
       faire: () => {
-        if (!enCoursRef.current && o.terminerAnimation?.()) return
+        if (!enCoursRef.current && !diapos?.position && o.terminerAnimation?.()) return
         faire?.()
       },
     },
@@ -154,15 +197,21 @@ export function usePilotageSession(o: Options) {
   function actionsDuMoment(e: EtatSession): { principale: Action | null; secondaires: Action[] } {
     const q = e.question
     const dernier = !q || q.ordre >= e.nb_questions
-    const suite: Action = dernier
+    const suite: Action = diapos?.suivant
+      ? actionDe(diapos.suivant, e)
+      : dernier
       ? { libelle: 'Voir le bilan', faire: () => void commande('passer_au_bilan') }
       : { libelle: 'Question suivante', faire: () => void commande('ouvrir_question') }
     const retour: Action[] =
-      e.a_question_precedente && (e.etat === 'question' || e.etat === 'resultats')
+      diapos
+        ? diapos.precedent ? [{ libelle: '← Retour', faire: reculerDiapos, variante: 'secondaire' }] : []
+        : e.a_question_precedente && (e.etat === 'question' || e.etat === 'resultats')
         ? [{ libelle: '← Question précédente', faire: () => void revenir(true), variante: 'secondaire' }]
         : []
+    if (diapos?.position) return { principale: suite, secondaires: retour }
     switch (e.etat) {
       case 'attente':
+        if (diapos) return { principale: suite, secondaires: [] }
         return { principale: { libelle: 'Lancer la première question', faire: () => void commande('ouvrir_question') }, secondaires: [] }
       case 'question':
         if (q?.type === 'atelier') {
@@ -230,10 +279,67 @@ export function usePilotageSession(o: Options) {
 
   // --- Télécommande de présentation (elle envoie des touches) : active dans la fenêtre qui a le focus ---------
   // → / Page suivante = action principale ; ← = retour ; B ou « . » = écran noir ; N = page suivante du mur.
-  const courant = useRef({ etat, enCours, noir: o.noir, actions, mur: o.mur, revenir, changerNoir: o.changerNoir, pageMur: o.pageMur, terminerAnimation: o.terminerAnimation })
-  courant.current = { etat, enCours, noir: o.noir, actions, mur: o.mur, revenir, changerNoir: o.changerNoir, pageMur: o.pageMur, terminerAnimation: o.terminerAnimation }
+  const vues = { etat, enCours, noir: o.noir, actions, mur: o.mur, revenir, changerNoir: o.changerNoir, pageMur: o.pageMur, terminerAnimation: o.terminerAnimation, diapos, reculerDiapos, commande }
+  const courant = useRef(vues)
+  courant.current = vues
   const armee = useRef<{ message: string; jusqua: number } | null>(null)
   const dernierGeste = useRef(0)
+
+  // Message d'abord, action à la deuxième pression dans les 3 secondes.
+  const demander = useCallback((message: string): boolean => {
+    const t = Date.now()
+    if (armee.current?.message === message && t < armee.current.jusqua) {
+      armee.current = null
+      setConseil(null)
+      return true
+    }
+    armee.current = { message, jusqua: t + 3000 }
+    setConseil(message)
+    window.setTimeout(() => {
+      if (armee.current && Date.now() >= armee.current.jusqua) {
+        armee.current = null
+        setConseil(null)
+      }
+    }, 3050)
+    return false
+  }, [])
+
+  const tropTot = (immediat = false) => {
+    const maintenant = Date.now()
+    if (courant.current.enCours || (!immediat && maintenant - dernierGeste.current < 700)) return true
+    dernierGeste.current = maintenant
+    return false
+  }
+
+  /** Suivant : télécommande, clavier ou clic sur une slide. */
+  const avancer = useCallback(() => {
+    const c = courant.current
+    const a = c.actions.principale
+    if (tropTot(a?.immediat) || !a) return
+    // L'image finale se termine d'abord : sans cela, la première pression demanderait déjà de terminer le quiz.
+    if (a.confirmerTouche && !c.diapos?.position && c.terminerAnimation?.()) return
+    if (a.confirmerTouche && !demander(a.confirmerTouche)) return
+    a.faire()
+  }, [demander])
+
+  const reculer = useCallback(() => {
+    const c = courant.current
+    const e = c.etat
+    if (!e) return
+    if (tropTot(c.diapos?.precedent?.type === 'montrer' || c.diapos?.precedent?.type === 'etape')) return
+    if (e.etat === 'bilan' || e.etat === 'terminee') return c.actions.secondaires.find((a) => a.libelle.startsWith('← Section'))?.faire()
+    if (c.diapos) {
+      // Question ouverte : revenir en arrière la ferme et montre ses résultats, sans effacer une seule réponse.
+      if (e.etat !== 'question') return c.reculerDiapos()
+      if (e.question?.phase && e.question.phase !== 'vote2') return void setConseil('Termine d’abord le vote : utilise le bouton principal.')
+      if (demander(e.question?.type === 'atelier' ? "Appuie encore pour terminer l'atelier (rien n'est effacé)" : "Appuie encore pour arrêter la question (rien n'est effacé)")) void c.commande('fermer_question')
+      return
+    }
+    if (e.a_question_precedente && (e.etat === 'question' || e.etat === 'resultats')) {
+      if (e.etat === 'question' && !demander('Appuie encore pour revenir à la question précédente (les réponses à celle-ci seront effacées)')) return
+      void c.revenir(false)
+    }
+  }, [demander])
 
   const toucheTelecommande = useCallback((e: KeyboardEvent): boolean => {
     const suivant = SUIVANT.includes(e.key)
@@ -258,55 +364,18 @@ export function usePilotageSession(o: Options) {
       dernierGeste.current = Date.now()
       return true
     }
-    const murPagine = c.mur.pages > 1 && c.etat.etat === 'resultats'
+    const murPagine = c.mur.pages > 1 && c.etat.etat === 'resultats' && !c.diapos?.position
     if (murPagine && (precedent || murSuivant)) {
       c.pageMur(precedent ? -1 : 1)
       return true
     }
     if (murSuivant) return true
-    const maintenant = Date.now()
-    if (maintenant - dernierGeste.current < 700 || c.enCours) return true
-    dernierGeste.current = maintenant
-
-    if (precedent) {
-      if (c.etat.etat === 'bilan' || c.etat.etat === 'terminee') {
-        c.actions.secondaires.find((a) => a.libelle.startsWith('← Section'))?.faire()
-        return true
-      }
-      if (c.etat.a_question_precedente && (c.etat.etat === 'question' || c.etat.etat === 'resultats')) {
-        if (c.etat.etat === 'question' && !demander('Appuie encore pour revenir à la question précédente (les réponses à celle-ci seront effacées)')) return true
-        void c.revenir(false)
-      }
-      return true
-    }
-    const a = c.actions.principale
-    if (!a) return true
-    // L'image finale se termine d'abord : sans cela, la première pression demanderait déjà de terminer le quiz.
-    if (a.confirmerTouche && c.terminerAnimation?.()) return true
-    if (a.confirmerTouche && !demander(a.confirmerTouche)) return true
-    a.faire()
+    if (precedent) reculer()
+    else avancer()
     return true
+  }, [avancer, reculer])
 
-    function demander(message: string): boolean {
-      const t = Date.now()
-      if (armee.current?.message === message && t < armee.current.jusqua) {
-        armee.current = null
-        setConseil(null)
-        return true
-      }
-      armee.current = { message, jusqua: t + 3000 }
-      setConseil(message)
-      window.setTimeout(() => {
-        if (armee.current && Date.now() >= armee.current.jusqua) {
-          armee.current = null
-          setConseil(null)
-        }
-      }, 3050)
-      return false
-    }
-  }, [])
-
-  return { actions, enCours, erreurAction, setErreurAction, info, conseil, sections, indiceEffectif, toucheTelecommande }
+  return { actions, enCours, erreurAction, setErreurAction, info, conseil, sections, indiceEffectif, toucheTelecommande, avancer, commande }
 }
 
 const SUIVANT = ['PageDown', 'ArrowRight', 'ArrowDown', ' ', 'Enter']
