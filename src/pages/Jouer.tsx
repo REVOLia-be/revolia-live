@@ -25,10 +25,11 @@ import { supabase } from '../lib/supabase'
 import EncartRapport from '../composants/rapport/EncartRapport'
 import EcranAtelierParticipant from '../composants/atelier/EcranAtelierParticipant'
 import { GrilleChoixPhotos, PhotoQuestion, TuileResultat } from '../composants/PhotosParticipant'
+import VoteEnDeuxTemps from '../composants/VoteEnDeuxTemps'
 import SaisieExercice from '../composants/exercices/SaisieExercice'
 import CorrectionExercice from '../composants/exercices/CorrectionExercice'
 import { estExercice, formaterContribution, libelleReponseExercice, type ReponseExercice } from '../lib/exercices'
-import { formaterScore, lettre, useEtatSession, type EtatSession, type MonClassement, type MonScore, type NomMention } from '../lib/session'
+import { formaterScore, lettre, useEtatSession, type EtatSession, type MonClassement, type MonScore, type NomMention, type VoteCertain } from '../lib/session'
 
 // Étape 1 : s'assurer qu'on est connecté et retrouver la session ACTUELLE du code.
 // On interroge toujours le serveur : si la session mémorisée dans le navigateur n'est plus la session actuelle
@@ -230,7 +231,7 @@ export function VueParticipant({
   const enBilan = etat.etat === 'bilan' || etat.etat === 'terminee'
   const numero = enBilan ? etat.nb_questions : etat.question?.ordre
   const horloge =
-    enQuestion && etat.question ? (
+    enQuestion && etat.question && etat.question.phase !== 'discussion' ? (
       <HorlogeRonde key={etat.question.id} secondes={secondes} duree={dureeEffective(etat.question)} taille="60px" />
     ) : null
   const haut = estAtelier ? undefined : (
@@ -336,8 +337,9 @@ function Ecran({
   }
 
   if (etat.etat === 'question' && etat.question) {
-    // key : un nouvel écran (et un nouvel état local) à chaque nouvelle question
-    return <EcranQuestion key={etat.question.id} etat={etat} decalage={decalage} recharger={recharger} connexionPerdue={connexionPerdue} />
+    if (etat.question.phase === 'discussion') return <EcranDiscussion etat={etat} />
+    // key : un nouvel écran (et un nouvel état local) à chaque nouvelle question, et au deuxième vote
+    return <EcranQuestion key={`${etat.question.id}${etat.question.phase === 'vote2' ? ':2' : ''}`} etat={etat} decalage={decalage} recharger={recharger} connexionPerdue={connexionPerdue} />
   }
 
   if (etat.etat === 'resultats' && etat.question) {
@@ -411,7 +413,7 @@ function EcranQuestion({
   const participantId = etat.moi?.participant_id
   useEffect(() => {
     if (!etat.a_repondu || rappel !== null || !participantId) return
-    if (!['qcm', 'qcm_multiple', 'sondage', 'sondage_multiple', 'echelle', 'nuage', 'ouverte', 'trous', 'relier', 'classer'].includes(question.type)) return
+    if (question.type === 'atelier') return
     let actif = true
     void supabase
       .from('reponses')
@@ -432,7 +434,7 @@ function EcranQuestion({
 
   const maxReponses = question.type === 'ouverte' ? Math.max(1, question.max_reponses ?? 1) : 1
   // Réponse que le réseau n'a pas laissé partir : elle est renvoyée toute seule (le serveur n'en garde qu'une par personne).
-  const [enAttente, setEnAttente] = useState<number | ReponseExercice | string | null>(null)
+  const [enAttente, setEnAttente] = useState<Reponse | null>(null)
   useEffect(() => {
     if (enAttente === null || envoi || aRepondu || connexionPerdue) return
     const minuteur = window.setTimeout(() => void repondre(enAttente), 1500)
@@ -440,7 +442,7 @@ function EcranQuestion({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enAttente, envoi, aRepondu, connexionPerdue])
 
-  async function repondre(valeur: number | ReponseExercice | string): Promise<boolean> {
+  async function repondre(valeur: Reponse): Promise<boolean> {
     if (envoi) return false
     setEnvoi(true)
     setErreur(null)
@@ -470,7 +472,7 @@ function EcranQuestion({
 
   // Fin du temps : si une réponse était prête (texte tapé, cases cochées) mais pas encore envoyée,
   // on l'envoie automatiquement (le serveur accepte encore 2 secondes après la fin).
-  const brouillon = useRef<ReponseExercice | string | null>(null)
+  const brouillon = useRef<Exclude<Reponse, number> | null>(null)
   const envoiAutomatique = useRef(false)
   useEffect(() => {
     if (!tempsEcoule || aRepondu || envoiAutomatique.current || brouillon.current === null) return
@@ -478,8 +480,9 @@ function EcranQuestion({
     void repondre(brouillon.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tempsEcoule, aRepondu])
-  const garderBrouillon = (valeur: ReponseExercice | string) => {
-    brouillon.current = (typeof valeur === 'string' ? valeur.trim() : valeur.length) ? valeur : null
+  const garderBrouillon = (valeur: Exclude<Reponse, number>) => {
+    const vide = typeof valeur === 'string' ? !valeur.trim() : Array.isArray(valeur) && valeur.length === 0
+    brouillon.current = vide ? null : valeur
   }
 
   // Question ouverte à réponses multiples : envoi une par une, la liste « Tes réponses » se remplit.
@@ -520,13 +523,29 @@ function EcranQuestion({
             {rappel}
           </p>
         )}
-        <p className="text-lg">{t("Regarde l'écran pour découvrir les résultats.", "Regardez l'écran pour découvrir les résultats.")}</p>
+        <p className="text-lg">
+          {question.phase === 'vote1'
+            ? 'On en discute juste après, puis on revote. La bonne réponse vient à la fin.'
+            : t("Regarde l'écran pour découvrir les résultats.", "Regardez l'écran pour découvrir les résultats.")}
+        </p>
       </>
     )
   }
 
   if (tempsEcoule && envoi && enAttente === null) {
     return <h1 className="text-3xl">{t('On envoie ta réponse…', 'On envoie votre réponse…')}</h1>
+  }
+
+  const premierVote = question.phase === 'vote2' ? etat.mon_premier_vote ?? null : null
+  // Deuxième vote pas envoyé à temps : le premier compte toujours.
+  if (tempsEcoule && premierVote !== null) {
+    return (
+      <>
+        <Mascotte etat="attente" taille={140} anime />
+        <h1 className="text-3xl">{t('Ton premier vote est gardé', 'Votre premier vote est gardé')}</h1>
+        <RappelVote texte={libelleReponse(question, premierVote)} />
+      </>
+    )
   }
 
   if (tempsEcoule) {
@@ -537,7 +556,7 @@ function EcranQuestion({
         <p className="text-lg">
           {t(
             "Pas de souci, ça arrive à tout le monde. Regarde l'écran et tu seras prêt pour la prochaine !",
-            "Pas de souci, ça arrive à tout le monde. Regardez l'écran et rendez-vous à la prochaine question !",
+            "Pas de souci, ça arrive à tout le monde. Regardez l'écran et rendez-vous à la prochaine question !",
           )}
         </p>
       </>
@@ -563,10 +582,11 @@ function EcranQuestion({
           <span className="block text-base font-normal">{libelleReponse(question, enAttente)}</span>
         </p>
       )}
-      {(question.type === 'qcm' || question.type === 'sondage') && question.images_choix && (
+      {question.phase && <VoteEnDeuxTemps question={question} premierVote={premierVote} bloque={bloque} envoi={envoi} onVoter={repondre} onBrouillon={garderBrouillon} />}
+      {!question.phase && (question.type === 'qcm' || question.type === 'sondage') && question.images_choix && (
         <GrilleChoixPhotos choix={question.choix ?? []} images={question.images_choix} bloque={bloque} onChoisir={(i) => repondre(i)} />
       )}
-      {(question.type === 'qcm' || question.type === 'sondage') && !question.images_choix && (
+      {!question.phase && (question.type === 'qcm' || question.type === 'sondage') && !question.images_choix && (
         <div className="flex flex-col gap-3" role={question.type === 'sondage' ? 'radiogroup' : undefined} aria-label={question.type === 'sondage' ? 'Propositions' : undefined}>
           {question.type === 'sondage' ? (
             <p className="text-lg font-bold text-vertFonce">
@@ -673,6 +693,40 @@ function EcranQuestion({
   )
 }
 
+/** Ce qu'une personne peut envoyer : un indice, une liste d'indices, un texte ou un vote avec sa certitude. */
+type Reponse = number | ReponseExercice | string | VoteCertain
+
+function RappelVote({ texte }: { texte: string }) {
+  const t = useTexte()
+  return (
+    <p className="rounded-champ border-2 border-vert bg-selectionDoux px-4 py-3 text-lg font-semibold [overflow-wrap:anywhere]">
+      <span className="block text-sm font-semibold text-discret">{t('Ton premier vote', 'Votre premier vote')}</span>
+      {texte}
+    </p>
+  )
+}
+
+// Entre les deux votes : le téléphone s'efface, la discussion se passe entre les personnes.
+function EcranDiscussion({ etat }: { etat: EtatSession }) {
+  const t = useTexte()
+  const vote = etat.mon_premier_vote ?? null
+  return (
+    <>
+      <h1 className="entree-douce text-[32px] leading-tight">{t('Parle avec la personne à côté de toi', 'Parlez avec la personne à côté de vous')}</h1>
+      {vote !== null && <RappelVote texte={libelleReponse(etat.question!, vote)} />}
+      <p className="text-lg">
+        {vote !== null
+          ? t('Explique pourquoi tu as choisi cette réponse, puis écoute la sienne.', 'Expliquez pourquoi vous avez choisi cette réponse, puis écoutez la sienne.')
+          : t("Demande-lui ce qu'elle a choisi, et pourquoi. Tu voteras juste après.", "Demandez-lui ce qu'elle a choisi, et pourquoi. Vous voterez juste après.")}
+      </p>
+      <p className="flex items-center gap-2 pt-1.5 text-sm font-semibold text-discret">
+        <Fleche />
+        {t('Garde cette page ouverte : le deuxième vote arrive ici.', 'Gardez cette page ouverte : le deuxième vote arrive ici.')}
+      </p>
+    </>
+  )
+}
+
 // Taille de la question sur le téléphone : grande pour une question courte, plus sobre pour une longue
 // (jamais sous 22 px ; on laisse la page défiler plutôt que de rendre le texte illisible).
 function tailleEnonce(texte: string): string {
@@ -683,7 +737,8 @@ function tailleEnonce(texte: string): string {
 }
 
 // Rappel lisible de ce que la personne a envoyé.
-function libelleReponse(question: NonNullable<EtatSession['question']>, valeur: number | ReponseExercice | string): string {
+function libelleReponse(question: NonNullable<EtatSession['question']>, valeur: Reponse): string {
+  if (typeof valeur === 'object' && !Array.isArray(valeur)) return libelleReponse(question, valeur.choix) // vote avec certitude
   if (estExercice(question.type)) return question.exercice && Array.isArray(valeur) ? libelleReponseExercice(question.type, question.exercice, valeur) : ''
   // Proposition en photo sans légende : « A » seulement (pas de tiret orphelin).
   // Sondage sans photo : le texte seul (aucune lettre n'est affichée, ni ici ni à l'écran).
@@ -802,6 +857,15 @@ function EcranResultats({ etat }: { etat: EtatSession }) {
   const juste = aRepondu && resultats.est_correcte === true
   const maReponse = typeof resultats.ma_reponse === 'number' ? resultats.ma_reponse : null
 
+  // QCM revoté : ce que la discussion a changé pour cette personne.
+  const premier = resultats.mon_premier_vote ?? null
+  let parcours: string | null = null
+  if (premier !== null && maReponse !== null) {
+    if (juste && premier === idxBonne) parcours = t('Tu as gardé ton avis, et tu avais raison.', 'Vous avez gardé votre avis, et vous aviez raison.')
+    else if (juste) parcours = t("Tu as changé d'avis, et tu as bien fait.", "Vous avez changé d'avis, et vous avez bien fait.")
+    else if (premier === idxBonne) parcours = t("Ton premier vote était le bon : ose le défendre la prochaine fois.", "Votre premier vote était le bon : osez le défendre la prochaine fois.")
+  }
+
   // Jamais de rouge : une mauvaise réponse reste un encouragement.
   return (
     <>
@@ -811,8 +875,9 @@ function EcranResultats({ etat }: { etat: EtatSession }) {
       ) : aRepondu ? (
         <Statut pastille="ampoule" titre="Pas tout à fait" sous={`+${contribution} pour la salle quand même`} />
       ) : (
-        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
+        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
       )}
+      {parcours && <p className="rounded-champ bg-selectionDoux px-4 py-3 text-lg font-semibold leading-snug text-vertFonce">{parcours}</p>}
       {question.images_choix ? (
         <div className="grid grid-cols-2 gap-3">
           {aRepondu && !juste && maReponse !== null && question.images_choix[maReponse] && (
@@ -992,7 +1057,7 @@ function EcranResultatsMultiple({ etat }: { etat: EtatSession }) {
       ) : aRepondu ? (
         <Statut pastille="ampoule" titre="Pas tout à fait" sous={`+${contribution} pour la salle quand même`} />
       ) : (
-        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
+        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
       )}
       {question.images_choix ? (
         <div className="grid grid-cols-2 gap-3">
@@ -1036,12 +1101,13 @@ function EcranResultatsExercice({ etat }: { etat: EtatSession }) {
       ) : detail ? (
         <Statut pastille="ampoule" titre="Pas tout à fait" sous={`+${contribution} pour la salle quand même`} />
       ) : (
-        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
+        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
       )}
       <CorrectionExercice
         type={question.type}
         contenu={question.exercice}
         solution={resultats.solution}
+        corrections={resultats.corrections}
         reponse={Array.isArray(resultats.ma_reponse) ? resultats.ma_reponse : null}
       />
       {etat.celebration && <EncartCelebration texte={etat.celebration} />}
@@ -1278,7 +1344,7 @@ function ReponsesMultiples({
         <p className="text-lg">
           {t(
             "Pas de souci, ça arrive à tout le monde. Regarde l'écran et tu seras prêt pour la prochaine !",
-            "Pas de souci, ça arrive à tout le monde. Regardez l'écran et rendez-vous à la prochaine question !",
+            "Pas de souci, ça arrive à tout le monde. Regardez l'écran et rendez-vous à la prochaine question !",
           )}
         </p>
       </>
@@ -1331,7 +1397,7 @@ function EcranResultatsLibre({ etat }: { etat: EtatSession }) {
       {aRepondu ? (
         <Statut pastille="merci" titre="Merci !" sous={`+${resultats.ma_contribution ?? 1} pour la salle`} />
       ) : (
-        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
+        <Statut pastille="ampoule" titre="Pas eu le temps" sous="Pas grave, à la prochaine question !" />
       )}
       {aRepondu &&
         (plusieurs ? mes : [libelleReponse(question, (resultats.ma_reponse ?? mes[0]) as number | number[] | string)]).map((texte, i) => (

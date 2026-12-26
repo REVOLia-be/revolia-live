@@ -1,10 +1,11 @@
-// Éditeur du contenu d'un exercice (phrases à trous, relier, classer).
-import { useRef } from 'react'
+// Éditeur du contenu d'un exercice (phrases à trous, relier, classer, chasse à l'erreur).
+import { useRef, type ClipboardEvent } from 'react'
 import ChampExtensible from '../edition/ChampExtensible'
 import {
   LIMITES_EXERCICE as L,
   decouperTexte,
   type ClasserAuteur,
+  type ErreurAuteur,
   type ExerciceAuteur,
   type RelierAuteur,
   type TrousAuteur,
@@ -35,6 +36,7 @@ export default function EditeurExercice({ type, erreur, ...props }: Props<Exerci
       {type === 'trous' && <EditeurTrous {...props} exercice={props.exercice as TrousAuteur} />}
       {type === 'relier' && <EditeurRelier {...props} exercice={props.exercice as RelierAuteur} />}
       {type === 'classer' && <EditeurClasser {...props} exercice={props.exercice as ClasserAuteur} />}
+      {type === 'erreur' && <EditeurErreur {...props} exercice={props.exercice as ErreurAuteur} />}
       {erreur && (
         <p role="alert" className="mt-2 text-base font-semibold">
           {erreur}
@@ -208,6 +210,72 @@ function EditeurClasser({ exercice, onChange }: Props<ClasserAuteur>) {
           + Ajouter une carte
         </button>
         {cartes.length >= L.cartesMax && <span className="ml-3 text-sm">{L.cartesMax} cartes au maximum.</span>}
+      </fieldset>
+    </div>
+  )
+}
+
+function EditeurErreur({ id, exercice, onChange }: Props<ErreurAuteur>) {
+  const { source, passages } = exercice
+  const nb = passages.filter((p) => p.erreur).length
+  const maj = (i: number, partiel: Partial<ErreurAuteur['passages'][number]>) => onChange({ source, passages: passages.map((p, j) => (j === i ? { ...p, ...partiel } : p)) })
+  // Un texte de plusieurs lignes collé dans un passage : une ligne par passage.
+  function coller(i: number, e: ClipboardEvent) {
+    const lignes = e.clipboardData.getData('text').split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+    if (lignes.length < 2) return
+    e.preventDefault()
+    const suivants = [...passages]
+    lignes.slice(0, L.passagesMax - i).forEach((texte, k) => {
+      suivants[i + k] = { ...(suivants[i + k] ?? { erreur: false, correction: '' }), texte }
+    })
+    onChange({ source, passages: suivants })
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <label className="mb-1 block text-base font-semibold" htmlFor={`source-${id}`}>Notes de départ (facultatif)</label>
+        <p id={`aide-source-${id}`} className="mb-1 text-sm">Ce que l'IA avait reçu. Avec elles, les participants vérifient ; sans elles, ils comptent sur leurs connaissances.</p>
+        <ChampExtensible
+          id={`source-${id}`}
+          rows={2}
+          maxLength={L.source + 50}
+          aria-describedby={`aide-source-${id}`}
+          value={source}
+          onChange={(e) => onChange({ source: e.target.value, passages })}
+          className={CHAMP}
+          placeholder="ex. Réunion du 3 mars, 12 présents, budget reporté à avril."
+        />
+      </div>
+      <fieldset>
+        <legend className="mb-1 text-base font-semibold">Le texte à relire, passage par passage</legend>
+        <p className="mb-2 text-sm">Une phrase par passage. Coche ceux qui contiennent une erreur et écris la correction. Tu peux coller tout le texte d'un coup : chaque ligne devient un passage.</p>
+        <ol className="flex flex-col gap-3">
+          {passages.map((p, i) => (
+            <li key={i} className={`flex flex-col gap-2 rounded-champ border-2 p-3 ${p.erreur ? 'border-vert bg-selectionDoux' : 'border-trait'}`}>
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <ChampExtensible uneLigne value={p.texte} maxLength={L.passage} onPaste={(e) => coller(i, e)} onChange={(e) => maj(i, { texte: e.target.value })} className={`${CHAMP} block`} placeholder={`Passage ${i + 1}`} aria-label={`Texte du passage ${i + 1}`} />
+                </div>
+                <Retirer libelle={`Retirer le passage ${i + 1}`} disabled={passages.length <= L.passagesMin} onClick={() => onChange({ source, passages: passages.filter((_, j) => j !== i) })} />
+              </div>
+              <label className="flex min-h-[44px] items-center gap-3 self-start text-base font-semibold">
+                <input type="checkbox" checked={p.erreur} disabled={!p.erreur && nb >= L.erreurs} onChange={(e) => maj(i, { erreur: e.target.checked })} className="h-6 w-6 shrink-0 accent-vert" />
+                Contient une erreur
+              </label>
+              {p.erreur && (
+                <ChampExtensible uneLigne value={p.correction} maxLength={L.correction} onChange={(e) => maj(i, { correction: e.target.value })} className={`${CHAMP} block`} placeholder="Correction, ex. 12 présents, pas 20" aria-label={`Correction du passage ${i + 1}`} />
+              )}
+            </li>
+          ))}
+        </ol>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button type="button" className={PETIT_BOUTON} disabled={passages.length >= L.passagesMax} onClick={() => onChange({ source, passages: [...passages, { texte: '', erreur: false, correction: '' }] })}>
+            + Ajouter un passage
+          </button>
+          <span className="text-sm">
+            {nb} erreur{nb > 1 ? 's' : ''} sur {L.erreurs} au maximum
+          </span>
+        </div>
       </fieldset>
     </div>
   )

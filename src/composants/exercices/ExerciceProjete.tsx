@@ -2,7 +2,7 @@
 // Texte seulement dans les couleurs « p… » (contraste ≥ 7:1, mode clair ou foncé).
 import { Fragment } from 'react'
 import { Coche } from '../Pictos'
-import type { ContenuClasser, ContenuExercice, ContenuRelier, ContenuTrous, TypeExercice } from '../../lib/exercices'
+import type { ContenuClasser, ContenuErreur, ContenuExercice, ContenuRelier, ContenuTrous, TypeExercice } from '../../lib/exercices'
 import type { ResultatsQuestion } from '../../lib/session'
 
 const CARTE = 'rounded-carte border-2 border-pVoileTrait bg-pVoile'
@@ -47,6 +47,32 @@ export function QuestionExerciceProjetee({ type, contenu }: { type: TypeExercice
             <p className={`entree-fondu flex items-center ${CARTE} px-[1.4vw] py-[1.3vh] text-[0.7em] leading-tight [overflow-wrap:anywhere]`} style={{ animationDelay: `${i * 60 + 30}ms` }}>{droite[i]}</p>
           </Fragment>
         ))}
+      </div>
+    )
+  }
+  if (type === 'erreur') {
+    const { source, passages, nb } = contenu as ContenuErreur
+    return (
+      <div className={`grid min-w-0 shrink-0 items-start gap-[2vw] ${source ? 'grid-cols-[minmax(0,0.8fr)_minmax(0,1.5fr)]' : ''}`}>
+        {source && (
+          <section className="rounded-carte border-[3px] border-dashed border-pMarque px-[1.2vw] py-[1.6vh]">
+            <h2 className="mb-[0.8vh] text-[0.55em] leading-tight text-pAccent">Les notes de départ</h2>
+            <p className="whitespace-pre-line text-[0.6em] leading-snug [overflow-wrap:anywhere]">{source}</p>
+          </section>
+        )}
+        <div className="flex min-w-0 flex-col gap-[1.2vh]">
+          <p className="text-[0.62em] font-semibold text-pAccent">
+            {nb} erreur{nb > 1 ? 's' : ''} à trouver
+          </p>
+          <ol className={`grid gap-[1.1vh] ${!source && passages.length > 4 ? 'grid-cols-2 gap-x-[1.4vw]' : ''}`}>
+            {passages.map((p, i) => (
+              <li key={i} className={`entree-fondu flex items-center gap-[1vw] ${CARTE} px-[1vw] py-[0.9vh]`} style={{ animationDelay: `${i * 60}ms` }}>
+                <span className={`${PASTILLE} text-[0.6em]`}>{i + 1}</span>
+                <span data-texte-principal className="min-w-0 text-[0.65em] leading-tight [overflow-wrap:anywhere]">{p}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     )
   }
@@ -123,6 +149,31 @@ export function ResultatsExerciceProjetes({ type, contenu, resultats }: { type: 
         ))}
       </ul>
     )
+  } else if (type === 'erreur') {
+    const { passages } = contenu as ContenuErreur
+    corps = (
+      <ol className={`grid gap-[1.1vh] ${passages.length > 5 ? 'grid-cols-2 gap-x-[1.4vw]' : ''}`}>
+        {passages.map((p, i) => {
+          const k = solution.indexOf(i)
+          return (
+            <li key={i} className={`flex items-center gap-[1vw] rounded-carte border-2 px-[1vw] py-[0.9vh] ${k >= 0 ? 'entree-fondu border-pMarque bg-pBonne' : 'border-pVoileTrait bg-pVoile'}`} style={k >= 0 ? { animationDelay: `${300 + k * 250}ms` } : undefined}>
+              <span className={`${PASTILLE} text-[0.6em]`}>{i + 1}</span>
+              <div className="min-w-0 flex-1 leading-tight [overflow-wrap:anywhere]">
+                <p data-texte-principal className={`text-[0.62em] ${k >= 0 ? 'font-bold' : ''}`}>{p}</p>
+                {k >= 0 && (
+                  <p className="mt-[0.3vh] text-[0.58em] font-semibold text-pAccent">
+                    <span className="sr-only">Erreur. </span>Correction : {resultats.corrections?.[k]}
+                  </p>
+                )}
+              </div>
+              {(k >= 0 || (resultats.marques?.[i] ?? 0) > 0) && (
+                <span className={`shrink-0 text-right tabular-nums ${k >= 0 ? 'text-[0.75em] font-bold text-pAccent' : 'text-[0.6em]'}`}>{pourcent(resultats.marques?.[i])}</span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    )
   } else {
     const { cases, cartes } = contenu as ContenuClasser
     corps = (
@@ -153,6 +204,7 @@ export function ResultatsExerciceProjetes({ type, contenu, resultats }: { type: 
   return (
     <div className="flex flex-col gap-[2vh]">
       <Resume resultats={resultats} />
+      {type === 'erreur' && resultats.nb_reponses > 0 && <p className="-mt-[1.2vh] text-[0.5em]">À droite : la part de la salle qui a marqué ce passage.</p>}
       {corps}
     </div>
   )

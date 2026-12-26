@@ -1,14 +1,14 @@
-// Exercices (phrases à trous, relier, classer) : contrôle du contenu, sans rien lire ni écrire.
-// Mêmes règles que la fonction SQL `exercice_valide` (migration 20261226090100_exercices.sql).
+// Exercices (phrases à trous, relier, classer, chasse à l'erreur) : contrôle du contenu, sans rien lire ni écrire.
+// Mêmes règles que la fonction SQL `exercice_valide` (migration 20261227090100_erreur_deux_votes.sql).
 // Ce fichier existe à l'identique dans `mcp/` et `generer-questions/` (chaque fonction Edge se déploie
 // seule) : toute modification se fait dans les deux.
 
-export const TYPES_EXERCICE = ['trous', 'relier', 'classer'] as const
+export const TYPES_EXERCICE = ['trous', 'relier', 'classer', 'erreur'] as const
 export type TypeExercice = (typeof TYPES_EXERCICE)[number]
 export const estExercice = (t: unknown): t is TypeExercice => TYPES_EXERCICE.includes(t as TypeExercice)
 
 /** Durée conseillée (secondes) quand aucune n'est donnée. */
-export const DUREE_EXERCICE: Record<TypeExercice, number> = { trous: 60, relier: 60, classer: 90 }
+export const DUREE_EXERCICE: Record<TypeExercice, number> = { trous: 60, relier: 60, classer: 90, erreur: 90 }
 
 export const LIMITES_EXERCICE = {
   texte: 500, // crochets compris
@@ -22,14 +22,20 @@ export const LIMITES_EXERCICE = {
   nomCase: 30,
   cartes: { min: 3, max: 8 },
   carte: 80,
+  source: 400,
+  passages: { min: 3, max: 8 },
+  passage: 160,
+  erreurs: { min: 1, max: 4 },
+  correction: 120,
 } as const
 
 export type Exercice =
   | { texte: string; intrus: string[] }
   | { paires: { gauche: string; droite: string }[] }
   | { cases: string[]; cartes: { texte: string; case: number }[] }
+  | { source: string; passages: { texte: string; erreur: boolean; correction: string }[] }
 
-const CHAMPS: Record<TypeExercice, string[]> = { trous: ['texte', 'intrus'], relier: ['paires'], classer: ['cases', 'cartes'] }
+const CHAMPS: Record<TypeExercice, string[]> = { trous: ['texte', 'intrus'], relier: ['paires'], classer: ['cases', 'cartes'], erreur: ['source', 'passages'] }
 
 const estObjet = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const nettoye = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
@@ -91,6 +97,31 @@ export function validerExercice(type: TypeExercice, brut: unknown): { exercice?:
     if (doublons(paires.map((p) => p.gauche))) erreurs.push('Deux éléments de gauche sont identiques.')
     if (doublons(paires.map((p) => p.droite))) erreurs.push('Deux éléments de droite sont identiques.')
     exercice = { paires }
+  } else if (type === 'erreur') {
+    const liste = Array.isArray(brut.passages) ? brut.passages : []
+    const source = nettoye(brut.source)
+    if (longueur(source) > L.source) erreurs.push(`« exercice.source » fait ${longueur(source)} caractères, le maximum est ${L.source}.`)
+    if (!Array.isArray(brut.passages) || horsBornes(liste.length, L.passages)) {
+      erreurs.push(`« exercice.passages » doit être une liste de ${L.passages.min} à ${L.passages.max} passages { texte, erreur, correction }${Array.isArray(brut.passages) ? ` (il y en a ${liste.length})` : ''}.`)
+    }
+    const passages = liste.map((p) => {
+      const o = estObjet(p) ? p : {}
+      return { texte: nettoye(o.texte), erreur: o.erreur === true, correction: o.erreur === true ? nettoye(o.correction) : '' }
+    })
+    controlerTextes(passages.map((p) => p.texte), L.passage, 'passage', erreurs)
+    if (doublons(passages.map((p) => p.texte))) erreurs.push('Deux passages sont identiques.')
+    liste.forEach((p, i) => {
+      if (!estObjet(p) || typeof p.erreur !== 'boolean') erreurs.push(`passage ${i + 1} : « erreur » doit être true (le passage contient une erreur) ou false.`)
+    })
+    passages.forEach((p, i) => {
+      if (!p.erreur) return
+      if (!p.correction) erreurs.push(`passage ${i + 1} : « correction » est obligatoire pour un passage qui contient une erreur.`)
+      else if (longueur(p.correction) > L.correction) erreurs.push(`passage ${i + 1} : la correction fait ${longueur(p.correction)} caractères, le maximum est ${L.correction}. Raccourcis.`)
+    })
+    const nb = passages.filter((p) => p.erreur).length
+    if (horsBornes(nb, L.erreurs)) erreurs.push(`Il faut ${L.erreurs.min} à ${L.erreurs.max} passages avec « erreur » à true (il y en a ${nb}).`)
+    if (passages.length > 0 && nb === passages.length) erreurs.push('Garde au moins un passage juste.')
+    exercice = { source, passages }
   } else {
     const listeCases = Array.isArray(brut.cases) ? brut.cases : []
     const listeCartes = Array.isArray(brut.cartes) ? brut.cartes : []

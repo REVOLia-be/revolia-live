@@ -11,7 +11,7 @@ import {
   type ExerciceAuteur,
 } from '../../lib/exercices'
 
-export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
+export type TypeQuestion = 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'erreur' | 'nuage' | 'ouverte' | 'echelle' | 'atelier'
 
 export const TYPES: { valeur: TypeQuestion; libelle: string }[] = [
   { valeur: 'qcm', libelle: 'Choix multiple (une bonne réponse)' },
@@ -19,12 +19,22 @@ export const TYPES: { valeur: TypeQuestion; libelle: string }[] = [
   { valeur: 'trous', libelle: 'Phrases à trous' },
   { valeur: 'relier', libelle: 'Relier des éléments' },
   { valeur: 'classer', libelle: 'Classer dans des cases' },
+  { valeur: 'erreur', libelle: "Chasse à l'erreur" },
   { valeur: 'sondage', libelle: 'Sondage (un seul choix)' },
   { valeur: 'sondage_multiple', libelle: 'Sondage (plusieurs choix)' },
   { valeur: 'nuage', libelle: 'Nuage de mots' },
   { valeur: 'ouverte', libelle: 'Question ouverte' },
   { valeur: 'echelle', libelle: 'Échelle de 1 à 5' },
 ]
+
+// « Voter, discuter, revoter » est un QCM à une bonne réponse avec une option, proposé comme un type à part à l'ajout.
+export type TypeAjout = TypeQuestion | 'deux_votes'
+const LIBELLE_DEUX_VOTES = 'Voter, discuter, revoter'
+export const TYPES_AJOUT: { valeur: TypeAjout; libelle: string }[] = TYPES.flatMap((t) =>
+  t.valeur === 'erreur' ? [t, { valeur: 'deux_votes' as const, libelle: LIBELLE_DEUX_VOTES }] : [t],
+)
+export const libelleQuestion = (q: Pick<QuestionEdition, 'type' | 'deuxTours'>) =>
+  q.type === 'qcm' && q.deuxTours ? LIBELLE_DEUX_VOTES : TYPES.find((t) => t.valeur === q.type)?.libelle ?? ''
 
 export const LIBELLE_ATELIER = 'Atelier à son rythme'
 
@@ -58,6 +68,7 @@ export interface QuestionEdition {
   choix: string[]
   bonne: number | null
   bonnes: number[] // qcm_multiple : indices (0-based) des bonnes réponses, au moins 2
+  deuxTours: boolean // qcm : premier vote, discussion, deuxième vote
   annoncerNombre: boolean // qcm_multiple : dire aux participants combien il y a de bonnes réponses
   libelleMin: string
   libelleMax: string
@@ -69,7 +80,7 @@ export interface QuestionEdition {
   // « Propositions en photos » (QCM) : null = option désactivée ; sinon une entrée par proposition, '' = photo pas encore ajoutée.
   // Toujours de la même longueur que `choix` et dans le même ordre.
   imagesChoix: string[] | null
-  /** Phrases à trous, relier, classer : le contenu de l'exercice, réponses comprises (null pour les autres types). */
+  /** Phrases à trous, relier, classer, chasse à l'erreur : le contenu de l'exercice, réponses comprises (null pour les autres types). */
   exercice: ExerciceAuteur | null
   /** Atelier seulement : étapes dans l'ordre. `enonce` = titre de l'atelier, `explication` = consigne générale (facultative). */
   etapes: EtapeEdition[]
@@ -214,7 +225,8 @@ export const estSondage = (type: TypeQuestion) => type === 'sondage' || type ===
 /** Plusieurs propositions cochables (QCM à plusieurs bonnes réponses ou sondage à plusieurs choix). */
 export const estMultiple = (type: TypeQuestion) => type === 'qcm_multiple' || type === 'sondage_multiple'
 
-export function nouvelleQuestion(type: TypeQuestion): QuestionEdition {
+export function nouvelleQuestion(ajout: TypeAjout): QuestionEdition {
+  const type = ajout === 'deux_votes' ? 'qcm' : ajout
   return {
     id: crypto.randomUUID(),
     type,
@@ -222,6 +234,7 @@ export function nouvelleQuestion(type: TypeQuestion): QuestionEdition {
     choix: type === 'qcm' || type === 'sondage' ? ['', ''] : estMultiple(type) ? ['', '', ''] : [],
     bonne: null,
     bonnes: [],
+    deuxTours: ajout === 'deux_votes',
     annoncerNombre: true,
     libelleMin: '',
     libelleMax: '',
@@ -278,8 +291,9 @@ export function retirerProposition(q: QuestionEdition, i: number): QuestionEditi
 }
 
 // Passe une question à propositions d'un type à l'autre (QCM ⇄ sondage, un choix ⇄ plusieurs) sans toucher aux propositions.
-export function convertirQcm(q: QuestionEdition, vers: 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple'): QuestionEdition {
-  if (q.type === vers || !estQcm(q.type)) return q
+export function convertirQcm(avant: QuestionEdition, vers: 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple'): QuestionEdition {
+  if (avant.type === vers || !estQcm(avant.type)) return avant
+  const q = { ...avant, deuxTours: false } // deux votes : seulement avec UNE bonne réponse
   // Vers un sondage : les bonnes réponses sont oubliées.
   if (estSondage(vers)) return { ...q, type: vers, bonne: null, bonnes: [] }
   // D'un sondage vers un QCM : aucune bonne réponse cochée, le formateur la choisira.
@@ -347,6 +361,7 @@ export interface LigneQuestion {
   image_question?: string | null
   images_choix?: string[] | null
   exercice?: ExerciceAuteur | null
+  deux_tours?: boolean | null
 }
 
 export function depuisLigne(l: LigneQuestion, etapes: EtapeEdition[] = []): QuestionEdition {
@@ -357,6 +372,7 @@ export function depuisLigne(l: LigneQuestion, etapes: EtapeEdition[] = []): Ques
     choix: l.choix ?? [],
     bonne: l.bonne_reponse,
     bonnes: l.bonnes_reponses ?? [],
+    deuxTours: l.deux_tours ?? false,
     annoncerNombre: l.annoncer_nombre ?? true,
     libelleMin: l.libelle_min ?? '',
     libelleMax: l.libelle_max ?? '',
@@ -384,6 +400,7 @@ export function versLigne(q: QuestionEdition, quizId: string, ordre: number) {
     choix: qcm ? q.choix.map((c) => c.trim()) : null,
     bonne_reponse: q.type === 'qcm' ? q.bonne : null,
     bonnes_reponses: multiple ? [...new Set(q.bonnes)].sort((a, b) => a - b) : null,
+    deux_tours: q.type === 'qcm' && q.deuxTours,
     annoncer_nombre: multiple ? q.annoncerNombre : true,
     libelle_min: echelle && q.libelleMin.trim() ? q.libelleMin.trim() : null,
     libelle_max: echelle && q.libelleMax.trim() ? q.libelleMax.trim() : null,
@@ -404,7 +421,7 @@ export interface ErreursQuestion {
   explication?: string
   maxReponses?: string
   photosChoix?: string
-  /** Phrases à trous, relier, classer : ce qu'il reste à corriger. */
+  /** Phrases à trous, relier, classer, chasse à l'erreur : ce qu'il reste à corriger. */
   exercice?: string
   /** Atelier : au moins une étape. */
   etapes?: string

@@ -33,6 +33,7 @@ const LIBELLES_TYPES: Record<string, string> = {
   trous: 'Phrases à trous',
   relier: 'Relier',
   classer: 'Classer',
+  erreur: "Chasse à l'erreur",
   sondage: 'Sondage',
   sondage_multiple: 'Sondage multiple',
   nuage: 'Nuage',

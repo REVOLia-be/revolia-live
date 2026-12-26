@@ -94,6 +94,8 @@ export default function EcranResultats({ etat }: Props) {
     reponses: total,
   })
   const revelee = phase === 'fini'
+  // QCM revoté : le pourcentage du premier vote apparaît devant celui du deuxième, une fois la réponse révélée.
+  const revote = question.phase === 'vote2' && resultats?.revote?.nb_avant ? resultats.revote : null
   const classeRevelee = revelee ? 'fondu-doux' : 'invisible'
 
   return (
@@ -140,7 +142,7 @@ export default function EcranResultats({ etat }: Props) {
                         ? `${total} personne${total > 1 ? 's ont' : ' a'} répondu${question.type === 'sondage_multiple' ? ' (plusieurs choix possibles)' : ''}`
                         : multiple
                         ? `${nbExacts} personne${nbExacts > 1 ? 's' : ''} sur ${total} ${nbExacts > 1 ? 'ont' : 'a'} trouvé toutes les bonnes réponses`
-                        : `${repartition[resultats.bonne_reponse ?? 0] ?? 0} personne${(repartition[resultats.bonne_reponse ?? 0] ?? 0) > 1 ? 's' : ''} sur ${total} ${(repartition[resultats.bonne_reponse ?? 0] ?? 0) > 1 ? 'ont' : 'a'} choisi la bonne réponse`}
+                        : `${repartition[resultats.bonne_reponse ?? 0] ?? 0} personne${(repartition[resultats.bonne_reponse ?? 0] ?? 0) > 1 ? 's' : ''} sur ${total} ${(repartition[resultats.bonne_reponse ?? 0] ?? 0) > 1 ? 'ont' : 'a'} choisi la bonne réponse${revote ? ` · ${revote.taux_avant ?? 0} % avant la discussion, ${resultats.taux_reussite ?? 0} % après` : ''}`}
                     </p>
                   )}
                 </div>
@@ -211,7 +213,16 @@ export default function EcranResultats({ etat }: Props) {
                             {total > 0 && (
                               <p className="flex w-[3.4em] shrink-0 flex-col items-end leading-none tabular-nums">
                                 <span className={bonne ? 'font-bold' : ''}>{nombre}</span>
-                                <span className="mt-[0.15em] text-[0.5em] font-semibold text-pAccent">{Math.round(part)} %</span>
+                                <span className="mt-[0.15em] whitespace-nowrap text-[0.5em] font-semibold text-pAccent">
+                                  {revote && (
+                                    <span className={classeRevelee}>
+                                      <span className="sr-only">avant la discussion : </span>
+                                      {Math.round(((revote.repartition_avant[i] ?? 0) / revote.nb_avant) * 100)} %<span aria-hidden> → </span>
+                                      <span className="sr-only">, après : </span>
+                                    </span>
+                                  )}
+                                  {Math.round(part)} %
+                                </span>
                               </p>
                             )}
                           </li>

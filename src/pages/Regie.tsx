@@ -14,12 +14,13 @@ import { useMasques } from '../lib/masquage'
 import { useTitreOnglet } from '../lib/titreOnglet'
 import { exporterSession } from '../lib/exporter'
 import { dureeEffective, useSecondesRestantes } from '../lib/horloge'
+import PremierVoteRegie from '../composants/PremierVoteRegie'
 import HorlogeRonde from '../composants/HorlogeRonde'
 import { etapeDe } from '../lib/pilotage'
 import { DECOMPTE_MS } from '../composants/scene/Scene'
 import { usePilotageSession } from '../lib/pilotageSession'
 import { changerModeProjection, useModeProjection } from '../lib/projection'
-import { useEtatSession, type EtatSession, type ParticipantListe, type TypeQuestion } from '../lib/session'
+import { DUREE_DISCUSSION, finDiscussion, useEtatSession, type EtatSession, type ParticipantListe, type TypeQuestion } from '../lib/session'
 import { supabase } from '../lib/supabase'
 
 // RÉGIE : l'écran du formateur, sur son ordinateur (jamais projeté).
@@ -64,6 +65,7 @@ const NOMS_TYPES: Record<TypeQuestion, string> = {
   trous: 'Phrases à trous',
   relier: 'Relier',
   classer: 'Classer',
+  erreur: "Chasse à l'erreur",
   nuage: 'Nuage de mots',
   ouverte: 'Question ouverte',
   echelle: 'Échelle',
@@ -85,6 +87,7 @@ function libelleEtat(etat: EtatSession): string {
     case 'attente':
       return 'Accueil : la salle rejoint le quiz'
     case 'question':
+      if (q?.phase) return `Question ${q.ordre} sur ${etat.nb_questions} : ${{ vote1: 'premier vote', discussion: 'discussion', vote2: 'deuxième vote' }[q.phase]}`
       return q?.type === 'atelier' ? `Atelier en cours (${q.ordre} sur ${etat.nb_questions})` : `Question ${q?.ordre} sur ${etat.nb_questions} en cours`
     case 'resultats':
       return etat.competition?.affichage === 'classement'
@@ -258,7 +261,8 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
             <h2 id="titre-pilotage" className="text-lg leading-tight lg:text-2xl">
               {libelleEtat(etat)}
             </h2>
-            <Temps etat={etat} secondes={secondes} />
+            <Temps etat={etat} secondes={secondes} decalage={decalage} />
+            <PremierVoteRegie etat={etat} />
             <SuiviAtelierEnCours etat={etat} sessionId={sessionId} />
             {(etat.etat === 'bilan' || termine) && sections.length > 0 && (
               <p className="mt-2 text-base">
@@ -432,8 +436,9 @@ function ApercuProjection({ sessionId }: { sessionId: string }) {
 
 // --- Temps et avancement ------------------------------------------------------------------------
 
-function Temps({ etat, secondes }: { etat: EtatSession; secondes: number | null }) {
+function Temps({ etat, secondes, decalage }: { etat: EtatSession; secondes: number | null; decalage: number }) {
   const q = etat.question
+  const secondesDiscussion = useSecondesRestantes(etat.etat === 'question' ? finDiscussion(q) : null, decalage)
   if (etat.etat === 'attente') {
     return <p className="mt-2 text-lg">{etat.nb_participants} participant{etat.nb_participants > 1 ? 's' : ''} dans la salle</p>
   }
@@ -446,10 +451,18 @@ function Temps({ etat, secondes }: { etat: EtatSession; secondes: number | null 
       </p>
     )
   }
+  if (q.phase === 'discussion') {
+    return (
+      <div className="mt-3 flex items-center justify-between gap-4">
+        <HorlogeRonde secondes={secondesDiscussion || null} duree={DUREE_DISCUSSION} taille="76px" />
+        <p className="text-base">{secondesDiscussion ? 'Repère de 2 minutes : relance le vote quand tu veux.' : 'Les 2 minutes sont passées : relance le vote quand la salle est prête.'}</p>
+      </div>
+    )
+  }
   const multiples = q.type === 'ouverte' && (q.max_reponses ?? 1) > 1
   return (
     <div className="mt-3 flex items-center justify-between gap-4">
-      <HorlogeRonde key={q.id} secondes={secondes} duree={dureeEffective(q)} taille="76px" />
+      <HorlogeRonde key={`${q.id}${q.phase ?? ''}`} secondes={secondes} duree={dureeEffective(q)} taille="76px" />
       <p className="text-right text-lg">
         <strong>{q.nb_reponses}</strong> / {etat.nb_participants} ont répondu
         {multiples && q.nb_reponses_total !== undefined && <span className="block text-base">{q.nb_reponses_total} réponse{q.nb_reponses_total > 1 ? 's' : ''} en tout</span>}

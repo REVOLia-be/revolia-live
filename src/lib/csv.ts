@@ -4,7 +4,7 @@
 
 export interface LigneExport {
   question_ordre: number
-  question_type: 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'nuage' | 'ouverte' | 'echelle'
+  question_type: 'qcm' | 'qcm_multiple' | 'sondage' | 'sondage_multiple' | 'trous' | 'relier' | 'classer' | 'erreur' | 'nuage' | 'ouverte' | 'echelle'
   question: string
   pseudo: string
   table_nom: string | null
@@ -16,6 +16,9 @@ export interface LigneExport {
   points?: number | null
   /** Exercices : part juste de la réponse, de 0 à 1 (absent ou null sinon). */
   score?: number | string | null
+  /** QCM à deux votes : premier vote et certitude, en toutes lettres (null sinon). */
+  premier_vote?: string | null
+  certitude?: string | null
 }
 
 // Propositions d'une question QCM par numéro d'ordre : sert à nommer « Photo A », « Photo B »… les propositions
@@ -45,6 +48,7 @@ const TYPES: Record<LigneExport['question_type'], string> = {
   trous: 'Phrases à trous',
   relier: 'Relier',
   classer: 'Classer',
+  erreur: "Chasse à l'erreur",
   nuage: 'Nuage de mots',
   ouverte: 'Question ouverte',
   echelle: 'Échelle',
@@ -112,6 +116,8 @@ export function reponsePhoto(reponse: string | null, type: LigneExport['question
 export function construireCsv(lignes: LigneExport[], photos: Map<number, PropositionsPhotos> = new Map()): string {
   // Colonne « Points » seulement si la base en a envoyé (quiz en mode compétition) : sinon l'export reste identique.
   const avecPoints = lignes.some((l) => l.points !== undefined && l.points !== null)
+  // De même pour les QCM à deux votes.
+  const avecVotes = lignes.some((l) => l.premier_vote != null || l.certitude != null)
   const corps = lignes.map((l) =>
     [
       String(l.question_ordre),
@@ -124,11 +130,14 @@ export function construireCsv(lignes: LigneExport[], photos: Map<number, Proposi
       formaterTemps(l.temps_secondes),
       formaterDateCsv(l.repondu_le),
       ...(avecPoints ? [String(l.points ?? 0)] : []),
+      ...(avecVotes
+        ? [(l.premier_vote == null ? '' : reponsePhoto(l.premier_vote, l.question_type, photos.get(l.question_ordre))) ?? '', l.certitude ?? '']
+        : []),
     ]
       .map((v) => (v === '' ? '' : cellule(v)))
       .join(';'),
   )
-  const entete = (avecPoints ? [...EN_TETES, 'Points'] : EN_TETES).map(cellule).join(';')
+  const entete = [...EN_TETES, ...(avecPoints ? ['Points'] : []), ...(avecVotes ? ['Premier vote', 'Certitude'] : [])].map(cellule).join(';')
   return '﻿' + [entete, ...corps].join('\r\n') + '\r\n'
 }
 

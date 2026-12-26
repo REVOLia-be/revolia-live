@@ -247,6 +247,7 @@ function presenterQuestion(q: Ligne, numero: number) {
     enonce: q.enonce,
     ...(q.choix ? { choix: q.choix } : {}),
     ...(bonnes ? { bonnes_reponses: bonnes, bonnes_reponses_texte: bonnes.map((i) => q.choix?.[i]) } : {}),
+    ...(q.type === 'qcm' && q.deux_tours ? { deux_tours: true } : {}),
     ...(q.type === 'qcm_multiple' ? { annoncer_nombre: q.annoncer_nombre } : {}),
     ...(q.type === 'echelle' ? { libelle_min: q.libelle_min, libelle_max: q.libelle_max } : {}),
     ...(q.type === 'ouverte' ? { max_reponses: q.max_reponses ?? 1 } : {}),
@@ -272,6 +273,7 @@ function versEntree(q: Ligne): Record<string, unknown> {
     explication: q.explication ?? undefined,
     max_reponses: q.type === 'ouverte' ? (q.max_reponses ?? 1) : undefined,
     exercice: q.exercice ?? undefined,
+    deux_tours: q.deux_tours || undefined,
   }
 }
 
@@ -402,19 +404,25 @@ const exerciceSchema = z
       .array(z.object({ texte: z.string(), case: z.number().int() }))
       .optional()
       .describe(`classer : ${LE.cartes.min} à ${LE.cartes.max} cartes différentes, ${LE.carte} caractères maximum ; « case » = indice de la bonne case dans « cases » (la 1re = 0).`),
+    source: z.string().optional().describe(`erreur (facultatif) : les notes de départ, exactes, auxquelles comparer le texte. ${LE.source} caractères maximum. Sans elles, les erreurs doivent se repérer avec ce qui a été vu en formation.`),
+    passages: z
+      .array(z.object({ texte: z.string(), erreur: z.boolean(), correction: z.string().optional() }))
+      .optional()
+      .describe(`erreur : le texte découpé en ${LE.passages.min} à ${LE.passages.max} passages, dans l'ordre de lecture (jamais mélangés), ${LE.passage} caractères maximum chacun. « erreur » = true pour ${LE.erreurs.min} à ${LE.erreurs.max} passages, jamais tous ; « correction » (${LE.correction} maximum) obligatoire pour ceux-là : ce qui était juste.`),
   })
   .passthrough()
   .describe(
-    'Obligatoire pour les types trous, relier et classer, interdit pour les autres. Contient les bonnes réponses (les participants reçoivent une version mélangée). ' +
+    'Obligatoire pour les types trous, relier, classer et erreur, interdit pour les autres. Contient les bonnes réponses (les participants reçoivent une version mélangée). ' +
       'Exemple trous : { "texte": "Un bon [prompt] donne du [contexte].", "intrus": ["mot de passe"] }. ' +
       'Exemple relier : { "paires": [{ "gauche": "Prompt", "droite": "La demande écrite à l\'IA" }, { "gauche": "Hallucination", "droite": "Une réponse inventée" }, { "gauche": "Contexte", "droite": "Les informations sur ta situation" }] }. ' +
-      'Exemple classer : { "cases": ["On peut le partager", "À garder pour soi"], "cartes": [{ "texte": "Une recette de cuisine", "case": 0 }, { "texte": "Le mot de passe de la banque", "case": 1 }, { "texte": "Le dossier médical d\'un client", "case": 1 }] }.',
+      'Exemple classer : { "cases": ["On peut le partager", "À garder pour soi"], "cartes": [{ "texte": "Une recette de cuisine", "case": 0 }, { "texte": "Le mot de passe de la banque", "case": 1 }, { "texte": "Le dossier médical d\'un client", "case": 1 }] }. ' +
+      'Exemple erreur : { "source": "Réunion mardi à 14 h, salle 2.", "passages": [{ "texte": "Bonjour à tous,", "erreur": false }, { "texte": "la réunion a lieu jeudi à 14 h", "erreur": true, "correction": "mardi à 14 h" }, { "texte": "en salle 2.", "erreur": false }] }.',
   )
 
 const questionSchema = z
   .object({
     type: z.enum(TYPES).describe(
-      "qcm = une seule bonne réponse ; qcm_multiple = plusieurs bonnes réponses ; sondage = un seul choix parmi des propositions, sans bonne réponse (avis, habitudes, attentes) ; sondage_multiple = plusieurs choix possibles, sans bonne réponse ; nuage = réponse en un mot (nuage de mots) ; ouverte = réponse libre courte ; echelle = note de 1 à 5 ; trous = phrase à compléter avec des étiquettes ; relier = associer des paires ; classer = ranger des cartes dans 2 ou 3 cases (ces trois derniers se décrivent dans « exercice »).",
+      "qcm = une seule bonne réponse ; qcm_multiple = plusieurs bonnes réponses ; sondage = un seul choix parmi des propositions, sans bonne réponse (avis, habitudes, attentes) ; sondage_multiple = plusieurs choix possibles, sans bonne réponse ; nuage = réponse en un mot (nuage de mots) ; ouverte = réponse libre courte ; echelle = note de 1 à 5 ; trous = phrase à compléter avec des étiquettes ; relier = associer des paires ; classer = ranger des cartes dans 2 ou 3 cases ; erreur = chasse à l'erreur, retrouver ce qui est faux dans un texte (ces quatre derniers se décrivent dans « exercice »).",
     ),
     enonce: z.string().describe(`Texte de la question, ${LIMITES.enonce} caractères maximum. Court, clair, sans piège.`),
     choix: z
@@ -428,7 +436,7 @@ const questionSchema = z
     annoncer_nombre: z.boolean().optional().describe('qcm_multiple uniquement : annoncer aux participants combien de réponses cocher (défaut true).'),
     libelle_min: z.string().optional().describe(`echelle uniquement : texte de la note 1 (ex. « Pas du tout »), ${LIMITES.libelle} caractères maximum.`),
     libelle_max: z.string().optional().describe(`echelle uniquement : texte de la note 5 (ex. « Tout à fait »), ${LIMITES.libelle} caractères maximum.`),
-    duree_secondes: z.number().int().optional().describe(`Temps pour répondre, de ${LIMITES.duree.min} à ${LIMITES.duree.max} secondes (défaut ${LIMITES.duree.defaut} ; 60 pour trous et relier, 90 pour classer).`),
+    duree_secondes: z.number().int().optional().describe(`Temps pour répondre, de ${LIMITES.duree.min} à ${LIMITES.duree.max} secondes (défaut ${LIMITES.duree.defaut} ; 60 pour trous et relier, 90 pour classer et erreur).`),
     explication: z
       .string()
       .optional()
@@ -439,6 +447,7 @@ const questionSchema = z
       .optional()
       .describe(`ouverte uniquement : nombre de réponses que chaque participant peut envoyer, de ${LIMITES.maxReponses.min} à ${LIMITES.maxReponses.max} (défaut 1). Utile pour « cite tout ce qui te vient » ou un remue-méninges.`),
     exercice: exerciceSchema.optional(),
+    deux_tours: z.boolean().optional().describe('qcm uniquement : voter, discuter, revoter. La salle vote une première fois sans voir la réponse, en parle deux par deux, puis vote à nouveau (défaut false). Pour une question qui divise, où environ la moitié de la salle devrait se tromper au départ.'),
   })
   .passthrough() // on laisse passer les champs inconnus (ex. photos) pour les refuser avec un message explicatif
 
@@ -477,8 +486,10 @@ const INSTRUCTIONS =
   "Pour recueillir un avis, des habitudes ou des attentes (pas de bonne réponse), utilise le type « sondage » (un seul choix) ou « sondage_multiple » (plusieurs choix) : les résultats s'affichent en répartition, sans juste ni faux. " +
   "Ajoute si possible un « Pourquoi ? » (explication) à chaque question. " +
   "Exercices (contenu dans le champ « exercice ») : « trous » pour retenir un mot clé dans une phrase (le mot retiré est le mot important, une seule réponse possible par trou) ; " +
-  "« relier » pour associer des notions à leur définition ou des outils à leur usage (aucune paire ambiguë) ; « classer » pour trier des situations (chaque carte n'a sa place que dans une case). " +
+  "« relier » pour associer des notions à leur définition ou des outils à leur usage (aucune paire ambiguë) ; « classer » pour trier des situations (chaque carte n'a sa place que dans une case) ; " +
+  "« erreur » (chasse à l'erreur) pour apprendre à relire un texte écrit par une IA : des erreurs crédibles (chiffre, date, nom, promesse inventée), vérifiables dans les notes de départ, jamais des fautes d'orthographe. " +
   "Pour des débutants : textes très courts, lisibles sur un téléphone, peu d'éléments, intrus clairement faux. La note est partielle : chaque élément juste compte. " +
+  "Voter, discuter, revoter (« deux_tours » : true sur un qcm) : une seule question par quiz en général, sur une idée reçue fréquente, avec des propositions que l'on peut défendre. " +
   "Photos : tu peux en ajouter avec ajouter_photo_question (une photo pour la question) ou definir_photos_propositions (une photo par proposition d'un QCM : toutes ou aucune), et les retirer avec retirer_photo_question / retirer_photos_propositions. " +
   "Une source = EXACTEMENT une adresse https:// ({ url }) ou un contenu base64 ({ base64, type_mime }) ; JPEG, PNG ou WebP ; 5 Mo maximum par adresse, 1,5 Mo en base64 ; les photos sont réduites automatiquement (1280 px et 250 Ko pour une question, 640 px et 80 Ko pour une proposition) et celles qui restent trop lourdes sont refusées. " +
   "N'utilise que des images libres de droits ou fournies par le formateur, et aucune personne reconnaissable sans son accord ; en cas de doute, demande au formateur de fournir la photo. " +
@@ -486,7 +497,7 @@ const INSTRUCTIONS =
   "Chartes graphiques : lister_chartes donne celles du formateur ; ne choisis une charte (paramètre « charte » de creer_quiz / modifier_quiz) que si le formateur le demande, sinon laisse la charte REVOLia par défaut. Tu ne peux pas créer de charte. " +
   "Tu ne peux pas supprimer un quiz ni lancer une session en direct ; le formateur le fait dans l'application.";
 
-const VERSION_SERVEUR = '1.7.0'
+const VERSION_SERVEUR = '1.8.0'
 const SECURITE_OUTILS = [{ type: 'oauth2', scopes: ['openid', 'email', 'profile'] }]
 
 // Liens publics d'un quiz : participation (code permanent) et page de lancement.
@@ -611,7 +622,7 @@ function construireServeur(ctx: Contexte): McpServer {
     'lire_quiz',
     {
       title: 'Lire un quiz',
-      description: "Renvoie un quiz complet : titre, description, charte graphique (nom), célébrations et toutes les questions dans l'ordre (numéro, type, énoncé, propositions, bonnes réponses en indices base 0, exercice (trous, relier, classer), durée, explication, et adresses publiques des photos : photo_question, photos_propositions). Le numéro d'une question (à partir de 1) sert aux outils de modification.",
+      description: "Renvoie un quiz complet : titre, description, charte graphique (nom), célébrations et toutes les questions dans l'ordre (numéro, type, énoncé, propositions, bonnes réponses en indices base 0, exercice (trous, relier, classer, erreur), deux_tours, durée, explication, et adresses publiques des photos : photo_question, photos_propositions). Le numéro d'une question (à partir de 1) sert aux outils de modification.",
       inputSchema: { quiz_id: idQuiz },
       annotations: lecture,
     },
@@ -758,6 +769,7 @@ function construireServeur(ctx: Contexte): McpServer {
             explication: z.string().nullable().optional(),
             max_reponses: z.number().int().optional(),
             exercice: exerciceSchema.optional(),
+            deux_tours: z.boolean().optional(),
           })
           .passthrough()
           .describe("Champs à changer, mêmes noms et mêmes règles que dans creer_quiz. Si tu changes les propositions, renvoie aussi bonnes_reponses. « exercice » remplace TOUT le contenu de l'exercice : renvoie-le en entier (lire_quiz donne l'actuel). Quand une question devient un exercice sans durée fournie, la durée conseillée s'applique."),
@@ -793,6 +805,8 @@ function construireServeur(ctx: Contexte): McpServer {
       if (champs.type !== undefined && champs.type !== cible.type && champs.exercice === undefined) delete fusion.exercice
       // Une question qui devient un exercice prend sa durée conseillée (sauf durée fournie).
       if (estExercice(champs.type) && !estExercice(cible.type) && champs.duree_secondes === undefined) delete fusion.duree_secondes
+      // Le vote en deux temps ne concerne que le QCM à une seule bonne réponse.
+      if (champs.type !== undefined && champs.type !== 'qcm' && champs.deux_tours === undefined) delete fusion.deux_tours
       // Une question qui n'est plus « ouverte » revient à une seule réponse par personne.
       if (champs.type !== undefined && champs.type !== 'ouverte' && champs.max_reponses === undefined) delete fusion.max_reponses
       // Vers un sondage : les bonnes réponses de l'ancien QCM disparaissent (un sondage n'en a pas).
@@ -1069,7 +1083,7 @@ function construireServeur(ctx: Contexte): McpServer {
     'resultats_session',
     {
       title: 'Résultats d\'une session',
-      description: "Résultats agrégés d'une session : pour chaque question, énoncé, type et résultats (répartition des réponses, taux de réussite, mots du nuage, réponses ouvertes anonymes, moyenne d'échelle ; pour trous, relier et classer : chaque élément en toutes lettres avec son % de réussite ; explication), puis chiffres globaux (participants, réponses, taux de réussite des QCM). Jamais de pseudo ni de classement : seulement des résultats collectifs.",
+      description: "Résultats agrégés d'une session : pour chaque question, énoncé, type et résultats (répartition des réponses, taux de réussite, mots du nuage, réponses ouvertes anonymes, moyenne d'échelle ; pour trous, relier et classer : chaque élément en toutes lettres avec son % de réussite ; pour erreur : la part de la salle qui a marqué chaque passage ; pour un QCM voté deux fois : « revote », la répartition avant la discussion ; explication), puis chiffres globaux (participants, réponses, taux de réussite des QCM). Jamais de pseudo ni de classement : seulement des résultats collectifs.",
       inputSchema: { session_id: z.string().describe('Identifiant de la session (fourni par lister_mes_sessions).') },
       annotations: lecture,
     },

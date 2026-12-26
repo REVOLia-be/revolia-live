@@ -3,17 +3,20 @@
 import { Fragment } from 'react'
 import { Coche } from '../Pictos'
 import { useTexte } from '../../lib/adresse'
-import { elementsExercice, elementsJustes, optionsExercice, type ContenuExercice, type ContenuTrous, type ReponseExercice, type TypeExercice } from '../../lib/exercices'
+import { elementsExercice, elementsJustes, optionsExercice, type ContenuErreur, type ContenuExercice, type ContenuTrous, type ReponseExercice, type TypeExercice } from '../../lib/exercices'
 
 export default function CorrectionExercice({
   type,
   contenu,
   solution,
+  corrections,
   reponse,
 }: {
   type: TypeExercice
   contenu: ContenuExercice
   solution: number[]
+  /** Chasse à l'erreur : la correction de chaque erreur, dans l'ordre de `solution`. */
+  corrections?: string[] | null
   /** null = la personne n'a pas répondu : on montre seulement la solution. */
   reponse: ReponseExercice | null
 }) {
@@ -21,6 +24,7 @@ export default function CorrectionExercice({
   const options = optionsExercice(type, contenu)
   const elements = elementsExercice(type, contenu)
   const justes = reponse ? elementsJustes(type, contenu, solution, reponse) : []
+  if (type === 'erreur') return <CorrectionErreur contenu={contenu as ContenuErreur} solution={solution} corrections={corrections ?? []} reponse={reponse} />
   const texte = type === 'trous' ? (contenu as ContenuTrous).segments : null
 
   return (
@@ -59,5 +63,35 @@ export default function CorrectionExercice({
         })}
       </ul>
     </div>
+  )
+}
+
+/** Le texte relu : chaque erreur avec sa correction, trouvée ou non, et les fausses alertes. */
+function CorrectionErreur({ contenu, solution, corrections, reponse }: { contenu: ContenuErreur; solution: number[]; corrections: string[]; reponse: ReponseExercice | null }) {
+  return (
+    <ol className="flex flex-col gap-2">
+      {contenu.passages.map((p, i) => {
+        const k = solution.indexOf(i)
+        const marque = reponse?.includes(i) === true
+        const trouvee = k >= 0 && marque
+        return (
+          <li key={i} className={`flex items-start gap-3 rounded-champ px-4 py-3 text-base leading-snug text-vertFonce ${trouvee ? 'bg-juste' : k >= 0 ? 'border-2 border-vert bg-selectionDoux' : 'bg-fond'}`}>
+            {trouvee && <Coche taille={20} className="mt-0.5 shrink-0 text-reussite" />}
+            <div className="min-w-0 [overflow-wrap:anywhere]">
+              {k >= 0 && reponse && <span className={`block text-sm font-bold ${trouvee ? 'text-reussite' : 'text-vert'}`}>{trouvee ? 'Erreur trouvée' : 'Celle-ci est passée inaperçue'}</span>}
+              {k >= 0 && !reponse && <span className="block text-sm font-bold text-vert">Erreur</span>}
+              <span className={k >= 0 ? 'font-semibold' : ''}>{p}</span>
+              {k >= 0 && corrections[k] && (
+                <span className="mt-1 block">
+                  <span className="text-discret">Correction : </span>
+                  <strong>{corrections[k]}</strong>
+                </span>
+              )}
+              {k < 0 && marque && <span className="block text-sm font-semibold text-discret">Marqué, mais ce passage était juste</span>}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
   )
 }

@@ -84,6 +84,7 @@ const NOMS_TYPES: Record<TypeQuestion, string> = {
   trous: 'Phrases à trous',
   relier: 'Relier',
   classer: 'Classer',
+  erreur: "Chasse à l'erreur",
   nuage: 'Nuage de mots',
   ouverte: 'Question ouverte',
   echelle: 'Échelle',
@@ -356,6 +357,7 @@ function Barre({ nombre, total, bonne = false, children }: { nombre: number; tot
 
 function Repartition({ q, r }: { q: QuestionPosee; r: ResultatsQuestion }) {
   const total = r.nb_reponses
+  const avant = r.revote?.nb_avant ? r.revote : null // QCM à deux votes
   const bonnes = estSondage(q.type) ? [] : q.type === 'qcm_multiple' ? (r.bonnes_reponses ?? []) : [r.bonne_reponse]
   return (
     <>
@@ -364,6 +366,12 @@ function Repartition({ q, r }: { q: QuestionPosee; r: ResultatsQuestion }) {
         {!estSondage(q.type) && r.taux_reussite != null && (q.type === 'qcm_multiple' ? `, ${r.taux_reussite} % ont trouvé toutes les bonnes réponses` : `, ${r.taux_reussite} % de bonnes réponses`)}
         {q.type === 'sondage_multiple' && ' (plusieurs choix possibles)'}
       </Resume>
+      {avant && (
+        <p>
+          Avant la discussion : {avant.taux_avant ?? 0} % de bonnes réponses. {pluriel(avant.nb_passes_juste, 'personne')} {avant.nb_passes_juste > 1 ? 'sont passées' : 'est passée'} à la bonne réponse.
+          Sans aucun doute : {avant.nb_certains_avant} avant, {avant.nb_certains_apres} après.
+        </p>
+      )}
       <ul className="flex flex-col gap-2">
         {(q.choix ?? []).map((texte, i) => {
           const bonne = bonnes.includes(i)
@@ -378,6 +386,7 @@ function Repartition({ q, r }: { q: QuestionPosee; r: ResultatsQuestion }) {
                     </span>
                   )}
                   <span className={`[overflow-wrap:anywhere] ${bonne ? 'font-bold' : ''}`}>{texte.trim() || `Photo ${lettre(i)}`}</span>
+                  {avant && <span className="block text-sm text-gris">Premier vote : {avant.repartition_avant[i] ?? 0}</span>}
                 </div>
               </div>
             </Barre>

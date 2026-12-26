@@ -2,11 +2,11 @@ import { Fragment, useEffect, useRef } from 'react'
 import Photo from '../Photo'
 import ZonesEcran from './ZonesEcran'
 import ContenuAjuste from './ContenuAjuste'
-import { aPropositions, estSondage, lettre, type EtatSession } from '../../lib/session'
+import { aPropositions, DUREE_DISCUSSION, estSondage, finDiscussion, lettre, type EtatSession } from '../../lib/session'
 import { QuestionExerciceProjetee } from '../exercices/ExerciceProjete'
 import { estExercice } from '../../lib/exercices'
 import { useTexte } from '../../lib/adresse'
-import { dureeEffective, lireDate } from '../../lib/horloge'
+import { dureeEffective, lireDate, useSecondesRestantes } from '../../lib/horloge'
 import { sons } from '../../lib/sons'
 import HorlogeRonde from '../HorlogeRonde'
 import { useScene } from '../scene/Scene'
@@ -33,6 +33,11 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null, de
   const nbChoix = question.choix?.length ?? 0
   const exercice = estExercice(question.type) && question.exercice ? <QuestionExerciceProjetee type={question.type} contenu={question.exercice} /> : null
   const multiples = question.type === 'ouverte' && (question.max_reponses ?? 1) > 1
+
+  // QCM à deux votes. Pendant la discussion, la question reste à l'écran et l'horloge n'est qu'un repère (rien ne se ferme).
+  const discussion = question.phase === 'discussion'
+  const secondesDiscussion = useSecondesRestantes(finDiscussion(question), decalage)
+  const etiquettePhase = question.phase ? { vote1: ' · Premier vote', discussion: ' · Discussion', vote2: ' · Deuxième vote' }[question.phase] : ''
 
   // --- Scène vivante : le sable de l'horloge, et une lumière par personne qui a répondu (sans dire qui, ni quoi) ---
   const { moteur } = useScene()
@@ -74,7 +79,9 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null, de
     const rayon = () => Math.max(2.5, Math.min(el.clientHeight * 0.42, (el.clientWidth / Math.max(1, refAttendus.current)) * 0.36))
     const ou = (i: number, r: DOMRect): [number, number] => {
       const pas = Math.min(r.height * 1.25, r.width / Math.max(1, refAttendus.current))
-      return [r.left + pas * (i + 0.5), r.top + r.height / 2]
+      // Discussion : les lumières se rapprochent deux par deux, comme les personnes dans la salle.
+      const duo = discussion ? pas * (i % 2 === 0 ? 0.16 : -0.16) : 0
+      return [r.left + pas * (i + 0.5) + duo, r.top + r.height / 2]
     }
     moteur.definirAlveoles({ el, ou, total: attendus, rayon })
     for (const id of moteur.identifiants()) if (!id.startsWith('reponse-') || Number(id.slice(8)) >= question.nb_reponses) moteur.retirer(id)
@@ -98,7 +105,7 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null, de
         })
     }
     premiere.current = false
-  }, [moteur, question.id, question.nb_reponses, attendus])
+  }, [moteur, question.id, question.nb_reponses, attendus, discussion])
   useEffect(() => () => moteur?.definirAlveoles(null), [moteur])
 
   const complet = !multiples && etat.nb_participants > 1 && question.nb_reponses >= etat.nb_participants
@@ -163,7 +170,7 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null, de
           <div className="flex shrink-0 items-center justify-between gap-[3vw]">
             <div className="min-w-0">
               <p className="mb-[0.6vh] font-titre [font-size:max(0.45em,14px)] !font-extrabold uppercase tracking-[0.08em] text-pAccent">
-                Question {question.ordre} sur {etat.nb_questions}
+                Question {question.ordre} sur {etat.nb_questions}{etiquettePhase}
               </p>
               {aEnonce && <h1 data-texte-principal className="[overflow-wrap:anywhere] text-[0.95em] leading-tight">{moteur ? <MotsPoses texte={question.enonce} /> : question.enonce}</h1>}
               {!aEnonce && <h1 className="sr-only">Question {question.ordre} sur {etat.nb_questions}</h1>}
@@ -185,12 +192,22 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null, de
                 ) : null}
                 {multiples
                   ? t(`Réponds sur ton téléphone (jusqu'à ${question.max_reponses} réponses)`, `Répondez sur votre téléphone (jusqu'à ${question.max_reponses} réponses)`)
-                  : t('Réponds sur ton téléphone', 'Répondez sur votre téléphone')}
+                  : discussion
+                    ? t("Défends ton choix, écoute celui de l'autre : on revote juste après", "Défendez votre choix, écoutez celui de l'autre : on revote juste après")
+                    : question.phase === 'vote1'
+                      ? t('Réponds sur ton téléphone, sans en parler', 'Répondez sur votre téléphone, sans en parler')
+                      : question.phase === 'vote2'
+                        ? t("Revote sur ton téléphone : change d'avis ou garde le même", "Revotez sur votre téléphone : changez d'avis ou gardez le même")
+                        : t('Réponds sur ton téléphone', 'Répondez sur votre téléphone')}
               </p>
             </div>
             {/* Horloge ronde dans une zone stable de l'en-tête (même temps que la régie et les téléphones). */}
-            <div ref={horloge} className={`shrink-0 ${moteur ? 'horloge-sable' : ''}`}>
-              <HorlogeRonde key={question.id} secondes={secondes} duree={dureeEffective(question)} taille="min(16vh, 10vw)" />
+            <div ref={horloge} className={`shrink-0 ${moteur && !discussion ? 'horloge-sable' : ''}`}>
+              {discussion ? (
+                <HorlogeRonde secondes={secondesDiscussion || null} duree={DUREE_DISCUSSION} taille="min(16vh, 10vw)" />
+              ) : (
+                <HorlogeRonde key={`${question.id}${question.phase ?? ''}`} secondes={secondes} duree={dureeEffective(question)} taille="min(16vh, 10vw)" />
+              )}
             </div>
           </div>
 
@@ -216,6 +233,8 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null, de
                     </>
                   )}
                 </>
+              ) : discussion ? (
+                'Discutez deux par deux'
               ) : complet ? (
                 'Tout le monde a répondu'
               ) : (

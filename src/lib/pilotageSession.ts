@@ -111,7 +111,7 @@ export function usePilotageSession(o: Options) {
           if (estCommandeDepassee(err)) recharger()
           else {
             fermetureTentee.current = null
-            setErreurAction(`${messageErreur(err)} La question n'a pas pu se fermer : utilise « Voir les résultats maintenant ».`)
+            setErreurAction(`${messageErreur(err)} La question n'a pas pu se fermer : utilise le bouton principal.`)
           }
         })
     }, 1500)
@@ -121,7 +121,8 @@ export function usePilotageSession(o: Options) {
 
   async function revenir(confirmer: boolean) {
     if (!etat?.a_question_precedente) return
-    const n = etat.etat === 'question' ? (etat.question?.nb_reponses ?? 0) : 0
+    // Au deuxième vote, le compteur repart de zéro mais les premiers votes seraient effacés aussi.
+    const n = etat.etat === 'question' ? ((etat.question?.phase === 'vote2' ? etat.question.nb_reponses_total : etat.question?.nb_reponses) ?? 0) : 0
     if (confirmer && n > 0) {
       const texte = `${n} personne${n > 1 ? 's ont' : ' a'} déjà répondu à cette question. Revenir en arrière efface ces réponses ; tu pourras la reposer ensuite. Continuer ?`
       if (!window.confirm(texte)) return
@@ -168,6 +169,22 @@ export function usePilotageSession(o: Options) {
           return {
             principale: { libelle: "Terminer l'atelier", faire: () => void commande('fermer_question'), confirmerTouche: "Appuie encore pour terminer l'atelier" },
             secondaires: retour,
+          }
+        }
+        if (q?.phase === 'vote1') {
+          return {
+            principale: {
+              libelle: 'Clore le premier vote',
+              faire: () => void commande('fermer_question'),
+              confirmerTouche: secondes !== null && secondes > 0 ? 'Appuie encore pour clore le premier vote' : undefined,
+            },
+            secondaires: retour,
+          }
+        }
+        if (q?.phase === 'discussion') {
+          return {
+            principale: { libelle: 'Relancer le vote', faire: () => void commande('relancer_vote') },
+            secondaires: [{ libelle: 'Montrer les résultats sans revoter', faire: () => void commande('fermer_question'), variante: 'secondaire' }, ...retour],
           }
         }
         return {
