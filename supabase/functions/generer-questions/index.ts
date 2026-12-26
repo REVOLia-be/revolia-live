@@ -3,8 +3,8 @@
 // Rien n'est écrit en base : on renvoie seulement des propositions que le formateur relit.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { TYPES_EXERCICE, estExercice } from './exercices.ts'
-import { exercicePropose, DUREE_PAR_DEFAUT } from './propositions.ts'
+import { TYPES_EXERCICE, dureeConseillee, estExercice } from './exercices.ts'
+import { exercicePropose } from './propositions.ts'
 
 const MODELE = 'claude-sonnet-5-5'
 const TAILLE_MAX_PDF = 10 * 1024 * 1024 // 10 Mo (taille décodée)
@@ -95,7 +95,7 @@ Le public est composé de débutants en IA (PME, indépendants, assistantes) : v
 
 Règles communes :
 - énoncé court et clair : 160 caractères de préférence (300 au maximum) ;
-- durée suggérée en secondes, entre 15 et 120 (courte pour un QCM simple, plus longue pour une question ouverte ; 60 pour "trous" et "relier", 90 pour "classer", "erreur" et "ordre", 45 pour "estimer") ;
+- durée suggérée en secondes, entre 15 et 120 (courte pour un QCM simple, plus longue pour les autres ; 90 pour "ouverte", 60 pour "trous" et "relier", 90 pour "classer", "erreur" et "ordre", 45 pour "estimer") ;
 - respecte la répartition des types demandée ;
 - varie les parties du document couvertes ;
 - adapte la difficulté au niveau demandé :
@@ -185,7 +185,7 @@ function nettoyer(brut: unknown, niveau: Niveau) {
   const explication = typeof q.explication === 'string' ? q.explication.trim().slice(0, 800) : ''
 
   const lib = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 40) : '')
-  const demandee = typeof q.duree_secondes === 'number' && q.duree_secondes > 0 ? q.duree_secondes : DUREE_PAR_DEFAUT(type)
+  const demandee = typeof q.duree_secondes === 'number' && q.duree_secondes > 0 ? q.duree_secondes : dureeConseillee(type)
   // On se cale sur la durée proposée la plus proche parmi celles de l'éditeur.
   const duree = DUREES.reduce((a, b) => (Math.abs(b - demandee) < Math.abs(a - demandee) ? b : a))
 

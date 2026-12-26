@@ -303,6 +303,11 @@
   .horloge, .horloge-arc { transition: none; }
 }
 
+/* Clic sur l'horloge du formateur : + 30 secondes. Sur la projection, l'étiquette disparaît avec le curseur. */
+.horloge-ajout:hover .horloge-plus { outline: 2px solid var(--horloge-arc); outline-offset: 2px; }
+.horloge-plus { background-color: var(--horloge-arc); color: var(--horloge-plus-texte); transition: opacity 0.2s ease; }
+.curseur-cache .horloge-plus { opacity: 0; }
+
 /* Fenêtres de détail (composant Fenetre) : la page derrière ne défile plus. */
 html:has(dialog.fenetre[open]) { overflow: hidden; }
 .fenetre::backdrop { background-color: color-mix(in srgb, var(--couleur-encre) 45%, transparent); }

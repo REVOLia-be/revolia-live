@@ -4,6 +4,7 @@ import type { Envoi } from '../canalProjection'
 import { estErreurReseau } from '../erreurs'
 import { etapeDe } from '../pilotage'
 import type { EtatSession } from '../session'
+import { secoursSession, type CopieDiaporama } from '../secours'
 import { supabase } from '../supabase'
 import { precedent, suivant, type Contexte, type DiapoSession, type Mouvement, type Position } from './deroule'
 
@@ -47,9 +48,11 @@ export interface Diaporama {
   ateliers: ReadonlySet<number>
   montrer: (p: Position | null) => void
   recevoir: (p: PositionPartagee) => void
+  /** Ce qu'il faut garder pour reprendre après un rechargement sans connexion (secours.ts). */
+  copie: CopieDiaporama | null
 }
 
-export function useDiaporama(sessionId: string, etat: EtatSession | null, canal: Envoi): Diaporama {
+export function useDiaporama(sessionId: string, etat: EtatSession | null, canal: Envoi, secours = false): Diaporama {
   const [support, setSupport] = useState<{ fichier: string; diapos: DiapoSession[] } | null>(null)
   const [partagee, setPartagee] = useState<PositionPartagee | null>(null)
   const [fermees, setFermees] = useState<ReadonlySet<number>>(PERSONNE)
@@ -142,6 +145,7 @@ export function useDiaporama(sessionId: string, etat: EtatSession | null, canal:
   // --- Envoi au serveur : un à la fois, seule la dernière position compte ---
   const aEnvoyer = useRef<PositionPartagee | null>(null)
   const enRoute = useRef(false)
+  const [enAttente, setEnAttente] = useState(false)
   const vider = useCallback(async () => {
     if (enRoute.current) return
     enRoute.current = true
@@ -167,7 +171,30 @@ export function useDiaporama(sessionId: string, etat: EtatSession | null, canal:
       }
     }
     enRoute.current = false
+    setEnAttente(false)
   }, [sessionId])
+
+  // Page rechargée sans connexion : on reprend la copie. Une position que le serveur n'avait pas reçue lui est renvoyée.
+  useEffect(() => {
+    if (!secours || !sessionId) return
+    let actif = true
+    void secoursSession(sessionId).then((c) => {
+      const d = c?.diaporama
+      if (!actif || !d || aSupport.current !== null) return
+      setSupport((s) => s ?? { fichier: d.fichier, diapos: d.diapos })
+      setFermees(new Set(d.fermees))
+      setAteliers(new Set(d.ateliers))
+      if (!d.partagee || d.partagee.numero <= numero.current) return
+      recevoir(d.partagee)
+      if (!d.aEnvoyer) return
+      aEnvoyer.current = d.partagee
+      setEnAttente(true)
+      void vider()
+    })
+    return () => {
+      actif = false
+    }
+  }, [secours, sessionId, recevoir, vider])
 
   const montrer = useCallback(
     (position: Position | null) => {
@@ -175,9 +202,15 @@ export function useDiaporama(sessionId: string, etat: EtatSession | null, canal:
       recevoir(p)
       canal.envoyer({ type: 'diapo', ...p })
       aEnvoyer.current = p
+      setEnAttente(true)
       void vider()
     },
     [recevoir, canal, vider],
+  )
+
+  const copie = useMemo(
+    () => support && { ...support, partagee, aEnvoyer: enAttente, fermees: [...fermees], ateliers: [...ateliers] },
+    [support, partagee, enAttente, fermees, ateliers],
   )
 
   const diapos = support?.diapos
@@ -202,6 +235,7 @@ export function useDiaporama(sessionId: string, etat: EtatSession | null, canal:
       ateliers,
       montrer,
       recevoir,
+      copie,
     }
-  }, [diapos, support, surScene, etatScene, courante, nbQuestions, fermees, ateliers, position, montrer, recevoir])
+  }, [diapos, support, surScene, etatScene, courante, nbQuestions, fermees, ateliers, position, montrer, recevoir, copie])
 }

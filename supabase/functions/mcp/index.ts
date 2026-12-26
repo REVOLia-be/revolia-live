@@ -444,7 +444,7 @@ const questionSchema = z
     annoncer_nombre: z.boolean().optional().describe('qcm_multiple uniquement : annoncer aux participants combien de réponses cocher (défaut true).'),
     libelle_min: z.string().optional().describe(`echelle uniquement : texte de la note 1 (ex. « Pas du tout »), ${LIMITES.libelle} caractères maximum.`),
     libelle_max: z.string().optional().describe(`echelle uniquement : texte de la note 5 (ex. « Tout à fait »), ${LIMITES.libelle} caractères maximum.`),
-    duree_secondes: z.number().int().optional().describe(`Temps pour répondre, de ${LIMITES.duree.min} à ${LIMITES.duree.max} secondes (défaut ${LIMITES.duree.defaut} ; 60 pour trous et relier, 90 pour classer, erreur et ordre, 45 pour estimer).`),
+    duree_secondes: z.number().int().optional().describe(`Temps pour répondre, de ${LIMITES.duree.min} à ${LIMITES.duree.max} secondes (défaut ${LIMITES.duree.defaut} ; 90 pour ouverte, 60 pour trous et relier, 90 pour classer, erreur et ordre, 45 pour estimer).`),
     explication: z
       .string()
       .optional()
@@ -507,7 +507,7 @@ const INSTRUCTIONS =
   "Chartes graphiques : lister_chartes donne celles du formateur ; ne choisis une charte (paramètre « charte » de creer_quiz / modifier_quiz) que si le formateur le demande, sinon laisse la charte REVOLia par défaut. Tu ne peux pas créer de charte. " +
   "Tu ne peux pas supprimer un quiz ni lancer une session en direct ; le formateur le fait dans l'application.";
 
-const VERSION_SERVEUR = '1.10.0'
+const VERSION_SERVEUR = '1.10.1'
 const SECURITE_OUTILS = [{ type: 'oauth2', scopes: ['openid', 'email', 'profile'] }]
 
 // Liens publics d'un quiz : participation (code permanent) et page de lancement.
@@ -813,8 +813,8 @@ function construireServeur(ctx: Contexte): McpServer {
       }
       // Changement de type : l'ancien contenu d'exercice n'a plus le bon format.
       if (champs.type !== undefined && champs.type !== cible.type && champs.exercice === undefined) delete fusion.exercice
-      // Une question qui devient un exercice prend sa durée conseillée (sauf durée fournie).
-      if (estExercice(champs.type) && !estExercice(cible.type) && champs.duree_secondes === undefined) delete fusion.duree_secondes
+      // Une question qui devient un exercice ou une question ouverte prend sa durée conseillée (sauf durée fournie).
+      if ((estExercice(champs.type) || champs.type === 'ouverte') && champs.type !== cible.type && !estExercice(cible.type) && champs.duree_secondes === undefined) delete fusion.duree_secondes
       // Le vote en deux temps ne concerne que le QCM à une seule bonne réponse.
       if (champs.type !== undefined && champs.type !== 'qcm' && champs.deux_tours === undefined) delete fusion.deux_tours
       // Une question qui n'est plus « ouverte » revient à une seule réponse par personne.

@@ -35,6 +35,7 @@ psql -v ON_ERROR_STOP=1 -d "$BASE" -f 98c_ordre_estimer.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 98d_diapos.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 98e_vocabulaire.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 98f_archiver_effacer.sql
+psql -v ON_ERROR_STOP=1 -d "$BASE" -f 98g_ajouter_du_temps.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99_suivi_client.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99b_suivi_emails.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99c_suivi_contacts.sql

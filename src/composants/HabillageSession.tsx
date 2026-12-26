@@ -4,9 +4,10 @@
 // La charte et le logo de l'organisateur sont récupérés ensemble, une fois (cache de 60 s) ; en attendant, la page reste vide (pas de flash REVOLia → charte).
 // Si la récupération échoue (réseau…), on affiche la page avec le thème REVOLia : elle gère ses propres erreurs.
 import { useEffect, useState, type ReactNode } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import HabillageCharte, { type ZoneCharte } from './HabillageCharte'
 import { assurerConnexionAnonyme } from '../lib/auth'
+import { garderHabillage, secoursHabillage } from '../lib/secours'
 import { FournisseurOrganisateur } from './LogosEnTete'
 import {
   habillageEnCache,
@@ -55,10 +56,19 @@ export function HabillageParCode({ children, zone = 'telephone' }: { children: R
   )
 }
 
+/** Sans connexion après un rechargement : la charte gardée sur l'ordinateur. */
+function chargerAvecSecours(sessionId: string): Promise<HabillageDonnees> {
+  const reseau = chargerHabillageParSession(sessionId)
+  void reseau.then((h) => garderHabillage(sessionId, h)).catch(() => {})
+  const copie = secoursHabillage(sessionId).then((h) => h ?? reseau)
+  return Promise.race([reseau.catch(() => copie), copie])
+}
+
 /** Routes présentateur (/presenter/:sessionId, y compris /suivi). */
 export function HabillageParSession({ children, zone = 'projete' }: { children: ReactNode; zone?: ZoneCharte }) {
   const { sessionId = '' } = useParams()
-  const { pret, charte, organisateur } = useHabillage(sessionId ? `session:${sessionId}` : '', () => chargerHabillageParSession(sessionId))
+  const apercu = new URLSearchParams(useLocation().search).has('apercu')
+  const { pret, charte, organisateur } = useHabillage(sessionId ? `session:${sessionId}` : '', () => (apercu ? chargerHabillageParSession(sessionId) : chargerAvecSecours(sessionId)))
   if (!pret) return <div aria-busy="true" className="min-h-dvh" />
   return (
     <HabillageCharte charte={charte} zone={zone} key={sessionId}>

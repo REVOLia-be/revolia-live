@@ -95,7 +95,7 @@ Voir `docs/SPEC-EXERCICES.md`. Contenu dans `questions.exercice` ; mélange et s
 
 ## Slides
 
-Voir `docs/SPEC-SLIDES.md`. Export HTML de Claude Design ajouté à un quiz : slides, questions et ateliers dans un seul déroulé. Le fichier n'est jamais exécuté (nettoyé, cadre isolé), le support n'est visible que par son auteur, la copie est figée au lancement. Une slide se montre par-dessus l'étape de la session et ne touche jamais une question ni une réponse.
+Voir `docs/SPEC-SLIDES.md` (dont la copie de secours de la projection, rechargée sans connexion). Export HTML de Claude Design ajouté à un quiz : slides, questions et ateliers dans un seul déroulé. Le fichier n'est jamais exécuté (nettoyé, cadre isolé), le support n'est visible que par son auteur, la copie est figée au lancement. Une slide se montre par-dessus l'étape de la session et ne touche jamais une question ni une réponse.
 
 ## Documentation (Notion)
 

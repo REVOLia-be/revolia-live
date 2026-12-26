@@ -10,6 +10,9 @@ import type { EtatSession } from './session'
 export type CommandePilotage =
   | 'ouvrir_question'
   | 'fermer_question'
+  /** Fin du compte à rebours : refusée (« étape dépassée ») si du temps vient d'être ajouté. */
+  | 'fermer_temps_ecoule'
+  | 'ajouter_30_secondes'
   | 'relancer_vote'
   | 'passer_au_bilan'
   | 'terminer_session'

@@ -503,6 +503,7 @@ function EcranQuestion({
   const brouillon = useRef<Exclude<Reponse, number> | null>(null)
   const envoiAutomatique = useRef(false)
   useEffect(() => {
+    if (!tempsEcoule) envoiAutomatique.current = false // le formateur a ajouté du temps
     if (!tempsEcoule || aRepondu || envoiAutomatique.current || brouillon.current === null) return
     envoiAutomatique.current = true
     void repondre(brouillon.current)
@@ -1299,9 +1300,12 @@ function ReponsesMultiples({
   const brouillon = useRef('')
   const envoiAutomatique = useRef(false)
   useEffect(() => {
-    if (!tempsEcoule || auMaximum || termine || envoiAutomatique.current || !brouillon.current.trim()) return
+    if (!tempsEcoule) envoiAutomatique.current = false // le formateur a ajouté du temps
+    const texte = brouillon.current.trim()
+    if (!tempsEcoule || auMaximum || termine || envoiAutomatique.current || !texte) return
     envoiAutomatique.current = true
-    void envoyer(brouillon.current.trim())
+    brouillon.current = '' // si du temps est ajouté ensuite, ce texte ne repart pas une deuxième fois
+    void envoyer(texte)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tempsEcoule])
 

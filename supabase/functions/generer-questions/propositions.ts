@@ -1,8 +1,6 @@
 // Contrôle du contenu d'un exercice proposé par Claude. Fonction pure.
 
-import { DUREE_EXERCICE, estExercice, validerExercice, type Exercice, type TypeExercice } from './exercices.ts'
-
-export const DUREE_PAR_DEFAUT = (type: unknown) => (estExercice(type) ? DUREE_EXERCICE[type] : 30)
+import { validerExercice, type Exercice, type TypeExercice } from './exercices.ts'
 
 /**
  * `brut` peut porter les champs de tous les types (schéma de sortie de Claude) : on ne garde que

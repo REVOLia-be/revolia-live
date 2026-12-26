@@ -4,7 +4,7 @@
 // Les messages d'erreur sont écrits pour être compris et corrigés par une IA : ils disent
 // quelle question, quel champ, quelle règle, et quoi faire.
 
-import { DUREE_EXERCICE, estExercice, validerExercice, type Exercice, type TypeExercice } from './exercices.ts'
+import { dureeConseillee, estExercice, validerExercice, type Exercice, type TypeExercice } from './exercices.ts'
 
 export const TYPES = ['qcm', 'qcm_multiple', 'sondage', 'sondage_multiple', 'nuage', 'ouverte', 'echelle', 'trous', 'relier', 'classer', 'erreur', 'ordre', 'estimer'] as const
 
@@ -219,7 +219,7 @@ export function validerQuestion(
   const libMax = texteOptionnel(q.libelle_max, 'libelle_max', LIMITES.libelle, etiquette, erreurs)
 
   // Durée
-  const dureeDefaut: number = estExercice(type) ? DUREE_EXERCICE[type] : LIMITES.duree.defaut
+  const dureeDefaut = dureeConseillee(type)
   let duree = dureeDefaut
   if (!absent(q.duree_secondes)) {
     if (!estEntier(q.duree_secondes) || q.duree_secondes < LIMITES.duree.min || q.duree_secondes > LIMITES.duree.max) {

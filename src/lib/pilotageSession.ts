@@ -111,12 +111,16 @@ export function usePilotageSession(o: Options) {
   // l'autre est refusée sans effet. La fin du temps ne dépend donc pas d'une fenêtre restée en arrière-plan.
   const fermetureTentee = useRef<string | null>(null)
   useEffect(() => {
-    if (o.fermetureAuto === false || !etat || !question || question.type === 'atelier' || secondes !== 0) return
+    if (o.fermetureAuto === false || !etat || !question || question.type === 'atelier') return
+    if (secondes !== 0) {
+      if (secondes) fermetureTentee.current = null // du temps a été ajouté : la fin reviendra
+      return
+    }
     const e = etapeDe(etat)
     if (fermetureTentee.current === e) return
     const minuteur = window.setTimeout(() => {
       fermetureTentee.current = e
-      piloter(sessionId, 'fermer_question', e)
+      piloter(sessionId, 'fermer_temps_ecoule', e)
         .then(recharger)
         .catch((err) => {
           if (estCommandeDepassee(err)) recharger()
@@ -279,9 +283,13 @@ export function usePilotageSession(o: Options) {
     }
   }
 
+  /** Clic sur l'horloge ou touche « + » : 30 secondes de plus. Null sans compte à rebours (atelier, discussion entre deux votes). */
+  const ajouterDuTemps =
+    question && question.type !== 'atelier' && question.phase !== 'discussion' && question.fin_reponses_le ? () => void commande('ajouter_30_secondes') : null
+
   // --- Télécommande de présentation (elle envoie des touches) : active dans la fenêtre qui a le focus ---------
   // → / Page suivante = action principale ; ← = retour ; B ou « . » = écran noir ; N = page suivante du mur.
-  const vues = { etat, enCours, noir: o.noir, actions, mur: o.mur, revenir, changerNoir: o.changerNoir, pageMur: o.pageMur, terminerAnimation: o.terminerAnimation, diapos, reculerDiapos, commande }
+  const vues = { etat, enCours, noir: o.noir, actions, mur: o.mur, revenir, changerNoir: o.changerNoir, pageMur: o.pageMur, terminerAnimation: o.terminerAnimation, diapos, reculerDiapos, commande, ajouterDuTemps }
   const courant = useRef(vues)
   courant.current = vues
   const armee = useRef<{ message: string; jusqua: number } | null>(null)
@@ -347,8 +355,9 @@ export function usePilotageSession(o: Options) {
     const suivant = SUIVANT.includes(e.key)
     const precedent = PRECEDENT.includes(e.key)
     const ecranNoir = ECRAN_NOIR.includes(e.key)
+    const plus = e.key === '+' && courant.current.ajouterDuTemps !== null
     const murSuivant = e.key === 'n' || e.key === 'N'
-    if (!suivant && !precedent && !ecranNoir && !murSuivant) return false
+    if (!suivant && !precedent && !ecranNoir && !murSuivant && !plus) return false
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return false
     const cible = e.target instanceof HTMLElement ? e.target : null
     if (cible?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return false
@@ -357,6 +366,10 @@ export function usePilotageSession(o: Options) {
     const c = courant.current
     if (!c.etat) return false
     e.preventDefault()
+    if (plus) {
+      c.ajouterDuTemps?.()
+      return true
+    }
     if (ecranNoir) {
       c.changerNoir(!c.noir)
       return true
@@ -377,7 +390,7 @@ export function usePilotageSession(o: Options) {
     return true
   }, [avancer, reculer])
 
-  return { actions, enCours, erreurAction, setErreurAction, info, conseil, sections, indiceEffectif, toucheTelecommande, avancer, commande, surDiapos: Boolean(diapos?.position) }
+  return { actions, enCours, erreurAction, setErreurAction, info, conseil, sections, indiceEffectif, toucheTelecommande, avancer, commande, ajouterDuTemps, surDiapos: Boolean(diapos?.position) }
 }
 
 const SUIVANT = ['PageDown', 'ArrowRight', 'ArrowDown', ' ', 'Enter']

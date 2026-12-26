@@ -18,7 +18,7 @@ export default function SlidesRegie({ diaporama, lecture, erreur, nbQuestions }:
               {diapo.pas > 0 && ` · ${pas} apparition${pas > 1 ? 's' : ''} sur ${diapo.pas}`}
             </p>
             <h3 className="text-lg leading-snug">{diapo.titre}</h3>
-            <div data-notes tabIndex={0} role="region" aria-label="Notes de la slide" className="mt-2 max-h-[18rem] overflow-y-auto whitespace-pre-line text-lg leading-relaxed [overflow-wrap:anywhere]">
+            <div key={diapo.cle} data-notes tabIndex={0} role="region" aria-label="Notes de la slide" className="mt-2 max-h-[45dvh] overflow-y-auto whitespace-pre-line text-lg lg:max-h-[18rem] leading-relaxed [overflow-wrap:anywhere]">
               {diapo.notes || <span className="text-gris">Pas de note pour cette slide.</span>}
             </div>
           </>
