@@ -4,7 +4,7 @@ import { appelerRpc } from './api'
 // Accueil d'un nouveau formateur : invitation (administration) et page « Bien démarrer ».
 // Voir docs/SPEC-ACCUEIL-FORMATEURS.md.
 
-export type EtapeAccueil = 'profil' | 'essai' | 'quiz' | 'agenda' | 'jours'
+export type EtapeAccueil = 'profil' | 'essai' | 'quiz' | 'repetition' | 'agenda' | 'jours'
 export type EtapesAccueil = Record<EtapeAccueil, boolean>
 
 export interface Accueil {
@@ -20,8 +20,10 @@ export interface Accueil {
   etapes: EtapesAccueil
 }
 
-export const nombreFaites = (e: EtapesAccueil) => Object.values(e).filter(Boolean).length
-export const NOMBRE_ETAPES = 5
+/** Le parcours : ces trois étapes mènent à la première session. Le reste (nom, agenda, jours) concerne le compte. */
+export const PARCOURS = ['essai', 'quiz', 'repetition'] as const satisfies readonly EtapeAccueil[]
+export const NOMBRE_ETAPES = PARCOURS.length
+export const nombreFaites = (e: EtapesAccueil) => PARCOURS.filter((cle) => e[cle]).length
 
 export async function lireAccueil(): Promise<Accueil> {
   const a = await appelerRpc<Accueil>('formateur_accueil')

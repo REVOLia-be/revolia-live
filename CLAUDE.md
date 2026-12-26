@@ -122,4 +122,4 @@ Voir `docs/SPEC-PARTICIPANTS.md`. Liste Nom / Prénom / Email par formation, ten
 
 ## Accueil d'un nouveau formateur
 
-Voir `docs/SPEC-ACCUEIL-FORMATEURS.md`. JF invite une adresse depuis Administration → Formateurs (l'application n'envoie rien, il copie le lien) ; le compte se crée à la première connexion. Page « Bien démarrer » (`/formateur/bien-demarrer`) : cinq étapes cochées d'après les actions réelles, jamais bloquantes.
+Voir `docs/SPEC-ACCUEIL-FORMATEURS.md`. JF invite une adresse depuis Administration → Formateurs (l'application n'envoie rien, il copie le lien) ; le compte se crée à la première connexion. Page « Bien démarrer » (`/formateur/bien-demarrer`) : trois étapes jusqu'à la première session (voir la démonstration, préparer, répéter), cochées d'après les actions réelles, jamais bloquantes ; le compte (nom, agenda, jours) est à part.

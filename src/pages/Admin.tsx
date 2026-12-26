@@ -561,9 +561,10 @@ function OngletFormateurs({
 
 // Où en est une personne invitée : ce qui est fait, et le nom de ce qui reste.
 const NOMS_ETAPES: Record<EtapeAccueil, string> = {
-  profil: 'profil',
   essai: 'essai',
   quiz: 'première présentation',
+  repetition: 'répétition',
+  profil: 'nom',
   agenda: 'agenda',
   jours: 'jours',
 }

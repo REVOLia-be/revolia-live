@@ -109,7 +109,7 @@ function Reglages() {
               actif={!accueil.masque}
               disabled={occupe}
               libelle="Afficher « Bien démarrer »"
-              aide="Les cinq étapes de prise en main. Celles que tu as faites restent cochées."
+              aide="Les étapes jusqu’à ta première session. Celles que tu as faites restent cochées."
               onChange={(oui) => void afficher(oui)}
             />
             {!accueil.masque && (
