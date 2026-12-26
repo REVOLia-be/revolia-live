@@ -279,11 +279,11 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
 
           {diaporama.actif && (etat.etat === 'attente' || etat.etat === 'resultats') && (
             <Bloc titre="Notes" aide="Visibles ici seulement, jamais sur la projection.">
-              <SlidesRegie diaporama={diaporama} lecture={support.lecture} erreur={support.erreur} />
+              <SlidesRegie diaporama={diaporama} lecture={support.lecture} erreur={support.erreur} nbQuestions={etat.nb_questions} />
             </Bloc>
           )}
 
-          {carte.proposee && (
+          {carte.proposee && !diaporama.position && (
             <Bloc titre="Carte des idées" aide="Facultatif : pour voir d'un coup d'œil ce que dit la salle.">
               <CarteIdeesRegie key={etat.question?.id} carte={carte} nbReponses={etat.resultats?.reponses?.length ?? 0} />
             </Bloc>
@@ -583,6 +583,16 @@ function Deroule({ etat, sessionId, diaporama, allerQuestion }: { etat: EtatSess
       actif = false
     }
   }, [sessionId, cle])
+  // Long déroulé : la ligne en cours reste visible (sans faire bouger la page).
+  const liste = useRef<HTMLOListElement>(null)
+  const repere = JSON.stringify(diaporama.position?.genre === 'diapo' ? diaporama.position.cle : diaporama.position)
+  useEffect(() => {
+    const l = liste.current
+    const ligne = l?.querySelector<HTMLElement>('[aria-current="step"]')
+    if (!l || !ligne) return
+    const haut = ligne.getBoundingClientRect().top - l.getBoundingClientRect().top
+    if (haut < 0 || haut > l.clientHeight - 80) l.scrollTop += haut - l.clientHeight / 3
+  }, [repere, lignes, cle])
   const courante = etat.question?.ordre ?? 0
   const libre = etat.etat === 'attente' || etat.etat === 'resultats'
   const enDeroule = etat.etat === 'question' || etat.etat === 'resultats' || etat.etat === 'attente'
@@ -592,11 +602,11 @@ function Deroule({ etat, sessionId, diaporama, allerQuestion }: { etat: EtatSess
       {!lignes ? (
         <p className="text-base">Un instant…</p>
       ) : (
-        <ol className={`flex flex-col gap-1 ${diaporama.actif ? 'max-h-[32rem] overflow-y-auto' : ''}`}>
+        <ol ref={liste} className={`flex flex-col gap-1 ${diaporama.actif ? 'relative max-h-[32rem] overflow-y-auto' : ''}`}>
           <LignesSlides diaporama={diaporama} bloc={0} cliquable={libre} />
           {lignes.map((l) => {
             const enCours = !diaporama.position && enDeroule && etat.etat !== 'attente' && l.ordre === courante
-            const etiquette = enCours ? (etat.etat === 'question' ? 'en cours' : 'à l’écran') : l.id === prochaine ? 'ensuite' : l.fermee_le ? 'faite' : ''
+            const etiquette = enCours ? (etat.etat === 'question' ? 'en cours' : 'à l’écran') : l.id === prochaine && !diaporama.actif ? 'ensuite' : l.fermee_le ? 'faite' : ''
             const annoncee = diaporama.position?.genre === 'prets' && diaporama.position.avant === l.ordre
             return (
              <Fragment key={l.id}>

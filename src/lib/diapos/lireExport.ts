@@ -49,8 +49,8 @@ export const PROTECTION =
 /** Les règles du cadre : une seule slide visible, les autres prêtes derrière. */
 const HABILLAGE = `<style>
 html,body{margin:0;padding:0;background:transparent;overflow:hidden}
-.deck-slide{display:none;position:absolute;inset:0;margin:0}
-.deck-slide.montree{display:block}
+section.deck-slide.deck-slide{display:none;position:absolute;inset:0;margin:0}
+section.deck-slide.deck-slide.montree{display:block}
 .deck-pager,.deck-nav,.deck-menu{display:none!important}
 [data-cachee]{visibility:hidden!important}
 *{scrollbar-width:none}
@@ -118,7 +118,7 @@ export function lireExport(html: string): Lecture {
   const styles = [...doc.querySelectorAll('style')].map((s) => s.textContent ?? '').join('\n')
   const ouverture = (corps.cloneNode(false) as Element).outerHTML.replace(/<\/[a-z]+>$/i, '')
   const page = (css: string, contenu: string) =>
-    `<!DOCTYPE html><html class="deck-js"><head><meta charset="utf-8">${PROTECTION}<style>${css.replace(/<\/style/gi, '')}</style>${HABILLAGE}</head><body>${ouverture}${contenu}</${corps.tagName.toLowerCase()}></body></html>`
+    `<!DOCTYPE html><html><head><meta charset="utf-8">${PROTECTION}<style>${css.replace(/<\/style/gi, '')}</style>${HABILLAGE}</head><body>${ouverture}${contenu}</${corps.tagName.toLowerCase()}></body></html>`
 
   let allege: string | null = null
   const parCle = new Map(sections.map((s) => [s.id, s]))
@@ -149,7 +149,7 @@ function alleger(css: string, doc: Document): string {
     return css
   }
   const sert = (selecteur: string) => {
-    if (/:root|:host|\bhtml\b|\bbody\b|deck-js/.test(selecteur)) return true
+    if (/:root|:host|\bhtml\b|\bbody\b/.test(selecteur)) return true
     try {
       return doc.querySelector(selecteur.replace(/::?(before|after|marker|first-letter|first-line|placeholder|selection|backdrop)\b/g, '') || '*') !== null
     } catch {

@@ -375,7 +375,7 @@ export function usePilotageSession(o: Options) {
     return true
   }, [avancer, reculer])
 
-  return { actions, enCours, erreurAction, setErreurAction, info, conseil, sections, indiceEffectif, toucheTelecommande, avancer, commande }
+  return { actions, enCours, erreurAction, setErreurAction, info, conseil, sections, indiceEffectif, toucheTelecommande, avancer, commande, surDiapos: Boolean(diapos?.position) }
 }
 
 const SUIVANT = ['PageDown', 'ArrowRight', 'ArrowDown', ' ', 'Enter']

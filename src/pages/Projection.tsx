@@ -434,7 +434,7 @@ function BarreCommandes({
   const affichee = visible || survol || Boolean(message) || enCours
   // Carte des idées avec un seul écran. Son message ne retient pas la barre à l'écran : la salle la regarde.
   const carteARelire = carte.possible && carte.prete && !carte.projetee
-  const messageCarte = carte.erreur ?? (carte.enCours ? 'Claude range les réponses…' : carteARelire ? 'La carte des idées est prête. Relis-la dans la régie, ou projette-la.' : null)
+  const messageCarte = pilotage.surDiapos ? null : carte.erreur ?? (carte.enCours ? 'Claude range les réponses…' : carteARelire ? 'La carte des idées est prête. Relis-la dans la régie, ou projette-la.' : null)
   const regieOuverte = maintenant - regieVue < 10_000
 
   useEffect(() => {
@@ -468,7 +468,7 @@ function BarreCommandes({
               {a.libelle}
             </button>
           ))}
-          {carte.proposee && (
+          {carte.proposee && !pilotage.surDiapos && (
             <button
               type="button"
               disabled={carte.enCours || !(carte.possible || carte.prete)}

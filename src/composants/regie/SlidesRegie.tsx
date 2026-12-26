@@ -1,15 +1,13 @@
-import type { ReactNode } from 'react'
 import type { Diaporama } from '../../lib/diapos/useDiaporama'
-import type { Mouvement } from '../../lib/diapos/deroule'
 import type { Lecture } from '../../lib/diapos/lireExport'
 import Vignette from '../diapos/Vignette'
 
 // Pour le formateur seulement : les notes de la slide montrée et ce qui vient ensuite.
-export default function SlidesRegie({ diaporama, lecture, erreur }: { diaporama: Diaporama; lecture: Lecture | null; erreur: string | null }) {
+export default function SlidesRegie({ diaporama, lecture, erreur, nbQuestions }: { diaporama: Diaporama; lecture: Lecture | null; erreur: string | null; nbQuestions: number }) {
   const { diapo, diapos, position } = diaporama
   const numero = diapo ? diapos.indexOf(diapo) + 1 : 0
   const pas = position?.genre === 'diapo' ? position.pas : 0
-  const apres = ensuite(diaporama)
+  const apres = ensuite(diaporama, nbQuestions)
   return (
     <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_14rem]">
       <div className="min-w-0">
@@ -46,27 +44,34 @@ export default function SlidesRegie({ diaporama, lecture, erreur }: { diaporama:
   )
 }
 
-function ensuite({ suivant, diapos, position }: Diaporama): { cle?: string; titre: string } | null {
-  if (!suivant) return null
-  const dire = (m: Mouvement): { cle?: string; titre: string } => {
-    if (m.type === 'montrer' && m.position.genre === 'diapo') {
-      const { cle } = m.position
-      if (position?.genre === 'diapo' && position.cle === cle) return { titre: 'La suite de cette slide' }
-      return { cle, titre: diapos.find((d) => d.cle === cle)?.titre ?? '' }
-    }
-    if (m.type === 'montrer') return { titre: m.position.genre === 'prets' ? `Question ${m.position.avant} (écran « Prêts ? »)` : '' }
-    if (m.type === 'question') return { titre: m.ouvre ? `Question ${m.numero}` : `Résultats de la question ${m.numero}` }
-    return { titre: m.type === 'etape' ? 'Résultats de la question' : 'Le bilan' }
+/** Ce qui vient après la slide montrée, même s'il lui reste des apparitions. */
+function ensuite({ diapo, diapos, position, suivant }: Diaporama, nbQuestions: number): { cle?: string; titre: string } | null {
+  if (diapo) {
+    const apres = diapos[diapos.indexOf(diapo) + 1]
+    if (apres?.apres === diapo.apres) return apres
+    if (position?.genre === 'diapo' && position.pas < diapo.pas) return { titre: diapo.apres < nbQuestions ? `Question ${diapo.apres + 1}` : 'La fin de la séance' }
   }
-  return dire(suivant)
+  if (!suivant) return null
+  switch (suivant.type) {
+    case 'montrer': {
+      const p = suivant.position
+      if (p.genre === 'prets') return { titre: `Question ${p.avant}, avec l'écran « Prêts ? »` }
+      return diapos.find((d) => d.cle === p.cle) ?? null
+    }
+    case 'question':
+      return { titre: suivant.ouvre ? `Question ${suivant.numero}` : `Résultats de la question ${suivant.numero}` }
+    case 'etape':
+      return { titre: 'Résultats de la question' }
+    case 'bilan':
+      return { titre: 'La fin de la séance' }
+  }
 }
 
 /** Slides d'un bloc du déroulé de la régie ; un clic y va directement. */
-export function LignesSlides({ diaporama, bloc, cliquable, entete }: { diaporama: Diaporama; bloc: number; cliquable: boolean; entete?: ReactNode }) {
+export function LignesSlides({ diaporama, bloc, cliquable }: { diaporama: Diaporama; bloc: number; cliquable: boolean }) {
   const { diapos, position, montrer } = diaporama
   return (
     <>
-      {entete}
       {diapos.map((d, i) =>
         d.apres !== bloc ? null : (
           <li key={d.cle}>
