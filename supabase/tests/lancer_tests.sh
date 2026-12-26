@@ -32,6 +32,7 @@ psql -v ON_ERROR_STOP=1 -d "$BASE" -f 97c_cartes_idees.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 98_regie.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 98b_erreur_deux_votes.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 98c_ordre_estimer.sql
+psql -v ON_ERROR_STOP=1 -d "$BASE" -f 98d_diapos.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99_suivi_client.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99b_suivi_emails.sql
 psql -v ON_ERROR_STOP=1 -d "$BASE" -f 99c_suivi_contacts.sql
