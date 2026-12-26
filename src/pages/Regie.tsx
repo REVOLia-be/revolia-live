@@ -5,11 +5,13 @@ import Bouton from '../composants/Bouton'
 import LogoMarque from '../composants/LogoMarque'
 import MiseEnPageParticipant from '../composants/MiseEnPageParticipant'
 import { NOMS_SECTIONS } from '../composants/presentateur/EcranBilan'
+import CarteIdeesRegie from '../composants/regie/CarteIdeesRegie'
 import { appelerRpc } from '../lib/api'
 import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
 import { useRetourFin } from '../lib/essai'
 import { messageErreur } from '../lib/erreurs'
+import { useCarteIdees } from '../lib/idees'
 import { useMasques } from '../lib/masquage'
 import { useTitreOnglet } from '../lib/titreOnglet'
 import { exporterSession } from '../lib/exporter'
@@ -109,6 +111,7 @@ const NOM_FENETRE = (id: string) => `revolia-projection-${id}`
 function RegieConnectee({ sessionId }: { sessionId: string }) {
   const { etat, participants, decalage, erreur, connexionPerdue, recharger } = useEtatSession(sessionId, { presentateur: true })
   useTitreOnglet('Régie', etat?.titre)
+  const carte = useCarteIdees(etat)
   const question = etat?.etat === 'question' ? etat.question : undefined
   const secondes = useSecondesRestantes(question?.fin_reponses_le, decalage)
 
@@ -241,15 +244,21 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
               <BoutonModeProjection avecCharte={Boolean(etat.charte)} />
               {etat.etat === 'resultats' && mur.pages > 1 && (
                 <>
-                  <PetitBouton onClick={() => canal.envoyer({ type: 'mur-page', sens: -1 })}>← Réponses précédentes</PetitBouton>
+                  <PetitBouton onClick={() => canal.envoyer({ type: 'mur-page', sens: -1 })}>{carte.projetee ? '← Idée précédente' : '← Réponses précédentes'}</PetitBouton>
                   <span className="text-base">
-                    Mur : page {mur.page + 1} sur {mur.pages}
+                    {!carte.projetee ? `Mur : page ${mur.page + 1} sur ${mur.pages}` : mur.page === 0 ? 'Carte entière' : `Idée ${mur.page} sur ${mur.pages - 1}`}
                   </span>
-                  <PetitBouton onClick={() => canal.envoyer({ type: 'mur-page', sens: 1 })}>Réponses suivantes →</PetitBouton>
+                  <PetitBouton onClick={() => canal.envoyer({ type: 'mur-page', sens: 1 })}>{carte.projetee ? 'Idée suivante →' : 'Réponses suivantes →'}</PetitBouton>
                 </>
               )}
             </div>
           </Bloc>
+
+          {carte.possible && (
+            <Bloc titre="Carte des idées" aide="Facultatif : pour voir d'un coup d'œil ce que dit la salle.">
+              <CarteIdeesRegie key={etat.question?.id} carte={carte} nbReponses={etat.resultats?.reponses?.length ?? 0} />
+            </Bloc>
+          )}
 
           <Moderation etat={etat} participants={participants} sessionId={sessionId} onExclure={exclure} onAction={actionFormateur} />
         </div>

@@ -20,6 +20,7 @@ import { appelerRpc } from '../lib/api'
 import { messageErreur } from '../lib/erreurs'
 import { MasquageContext, useMasques, type Masquage } from '../lib/masquage'
 import { useRetourFin } from '../lib/essai'
+import { useCarteIdees, type CarteIdeesSession } from '../lib/idees'
 import { useTitreOnglet } from '../lib/titreOnglet'
 import { useSecondesRestantes } from '../lib/horloge'
 import { etapeDe } from '../lib/pilotage'
@@ -78,6 +79,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
     presentateur: true,
   })
   useTitreOnglet('Projection', etat?.titre)
+  const carte = useCarteIdees(etat)
   const question = etat?.etat === 'question' ? etat.question : undefined
   const secondes = useSecondesRestantes(question?.fin_reponses_le, decalage)
   usePrechargement(etat?.question?.image, etat?.question?.images_choix)
@@ -269,6 +271,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
       noir={noir}
       changerNoir={changerNoir}
       pilotage={pilotage}
+      carte={carte}
     />
   )
 
@@ -290,7 +293,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
           <EcranResultatsAtelier key={etat.question.id} etat={etat} />
         )}
         {!classementProjete && etat.etat === 'resultats' && etat.question && etat.question.type !== 'atelier' && (
-          <EcranResultats key={etat.question.id} etat={etat} />
+          <EcranResultats key={etat.question.id} etat={etat} carte={carte} />
         )}
         {enBilan && <EcranBilan etat={etat} participants={participants} indice={pilotage.indiceEffectif} />}
         </div>
@@ -331,6 +334,7 @@ function BarreCommandes({
   noir,
   changerNoir,
   pilotage,
+  carte,
 }: {
   sessionId: string
   regieVue: number
@@ -338,6 +342,7 @@ function BarreCommandes({
   noir: boolean
   changerNoir: (actif: boolean) => void
   pilotage: ReturnType<typeof usePilotageSession>
+  carte: CarteIdeesSession
 }) {
   const retour = useRetourFin()
   const calme = useAnimationsCalmes()
@@ -347,7 +352,9 @@ function BarreCommandes({
   const [pleinEcran, setPleinEcran] = useState(Boolean(document.fullscreenElement))
   const [maintenant, setMaintenant] = useState(Date.now())
   const minuteur = useRef<number | undefined>(undefined)
+  const issueCarte = carte.erreur ?? (carte.possible && carte.prete)
 
+  // Se montre au chargement, au mouvement de la souris, et quand le rangement demandé est prêt (ou a échoué).
   useEffect(() => {
     const montrer = () => {
       setVisible(true)
@@ -365,11 +372,14 @@ function BarreCommandes({
       window.removeEventListener('mousemove', montrer)
       document.removeEventListener('fullscreenchange', plein)
     }
-  }, [])
+  }, [issueCarte])
 
   const { actions, enCours, conseil, erreurAction, info } = pilotage
   const message = erreurAction ?? conseil ?? info
   const affichee = visible || survol || Boolean(message) || enCours
+  // Carte des idées avec un seul écran. Son message ne retient pas la barre à l'écran : la salle la regarde.
+  const carteARelire = carte.possible && carte.prete && !carte.projetee
+  const messageCarte = carte.erreur ?? (carte.enCours ? 'Claude range les réponses…' : carteARelire ? 'La carte des idées est prête. Relis-la dans la régie, ou projette-la.' : null)
   const regieOuverte = maintenant - regieVue < 10_000
 
   useEffect(() => {
@@ -392,12 +402,27 @@ function BarreCommandes({
             {message}
           </p>
         )}
+        {!message && messageCarte && (
+          <p role={carte.erreur ? 'alert' : 'status'} className="px-2 font-semibold">
+            {messageCarte}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           {actions.secondaires.map((a) => (
             <button key={a.libelle} type="button" onClick={a.faire} disabled={enCours} className={CLASSE_SECONDAIRE}>
               {a.libelle}
             </button>
           ))}
+          {carte.possible && (
+            <button
+              type="button"
+              disabled={carte.enCours}
+              onClick={() => void (carte.prete ? carte.projeter(!carte.projetee) : carte.ranger())}
+              className={CLASSE_SECONDAIRE}
+            >
+              {carte.projetee ? 'Revenir aux réponses' : carte.prete ? 'Projeter la carte' : 'Ranger par idées'}
+            </button>
+          )}
           {actions.principale && (
             <Bouton
               type="button"

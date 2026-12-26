@@ -71,7 +71,8 @@ export function useRevelation({ cle, question, zone, repartition, bonnes, repons
       })
     }
     const ranger = () => {
-      for (const id of moteur.identifiants()) if (!id.startsWith('reponse-') || Number(id.slice(8)) >= votes.length) moteur.retirer(id)
+      // Les lumières « idee- » appartiennent à la carte des idées, posée juste avant (voir CarteIdees).
+      for (const id of moteur.identifiants()) if (!id.startsWith('idee-') && (!id.startsWith('reponse-') || Number(id.slice(8)) >= votes.length)) moteur.retirer(id)
       votes.forEach((v, k) => {
         const el = piste(v.i)
         if (!el) return
