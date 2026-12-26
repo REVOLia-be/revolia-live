@@ -1,6 +1,7 @@
 // Fichiers des supports : stockage PRIVÉ de Supabase (« supports »), lisible seulement par leur auteur.
 import { useEffect, useState } from 'react'
 import { estErreurReseau } from '../erreurs'
+import { garderSupport, lireSupport } from '../secours'
 import { supabase } from '../supabase'
 import { appelerRpc } from '../api'
 import { ErreurSupport, lireExport, type Lecture } from './lireExport'
@@ -32,30 +33,36 @@ export async function envoyerSupport(html: string, lecture: Lecture, formateurId
   return chemin
 }
 
-export function chargerSupport(chemin: string): Promise<Lecture> {
+/** `garderPour` : session projetée ici. Le fichier reste alors sur l'ordinateur jusqu'à la fin de la session (secours.ts). */
+export function chargerSupport(chemin: string, garderPour?: string): Promise<Lecture> {
   const connue = lectures.get(chemin)
   if (connue) return connue
-  const lecture = supabase.storage
-    .from(BUCKET_SUPPORTS)
-    .download(chemin)
-    .then(async ({ data, error }) => {
-      if (error || !data) throw error ?? new Error('fichier absent')
-      return lireExport(await data.text())
-    })
+  const lire = async () => {
+    // La copie d'une session est figée au lancement : si elle est déjà là, inutile de la retélécharger.
+    const garde = garderPour ? await lireSupport(garderPour) : null
+    if (garde) return lireExport(garde)
+    const { data, error } = await supabase.storage.from(BUCKET_SUPPORTS).download(chemin)
+    if (error || !data) throw error ?? new Error('fichier absent')
+    const html = await data.text()
+    const lue = lireExport(html)
+    if (garderPour) void garderSupport(garderPour, html)
+    return lue
+  }
+  const lecture = lire()
   lectures.set(chemin, lecture)
   lecture.catch(() => lectures.delete(chemin)) // un échec ne reste pas en mémoire
   return lecture
 }
 
 /** Le support prêt à afficher ; réessaie seul si la connexion est mauvaise. */
-export function useSupport(chemin: string | null | undefined): { lecture: Lecture | null; erreur: string | null } {
+export function useSupport(chemin: string | null | undefined, garderPour?: string): { lecture: Lecture | null; erreur: string | null } {
   const [resultat, setResultat] = useState<{ chemin: string; lecture: Lecture | null; erreur: string | null } | null>(null)
   useEffect(() => {
     if (!chemin) return
     let actif = true
     let minuteur: number | undefined
     const essayer = (essai: number) => {
-      chargerSupport(chemin).then(
+      chargerSupport(chemin, garderPour).then(
         (lecture) => actif && setResultat({ chemin, lecture, erreur: null }),
         (e: unknown) => {
           if (!actif) return
@@ -74,7 +81,7 @@ export function useSupport(chemin: string | null | undefined): { lecture: Lectur
       actif = false
       window.clearTimeout(minuteur)
     }
-  }, [chemin])
+  }, [chemin, garderPour])
   return resultat && resultat.chemin === chemin ? resultat : { lecture: null, erreur: null }
 }
 

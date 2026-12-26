@@ -4,7 +4,7 @@ import { LIMITES_ATELIER, estLienHttps, type FichierAtelier, type LienAtelier, t
 import type { Support } from '../../lib/diapos/modele'
 import {
   CONSIGNE_EXERCICE,
-  DUREE_EXERCICE,
+  dureeConseillee,
   estExercice,
   nettoyerExercice,
   nouvelExercice,
@@ -243,7 +243,7 @@ export function nouvelleQuestion(ajout: TypeAjout): QuestionEdition {
     annoncerNombre: true,
     libelleMin: '',
     libelleMax: '',
-    duree: estExercice(type) ? DUREE_EXERCICE[type] : 30,
+    duree: dureeConseillee(type),
     explication: '',
     maxReponses: 1,
     image: null,

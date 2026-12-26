@@ -9,6 +9,8 @@ export const estExercice = (t: unknown): t is TypeExercice => TYPES_EXERCICE.inc
 
 /** Durée conseillée (secondes) quand aucune n'est donnée. */
 export const DUREE_EXERCICE: Record<TypeExercice, number> = { trous: 60, relier: 60, classer: 90, erreur: 90, ordre: 90, estimer: 45 }
+/** Durée proposée pour chaque type : une question ouverte s'écrit au clavier d'un téléphone, il faut plus de 30 secondes. */
+export const dureeConseillee = (type: unknown): number => (estExercice(type) ? DUREE_EXERCICE[type] : type === 'ouverte' ? 90 : 30)
 
 export const LIMITES_EXERCICE = {
   texte: 500, // crochets compris

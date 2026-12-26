@@ -9,6 +9,7 @@ import CarteIdeesRegie from '../composants/regie/CarteIdeesRegie'
 import { appelerRpc } from '../lib/api'
 import { useFormateur } from '../lib/auth'
 import { useCanalProjection, type MessageProjection } from '../lib/canalProjection'
+import { useEcranAllume } from '../lib/ecranAllume'
 import { useRetourFin } from '../lib/essai'
 import { messageErreur } from '../lib/erreurs'
 import SlidesRegie, { LignesSlides } from '../composants/regie/SlidesRegie'
@@ -20,7 +21,7 @@ import { useTitreOnglet } from '../lib/titreOnglet'
 import { exporterSession } from '../lib/exporter'
 import { dureeEffective, useSecondesRestantes } from '../lib/horloge'
 import PremierVoteRegie from '../composants/PremierVoteRegie'
-import HorlogeRonde from '../composants/HorlogeRonde'
+import HorlogeRonde, { HorlogeAjout } from '../composants/HorlogeRonde'
 import { etapeDe } from '../lib/pilotage'
 import { DECOMPTE_MS } from '../composants/scene/Scene'
 import { usePilotageSession } from '../lib/pilotageSession'
@@ -114,6 +115,7 @@ const NOM_FENETRE = (id: string) => `revolia-projection-${id}`
 function RegieConnectee({ sessionId }: { sessionId: string }) {
   const { etat, participants, decalage, erreur, connexionPerdue, recharger } = useEtatSession(sessionId, { presentateur: true })
   useTitreOnglet('Régie', etat?.titre)
+  useEcranAllume()
   const carte = useCarteIdees(etat)
   const question = etat?.etat === 'question' ? etat.question : undefined
   const secondes = useSecondesRestantes(question?.fin_reponses_le, decalage)
@@ -168,7 +170,7 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
   }, [etape])
 
   // --- Commandes (partagées avec la projection : src/lib/pilotageSession.ts) -----------------------
-  const { actions, enCours, erreurAction, setErreurAction, info, conseil, sections, indiceEffectif, toucheTelecommande, commande } = usePilotageSession({
+  const { actions, enCours, erreurAction, setErreurAction, info, conseil, sections, indiceEffectif, toucheTelecommande, commande, ajouterDuTemps } = usePilotageSession({
     sessionId,
     etat,
     secondes,
@@ -278,7 +280,7 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
           </Bloc>
 
           {diaporama.actif && (etat.etat === 'attente' || etat.etat === 'resultats') && (
-            <Bloc titre="Notes" aide="Visibles ici seulement, jamais sur la projection.">
+            <Bloc enTete titre="Notes" aide="Visibles ici seulement, jamais sur la projection.">
               <SlidesRegie diaporama={diaporama} lecture={support.lecture} erreur={support.erreur} nbQuestions={etat.nb_questions} />
             </Bloc>
           )}
@@ -301,7 +303,7 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
             <h2 id="titre-pilotage" className="text-lg leading-tight lg:text-2xl">
               {diaporama.diapo ? 'Slides' : diaporama.position ? 'Prêts ?' : libelleEtat(etat)}
             </h2>
-            <Temps etat={etat} secondes={secondes} decalage={decalage} />
+            <Temps etat={etat} secondes={secondes} decalage={decalage} onAjouter={ajouterDuTemps} occupe={enCours} />
             <PremierVoteRegie etat={etat} />
             <SuiviAtelierEnCours etat={etat} sessionId={sessionId} />
             {(etat.etat === 'bilan' || termine) && sections.length > 0 && (
@@ -342,7 +344,7 @@ function RegieConnectee({ sessionId }: { sessionId: string }) {
               </p>
             )}
             <p className="mt-4 text-sm text-gris max-lg:hidden">
-              Télécommande ou clavier (dans la régie ou sur la projection, celle qui est au premier plan) : → ou Page suivante = action principale ; ← = retour ; B = écran noir.
+              Télécommande ou clavier (dans la régie ou sur la projection, celle qui est au premier plan) : → ou Page suivante = action principale ; ← = retour ; B = écran noir ; + = 30 secondes de plus.
             </p>
           </section>
 
@@ -401,9 +403,9 @@ function EnTeteRegie({ sessionId, etat, projectionVue }: { sessionId: string; et
   const termine = etat?.etat === 'terminee'
   return (
     <header className="border-b border-trait bg-blanc">
-      <div className="mx-auto flex w-full max-w-[1500px] flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
-        <LogoMarque variante="vif" className="h-6" />
-        <div className="min-w-0 flex-1 basis-64">
+      <div className="mx-auto flex w-full max-w-[1500px] flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4 max-sm:justify-between max-sm:gap-y-0 max-sm:py-2">
+        <LogoMarque variante="vif" className="h-6 max-sm:hidden" />
+        <div className="min-w-0 flex-1 basis-64 max-sm:basis-full">
           <p className="surtitre text-gris">Régie{termine ? ' · session terminée (consultation)' : ''}</p>
           <h1 className="truncate text-2xl leading-tight" title={etat?.titre}>
             {etat?.titre ?? 'Session'}
@@ -414,7 +416,8 @@ function EnTeteRegie({ sessionId, etat, projectionVue }: { sessionId: string; et
             Code <span className="font-titre text-xl font-extrabold tracking-[0.2em]">{etat.code}</span>
           </p>
         )}
-        <div className="flex flex-col items-end gap-1">
+        {/* Sur un téléphone : pas de fenêtre à glisser sur un projecteur, et l'état d'une projection ouverte sur l'ordinateur n'y est pas connu. */}
+        <div className="flex flex-col items-end gap-1 max-sm:hidden">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-gris" role="status">
               {projectionActive ? 'Projection ouverte' : 'Projection fermée'}
@@ -476,7 +479,7 @@ function ApercuProjection({ sessionId }: { sessionId: string }) {
 
 // --- Temps et avancement ------------------------------------------------------------------------
 
-function Temps({ etat, secondes, decalage }: { etat: EtatSession; secondes: number | null; decalage: number }) {
+function Temps({ etat, secondes, decalage, onAjouter, occupe }: { etat: EtatSession; secondes: number | null; decalage: number; onAjouter: (() => void) | null; occupe: boolean }) {
   const q = etat.question
   const secondesDiscussion = useSecondesRestantes(etat.etat === 'question' ? finDiscussion(q) : null, decalage)
   if (etat.etat === 'attente') {
@@ -502,7 +505,7 @@ function Temps({ etat, secondes, decalage }: { etat: EtatSession; secondes: numb
   const multiples = q.type === 'ouverte' && (q.max_reponses ?? 1) > 1
   return (
     <div className="mt-3 flex items-center justify-between gap-4">
-      <HorlogeRonde key={`${q.id}${q.phase ?? ''}`} secondes={secondes} duree={dureeEffective(q)} taille="76px" />
+      <HorlogeAjout onAjouter={onAjouter} occupe={occupe} key={`${q.id}${q.phase ?? ''}`} secondes={secondes} duree={dureeEffective(q)} taille="76px" />
       <p className="text-right text-lg">
         <strong>{q.nb_reponses}</strong> / {etat.nb_participants} ont répondu
         {multiples && q.nb_reponses_total !== undefined && <span className="block text-base">{q.nb_reponses_total} réponse{q.nb_reponses_total > 1 ? 's' : ''} en tout</span>}
@@ -737,9 +740,10 @@ function Moderation({
 
 // --- Petits éléments --------------------------------------------------------------------------------
 
-function Bloc({ titre, aide, children }: { titre: string; aide?: string; children: ReactNode }) {
+/** `enTete` : premier bloc de la page sur téléphone et tablette (les notes, sous les yeux sans défiler). */
+function Bloc({ titre, aide, enTete = false, children }: { titre: string; aide?: string; enTete?: boolean; children: ReactNode }) {
   return (
-    <section className="rounded-carte border border-trait bg-blanc p-5">
+    <section className={`rounded-carte border border-trait bg-blanc p-5 ${enTete ? 'max-lg:order-first' : ''}`}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="text-xl">{titre}</h2>
         {aide && <p className="text-sm text-gris">{aide}</p>}

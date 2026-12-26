@@ -7,7 +7,7 @@ But : ne plus passer d'un diaporama à REVOLia Live. Les slides sont créées da
 1. **Déposer** l'export HTML de Claude (Export › More formats › HTML) dans l'éditeur du quiz. Les slides apparaissent en vignettes dans le déroulé, avec leurs notes.
 2. **Placer** : les questions se glissent entre les slides. Quand une slide annonce une question « REVOLia Live », l'application propose de mettre la vraie question à sa place (la slide est masquée, pas supprimée). Rien n'est appliqué sans accord.
 3. **Projeter** : fondus et apparitions d'origine, au clavier, à la télécommande ou depuis la régie.
-4. **Régie** : notes de la slide, ce qui vient ensuite, saut direct dans le déroulé.
+4. **Régie** : notes de la slide (en premier sur un téléphone, dont l'écran reste allumé), ce qui vient ensuite, saut direct dans le déroulé.
 5. **Remplacer** par une version corrigée : un écran montre les slides nouvelles, modifiées et disparues, et les questions dont la place est à vérifier. Masquages et notes corrigées sont gardés.
 
 Dans l'application, on peut réordonner et masquer les slides et corriger les notes. Le contenu se modifie dans Claude Design. Fichier de 40 Mo et 500 slides au plus.
@@ -42,7 +42,15 @@ Les étapes d'une session (attente, question, résultats, bilan) ne changent pas
 - L'écran change d'abord, l'envoi au serveur suit : sans connexion, les slides continuent. Lancer une question demande le réseau.
 - `numero` augmente à chaque changement : un message en retard est ignoré.
 - `etape` accompagne la position : quand la session avance, la slide disparaît d'elle-même.
-- Si la page est rechargée sans réseau, les slides ne reviennent pas (étape 2).
+- Page rechargée sans réseau : la projection revient à la même slide, et on peut continuer à avancer (voir ci-dessous).
+
+## Projection rechargée sans connexion (« Animer sans accroc », 26/12/2026)
+
+Dès que la projection est ouverte avec du réseau, elle garde sur l'ordinateur de quoi revenir toute seule. Si le serveur ne répond pas en 3 secondes (tout de suite si l'ordinateur se sait hors ligne), la copie s'affiche. Dès que le réseau revient, le serveur fait foi, et une position de slide qu'il n'avait pas reçue lui est renvoyée.
+
+- **La page elle-même** : `public/projection-hors-ligne.js` (service worker limité aux adresses `/presenter/`) et `src/lib/pageHorsLigne.ts`. Il n'intercepte jamais Supabase ni les autres pages. Pour l'arrêter un jour : remplacer le contenu de ce fichier par `self.registration.unregister()`, sans supprimer le fichier.
+- **La session** (état, slides, notes, charte) : `src/lib/secours.ts`. Contenu privé : effacé à la fin de la session, à la déconnexion, au changement de compte et après 7 jours.
+- Limites : lancer une question demande toujours le réseau ; la régie, elle, ne se recharge pas sans connexion ; un rechargement forcé (Ctrl + F5) contourne la copie ; les logos d'une charte partenaire peuvent manquer. Il faut avoir ouvert la projection au moins quelques secondes avec du réseau.
 
 ## Code et tests
 
@@ -52,4 +60,4 @@ Les étapes d'une session (attente, question, résultats, bilan) ne changent pas
 
 ## Étapes suivantes
 
-2. Réseau coupé même après un rechargement, notes et télécommande sur le téléphone du formateur, reprise, rejouer une question. 3. Minuteurs, support pour les participants, slides sur leur téléphone en option. 4. Placement par Claude, partage entre formateurs, PDF.
+2. Fait le 26/12/2026 : réseau coupé même après un rechargement, notes en premier sur le téléphone. Reporté par JF : rejouer une question. 3. Minuteurs, support pour les participants, slides sur leur téléphone en option. 4. Placement par Claude, partage entre formateurs, PDF.

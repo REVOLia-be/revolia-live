@@ -87,6 +87,8 @@ export const CONSIGNE_EXERCICE: Record<TypeExercice, string> = {
   estimer: '', // ici, l'énoncé est la question elle-même
 }
 export const DUREE_EXERCICE: Record<TypeExercice, number> = { trous: 60, relier: 60, classer: 90, erreur: 90, ordre: 90, estimer: 45 }
+/** Durée proposée pour chaque type : une question ouverte s'écrit au clavier d'un téléphone, il faut plus de 30 secondes. */
+export const dureeConseillee = (type: string): number => (estExercice(type) ? DUREE_EXERCICE[type] : type === 'ouverte' ? 90 : 30)
 
 /** Découpe « Un bon [prompt] aide. » en segments ["Un bon ", " aide."] et mots ["prompt"]. */
 export function decouperTexte(texte: string): { segments: string[]; mots: string[] } {

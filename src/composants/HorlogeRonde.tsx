@@ -22,6 +22,33 @@ interface Props {
   className?: string
 }
 
+/**
+ * L'horloge du formateur : un clic ajoute 30 secondes. L'étiquette « + 30 s » reste visible dans la régie ;
+ * sur la projection, elle se montre et se cache avec le curseur (index.css), la salle ne la voit pas le reste du temps.
+ */
+export function HorlogeAjout({ onAjouter, occupe = false, ...horloge }: Props & { onAjouter: (() => void) | null; occupe?: boolean }) {
+  if (!onAjouter || horloge.secondes === null) return <HorlogeRonde {...horloge} />
+  return (
+    // L'étiquette a sa place sous le cadran (hors des grains de la projection) : rien ne déborde, le texte projeté ne rétrécit pas (ContenuAjuste).
+    <div className="relative shrink-0 pb-[1.9em] text-[max(13px,1.9vh)]">
+      <HorlogeRonde {...horloge} />
+      <button
+        type="button"
+        disabled={occupe}
+        onClick={(e) => {
+          e.currentTarget.blur() // la barre d'espace et la télécommande ne doivent pas ajouter du temps à nouveau
+          onAjouter()
+        }}
+        aria-label="Ajouter 30 secondes"
+        title="Ajouter 30 secondes"
+        className="horloge-ajout absolute inset-0 z-10 flex cursor-pointer items-end justify-center rounded-champ"
+      >
+        <span className="horloge-plus whitespace-nowrap rounded-pilule px-[0.6em] py-[0.2em] font-bold leading-tight">+ 30 s</span>
+      </button>
+    </div>
+  )
+}
+
 export default function HorlogeRonde({ secondes, duree, taille, className = '' }: Props) {
   if (secondes === null) return null
   const { valeur, unite } = texteHorloge(secondes)

@@ -35,6 +35,8 @@ import { useModeProjection } from '../lib/projection'
 import { changerAnimationsCalmes, changerSon, useAnimationsCalmes, useSon } from '../lib/reglageScene'
 import { useSignalRevelation } from '../lib/revelation'
 import { debloquerSon, sons } from '../lib/sons'
+import { garderPage } from '../lib/pageHorsLigne'
+import { effacerSecours, garderSession, rangerSecours, useSecoursPret } from '../lib/secours'
 import { useEtatSession, type EtatSession } from '../lib/session'
 
 // PROJECTION : ce que voit la salle (route historique /presenter/:sessionId).
@@ -52,7 +54,18 @@ import { useEtatSession, type EtatSession } from '../lib/session'
 export default function Projection() {
   const { sessionId } = useParams()
   const formateur = useFormateur()
+  const apercu = new URLSearchParams(useLocation().search).has('apercu')
+  // Page rechargée sans connexion : la copie gardée sur l'ordinateur remplace la vérification du compte, qui demande le réseau.
+  const secoursPret = useSecoursPret(apercu ? undefined : sessionId)
+  const formateurId = formateur.statut === 'ok' ? formateur.id : null
+  useEffect(() => {
+    if (!formateurId || apercu) return
+    void rangerSecours(formateurId)
+    const m = window.setTimeout(() => void garderPage(), 3000) // après l'affichage : la salle d'abord
+    return () => window.clearTimeout(m)
+  }, [formateurId, apercu])
 
+  if (secoursPret && (formateur.statut === 'chargement' || formateur.statut === 'erreur')) return <ProjectionConnectee sessionId={sessionId ?? ''} />
   if (formateur.statut === 'chargement') {
     return (
       <MiseEnPagePresentateur>
@@ -82,6 +95,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
   const apercu = new URLSearchParams(useLocation().search).has('apercu')
   const { etat, participants, decalage, erreur, connexionPerdue, recharger } = useEtatSession(sessionId, {
     presentateur: true,
+    secours: !apercu,
   })
   useTitreOnglet('Projection', etat?.titre)
   const carte = useCarteIdees(etat)
@@ -136,8 +150,8 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
   })
 
   // --- Slides : montrées par-dessus l'accueil ou les résultats (src/lib/diapos) ---
-  const diaporama = useDiaporama(sessionId, etat, canal)
-  const support = useSupport(diaporama.fichier)
+  const diaporama = useDiaporama(sessionId, etat, canal, !apercu)
+  const support = useSupport(diaporama.fichier, apercu ? undefined : sessionId)
   const [qr, setQr] = useState(false)
   const [codeVisible, setCodeVisible] = useState(lireCodeVisible)
   const { position } = diaporama
@@ -173,6 +187,14 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
       window.removeEventListener('pagehide', fermee)
     }
   }, [canal, apercu, calme])
+
+  // Copie de secours : à jour à chaque changement, effacée à la fin de la session.
+  const copieDiapos = diaporama.copie
+  useEffect(() => {
+    if (apercu || !etat) return
+    if (etat.etat === 'terminee') void effacerSecours(sessionId)
+    else void garderSession(sessionId, { etat, participants, decalage, diaporama: copieDiapos })
+  }, [apercu, sessionId, etat, participants, decalage, copieDiapos])
 
   // Nouvelle étape : le bilan repart du début (comme dans la régie).
   const etape = etat ? etapeDe(etat) : ''
@@ -327,7 +349,7 @@ function ProjectionConnectee({ sessionId }: { sessionId: string }) {
         {!position && etat.etat === 'attente' && <EcranAttente etat={etat} participants={participants} />}
         {etat.etat === 'question' && etat.question?.type === 'atelier' && <EcranAtelier etat={etat} />}
         {etat.etat === 'question' && etat.question && etat.question.type !== 'atelier' && (
-          <EcranQuestion key={etat.question.id} etat={etat} secondes={secondes} totalReponses={totalReponses} decalage={decalage} />
+          <EcranQuestion key={etat.question.id} etat={etat} secondes={secondes} totalReponses={totalReponses} decalage={decalage} onAjouter={apercu ? null : pilotage.ajouterDuTemps} occupe={pilotage.enCours} />
         )}
         {!position && classementProjete && <EcranClassement etat={etat} />}
         {!position && !classementProjete && etat.etat === 'resultats' && etat.question?.type === 'atelier' && (

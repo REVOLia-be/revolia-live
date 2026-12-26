@@ -8,7 +8,7 @@ import { estExercice } from '../../lib/exercices'
 import { useTexte } from '../../lib/adresse'
 import { dureeEffective, lireDate, useSecondesRestantes } from '../../lib/horloge'
 import { sons } from '../../lib/sons'
-import HorlogeRonde from '../HorlogeRonde'
+import HorlogeRonde, { HorlogeAjout } from '../HorlogeRonde'
 import { useScene } from '../scene/Scene'
 
 interface Props {
@@ -18,12 +18,15 @@ interface Props {
   totalReponses?: number | null
   /** Heure du serveur − heure de l'ordinateur, en ms (pour vider l'horloge sans à-coups). */
   decalage?: number
+  /** Clic sur l'horloge : 30 secondes de plus (null = pas de compte à rebours, ou aperçu). */
+  onAjouter?: (() => void) | null
+  occupe?: boolean
 }
 
 // Part de la largeur donnée à la photo de la question quand elle est à côté des propositions, selon la disposition (0 = la plus aérée).
 const LARGEUR_PHOTO = ['w-[42%]', 'w-[34%]', 'w-[28%]']
 
-export default function EcranQuestion({ etat, secondes, totalReponses = null, decalage = 0 }: Props) {
+export default function EcranQuestion({ etat, secondes, totalReponses = null, decalage = 0, onAjouter = null, occupe }: Props) {
   const t = useTexte()
   const question = etat.question!
   const qcm = aPropositions(question.type) // QCM ou sondage : les propositions s'affichent
@@ -57,13 +60,23 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null, de
     moteur.disperser(2000)
     moteur.onde(window.innerWidth / 2, window.innerHeight / 2, 1000, 12)
     sons.depart()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moteur, question.id, question.phase])
+
+  // Le sable suit la fin des réponses ; du temps ajouté en cours de question le remplit un peu, sans rejouer l'arrivée.
+  const sablierDe = useRef('')
+  useEffect(() => {
+    if (!moteur) return
+    const cle = `${question.id}${question.phase ?? ''}`
+    const attente = sablierDe.current === cle ? 0 : 900
     const m = window.setTimeout(() => {
+      sablierDe.current = cle
       const el = horloge.current?.querySelector('[data-horloge]')
       if (!el || !fin) return
       const total = dureeEffective(question) * 1000
       const partir = lireDate(fin)
       moteur.definirSablier({ el, part: () => Math.min(1, Math.max(0, (partir - (Date.now() + refDecalage.current)) / total)) })
-    }, 900)
+    }, attente)
     return () => {
       window.clearTimeout(m)
       moteur.definirSablier(null)
@@ -206,7 +219,7 @@ export default function EcranQuestion({ etat, secondes, totalReponses = null, de
               {discussion ? (
                 <HorlogeRonde secondes={secondesDiscussion || null} duree={DUREE_DISCUSSION} taille="min(16vh, 10vw)" />
               ) : (
-                <HorlogeRonde key={`${question.id}${question.phase ?? ''}`} secondes={secondes} duree={dureeEffective(question)} taille="min(16vh, 10vw)" />
+                <HorlogeAjout key={`${question.id}${question.phase ?? ''}`} onAjouter={onAjouter} occupe={occupe} secondes={secondes} duree={dureeEffective(question)} taille="min(16vh, 10vw)" />
               )}
             </div>
           </div>

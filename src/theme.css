@@ -128,6 +128,7 @@
   --horloge-arc: var(--couleur-vert);
   --horloge-texte: var(--couleur-vert-fonce);
   --horloge-alerte: var(--couleur-selection-doux);
+  --horloge-plus-texte: var(--couleur-blanc);
 }
 
 /* Valeurs propres à REVOLia (fond, filets, réussite, sélection). Une charte les recalcule à partir de SES couleurs (bloc suivant),
@@ -221,6 +222,7 @@
   --horloge-arc: var(--projete-accent);
   --horloge-texte: var(--projete-texte);
   --horloge-alerte: var(--projete-voile);
+  --horloge-plus-texte: var(--projete-fond);
   /* Carte de la bonne réponse dans les résultats. Mode clair : même fond que l'écran (la couleur de marque ne passe jamais
      sous du texte ; la carte se distingue par son contour épais, la coche et le badge). Mode encre : teinte légère, voir plus bas. */
   --projete-bonne: var(--projete-fond);

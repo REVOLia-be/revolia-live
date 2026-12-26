@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { appelerRpc } from './api'
+import { estErreurReseau } from './erreurs'
+import { effacerTousLesSecours } from './secours'
 import { supabase } from './supabase'
 
 // --- Participants : connexion anonyme, invisible -----------------------------------------
@@ -25,6 +27,11 @@ export function assurerConnexionAnonyme(): Promise<void> {
 
 // --- Formateur : lien magique + présence dans la table `formateurs` ----------------------
 
+// Déconnexion : la copie de secours de la projection (slides, notes) ne reste pas sur l'ordinateur.
+supabase.auth.onAuthStateChange((evenement) => {
+  if (evenement === 'SIGNED_OUT') void effacerTousLesSecours()
+})
+
 export type StatutFormateur =
   | { statut: 'chargement' }
   | { statut: 'deconnecte' }
@@ -41,7 +48,8 @@ export function useFormateur(): StatutFormateur {
     let actif = true
     async function verifier() {
       try {
-        const { data } = await supabase.auth.getSession()
+        const { data, error: refus } = await supabase.auth.getSession()
+        if (refus && estErreurReseau(refus)) throw refus // sans connexion, on ne sait pas : ce n'est pas une déconnexion
         const utilisateur = data.session?.user
         if (!utilisateur || utilisateur.is_anonymous) {
           if (actif) setEtat({ statut: 'deconnecte' })

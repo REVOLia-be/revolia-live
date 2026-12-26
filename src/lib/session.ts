@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { appelerRpc } from './api'
 import { codeErreur, estErreurReseau, messageErreur } from './erreurs'
 import { lireDate } from './horloge'
+import { secoursSession } from './secours'
 import { supabase } from './supabase'
 import type { EtapeAtelier } from './atelier'
 import type { ContenuExercice, ReponseExercice } from './exercices'
@@ -274,10 +275,13 @@ const FILET_DE_SECURITE_MS = 10_000
 
 interface Options {
   presentateur?: boolean // le présentateur suit aussi les arrivées et les réponses
+  /** Projection : page rechargée sans connexion, reprendre la copie gardée sur l'ordinateur (secours.ts). */
+  secours?: boolean
 }
 
 export function useEtatSession(sessionId: string | undefined, options: Options = {}) {
   const presentateur = options.presentateur ?? false
+  const secours = options.secours ?? false
   const [etat, setEtat] = useState<EtatSession | null>(null)
   const [participants, setParticipants] = useState<ParticipantListe[]>([])
   const [decalage, setDecalage] = useState(0) // heure du serveur − heure du téléphone, en ms
@@ -404,6 +408,16 @@ export function useEtatSession(sessionId: string | undefined, options: Options =
     const filet = window.setInterval(demander, FILET_DE_SECURITE_MS)
 
     void charger()
+    if (secours) {
+      void secoursSession(sessionId).then((copie) => {
+        if (!actif || !copie || dernierNumeroApplique > 0) return
+        setDecalage(copie.decalage)
+        setEtat(copie.etat)
+        setParticipants(copie.participants)
+        appelEnEchec = true
+        majIndicateur()
+      })
+    }
 
     return () => {
       actif = false
@@ -414,7 +428,7 @@ export function useEtatSession(sessionId: string | undefined, options: Options =
       document.removeEventListener('visibilitychange', auRetourAuPremierPlan)
       void supabase.removeChannel(canal)
     }
-  }, [sessionId, presentateur])
+  }, [sessionId, presentateur, secours])
 
   const recharger = useCallback(() => demanderRef.current(), [])
 
