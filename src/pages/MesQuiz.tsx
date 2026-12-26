@@ -13,7 +13,8 @@ import PanneauLancement from '../composants/edition/PanneauLancement'
 import { useFormateur } from '../lib/auth'
 import { messageErreur } from '../lib/erreurs'
 import { useNomsChartes } from '../lib/useNomsChartes'
-import { creerQuizDemo, creerQuizVide, dupliquerQuiz } from '../lib/quiz'
+import { creerDemonstration } from '../lib/demonstrations'
+import { creerQuizVide, dupliquerQuiz } from '../lib/quiz'
 import { supabase } from '../lib/supabase'
 
 type LigneQuiz = DonneesCarteQuiz
@@ -137,7 +138,7 @@ function ListeQuiz({ formateurId, estAdmin }: { formateurId: string; estAdmin: b
     setCreation(true)
     setErreur(null)
     try {
-      await creerQuizDemo(formateurId)
+      await creerDemonstration(formateurId)
       await charger()
     } catch (e) {
       setErreur(messageErreur(e))
