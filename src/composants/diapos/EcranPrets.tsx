@@ -3,7 +3,7 @@ import type { EtatSession } from '../../lib/session'
 import Mascotte from '../Mascotte'
 import ZonesEcran from '../presentateur/ZonesEcran'
 
-// Entre une slide et une question : la salle prend son téléphone. Une deuxième pression lance la question.
+// Entre une slide (ou l'accueil) et une question : la salle prend son téléphone. Une deuxième pression lance la question.
 export default function EcranPrets({ etat, numero, atelier }: { etat: EtatSession; numero: number; atelier: boolean }) {
   const t = useTexte()
   const n = etat.nb_participants

@@ -12,7 +12,7 @@ export interface DiapoSession {
   apres: number
 }
 
-/** « prets » : écran « Prêts ? » avant la question `avant`. */
+/** « prets » : écran « Prêts ? » avant la question `avant`, quand on vient de l'accueil ou d'une slide. */
 export type Position = { genre: 'diapo'; cle: string; pas: number } | { genre: 'prets'; avant: number }
 
 export type Mouvement =
@@ -56,7 +56,11 @@ export function suivant(c: Contexte, position: Position | null): Mouvement {
     return versQuestion(c, (d?.apres ?? c.courante) + 1)
   }
   const premiere = bloc(c, c.courante)[0]
-  return premiere ? debut(premiere) : versQuestion(c, c.courante + 1)
+  if (premiere) return debut(premiere)
+  const suite = versQuestion(c, c.courante + 1)
+  // Deux questions qui se suivent : la salle a déjà son téléphone en main, la suivante s'ouvre sans « Prêts ? ».
+  if (c.courante > 0 && suite.type === 'montrer') return { type: 'question', numero: c.courante + 1, ouvre: true }
+  return suite
 }
 
 /** Fin de ce qui précède la question `n` : la dernière slide du bloc, sinon la question d'avant. */
