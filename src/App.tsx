@@ -21,6 +21,8 @@ import Regie from './pages/Regie'
 import Resultats from './pages/Resultats'
 import SuiviAtelier from './pages/SuiviAtelier'
 import Rapport from './pages/Rapport'
+import PageFiche from './pages/Fiche'
+import EditionApres from './pages/EditionApres'
 import Newsletter from './pages/Newsletter'
 import PageIntrouvable from './pages/PageIntrouvable'
 import SuiviClient, { ApercuSuiviAdmin, ConnexionSuivi } from './pages/SuiviClient'
@@ -62,6 +64,7 @@ export default function App() {
       <Route path="/admin/suivi" element={<SuiviAdmin />} />
       <Route path="/admin/suivi/apercu/:contactId" element={<ApercuSuiviAdmin />} />
       <Route path="/formateur/quiz/:id" element={<EditionQuiz />} />
+      <Route path="/formateur/quiz/:id/apres" element={<EditionApres />} />
       {/* Aperçu de l'éditeur, affiché dans une iframe : écrans réels, état de démonstration, aucun appel au serveur. */}
       <Route path="/formateur/apercu" element={<Apercu />} />
       <Route path="/formateur/regie/:sessionId" element={<Regie />} />
@@ -70,6 +73,8 @@ export default function App() {
       <Route path="/presenter/:sessionId" element={<HabillageParSession><Projection /></HabillageParSession>} />
       <Route path="/presenter/:sessionId/suivi" element={<SuiviAtelier />} />
       <Route path="/rapport/:jeton" element={<Rapport />} />
+      {/* Après la session : la fiche, ses trois exercices, et l'arrêt des emails */}
+      <Route path="/fiche/:jeton/:numero?" element={<PageFiche />} />
       <Route path="/newsletter/:jeton" element={<Newsletter />} />
       <Route path="/suivi" element={<SuiviClient />} />
       <Route path="/suivi/connexion" element={<ConnexionSuivi />} />

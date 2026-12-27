@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { contactsActifs, horaire, jourLong, PARTICIPANTS_ADMIN, participantsPrevus, statutTexte, type Alerte, type FormateurAdmin, type InscriptionsAdmin } from '../../../lib/suivi'
+import { reglerApresSeance } from '../../../lib/apres'
 import Fenetre from '../../Fenetre'
+import Interrupteur from '../Interrupteur'
 import { LienExterne } from '../../Pictos'
 import { Avis, BOUTON_LEGER, Ligne, Lignes, LIEN } from '../../suivi/Elements'
 import Participants, { quitterSaisie } from '../../suivi/Participants'
@@ -23,6 +25,7 @@ export default function FicheSeance({
   formateurs,
   inscriptions,
   reunion,
+  apres,
   pilotage,
 }: {
   seance: LigneSeance
@@ -31,6 +34,8 @@ export default function FicheSeance({
   inscriptions: boolean
   /** Null : séance passée, annulée, ou inscriptions pas gérées ici. */
   reunion: InscriptionsAdmin['seances'][string] | null
+  /** Exercices après la formation : organisme autorisé, formation activée. Null : pas encore lu. */
+  apres: { organisme: boolean; seance: boolean } | null
   pilotage: Pilotage
 }) {
   const [saisie, setSaisie] = useState(false)
@@ -149,6 +154,23 @@ export default function FicheSeance({
               </>
             )}
           </section>
+        )}
+        {apres && o && !s.annulee && (
+          <Interrupteur
+            actif={apres.organisme && apres.seance}
+            disabled={occupe || !apres.organisme}
+            libelle="Exercices après cette formation"
+            aide={
+              !apres.organisme
+                ? `${o.nom} est exclu : aucune de ses formations ne peut être activée. Réglage dans la fiche de l’organisme.`
+                : apres.seance
+                  ? 'Fiche et 3 exercices proposés en fin de session, si le formateur a préparé sa présentation.'
+                  : 'Éteint : rien n’est proposé aux participants. Sur plusieurs jours, active seulement le dernier.'
+            }
+            onChange={(v) => {
+              if (v || window.confirm('Éteindre les exercices pour cette formation ?\n\nLes envois prévus sont annulés et les adresses des inscrits sont effacées.')) void agir(() => reglerApresSeance(s.id, v))
+            }}
+          />
         )}
         {inscriptions && !s.annulee && <Participants tu seance={s.id} acces={PARTICIPANTS_ADMIN} onSaisie={setSaisie} onChangement={() => void pilotage.recharger()} />}
         {occupe && <p className="text-base">Enregistrement dans Notion…</p>}

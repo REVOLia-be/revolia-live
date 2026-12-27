@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import AccesRefuse from '../composants/AccesRefuse'
+import BilanApresSession from '../composants/apres/BilanApresSession'
 import Bouton from '../composants/Bouton'
 import Carte from '../composants/Carte'
 import EspaceFormateur from '../composants/EspaceFormateur'
@@ -289,6 +290,8 @@ function PageResultats({ sessionId }: { sessionId: string }) {
           {erreurExport}
         </p>
       )}
+
+      <BilanApresSession sessionId={sessionId} />
 
       <ol className="flex flex-col gap-4">
         {d.questions.map((q) => (

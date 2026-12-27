@@ -22,6 +22,8 @@ import { useAttenteRevelation } from '../lib/revelation'
 import { usePrechargement } from '../lib/photos'
 import { useTexte } from '../lib/adresse'
 import { supabase } from '../lib/supabase'
+import EncartApres from '../composants/apres/EncartApres'
+import { lireEtatApres } from '../lib/apres'
 import EncartRapport from '../composants/rapport/EncartRapport'
 import EcranAtelierParticipant from '../composants/atelier/EcranAtelierParticipant'
 import { GrilleChoixPhotos, PhotoQuestion, TuileResultat } from '../composants/PhotosParticipant'
@@ -1599,6 +1601,18 @@ function EcranBilanParticipant({ etat }: { etat: EtatSession }) {
   const part = jauge.maximum > 0 ? Math.min(100, Math.max(0, Math.round((jauge.points / jauge.maximum) * 100))) : 0
   // Sous une charte partenaire, pas de mascotte REVOLia : on garde la coche et ses éclats.
   const { charte } = useCharteCourante()
+  // Fiche et exercices : le serveur ne renvoie rien si l'organisme ou la formation est exclu. undefined = pas encore lu.
+  const [apres, setApres] = useState<Awaited<ReturnType<typeof lireEtatApres>> | undefined>(undefined)
+  useEffect(() => {
+    let actif = true
+    lireEtatApres(etat.session_id).then(
+      (a) => actif && setApres(a),
+      () => actif && setApres(null),
+    )
+    return () => {
+      actif = false
+    }
+  }, [etat.session_id, etat.etat])
 
   return (
     <>
@@ -1638,7 +1652,9 @@ function EcranBilanParticipant({ etat }: { etat: EtatSession }) {
 
       {etat.mon_score && <Parcours score={etat.mon_score} />}
 
-      {etat.rapport?.propose && <EncartRapport sessionId={etat.session_id} rapport={etat.rapport} />}
+      {/* La fiche remplace le rapport par email : une seule adresse demandée. */}
+      {apres && <EncartApres sessionId={etat.session_id} jeton={apres.jeton} actions={apres.actions} />}
+      {apres === null && etat.rapport?.propose && <EncartRapport sessionId={etat.session_id} rapport={etat.rapport} />}
 
       {mes.map((m, i) => (
         <p key={i} className="flex items-center gap-3 rounded-champ bg-selectionDoux px-4 py-3 text-[17px] font-bold text-vertFonce">

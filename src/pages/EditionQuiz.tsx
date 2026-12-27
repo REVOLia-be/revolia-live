@@ -1070,6 +1070,14 @@ function Editeur({ quizId, moi, estAdmin }: { quizId: string; moi: string; estAd
               </p>
             </div>
           </Carte>
+
+          <Carte className="flex flex-col gap-3">
+            <h2 className="text-xl">Après la session</h2>
+            <p className="text-base">Une fiche à garder, puis trois exercices de 3 minutes dans la semaine. Seulement pour les groupes autorisés par l’administration.</p>
+            <Link to={`/formateur/quiz/${quizId}/apres`} className="inline-flex min-h-[44px] items-center self-start text-lg font-semibold text-vert underline underline-offset-4">
+              Préparer la fiche et les exercices
+            </Link>
+          </Carte>
         </div>
       </div>
 
