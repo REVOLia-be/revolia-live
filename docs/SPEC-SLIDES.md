@@ -14,7 +14,8 @@ Dans l'application, on peut réordonner et masquer les slides et corriger les no
 
 ## Ce que voit la salle
 
-- Avant une question : « Prêts ? ». Une deuxième pression lance le décompte, puis la question.
+- Avant une question, quand on vient de l'accueil ou d'une slide : « Prêts ? ». Une deuxième pression lance le décompte, puis la question.
+- Deux questions qui se suivent : pas de « Prêts ? », la salle a déjà son téléphone en main. Une slide masquée ne compte pas. « Annoncer cette question », dans le déroulé de la régie, montre toujours l'écran.
 - Après les résultats (et le classement, en mode compétition), la slide suivante.
 - Revenir sur une question déjà posée montre ses résultats et n'efface rien.
 - Petit code dans un coin des slides, masquable ; un clic l'agrandit en grand QR, un autre clic revient à la slide.

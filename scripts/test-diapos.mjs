@@ -26,9 +26,11 @@ const P = (avant) => ({ genre: 'prets', avant })
 verifier('avancer depuis le début', () => {
   assert.deepEqual([null, D('a'), D('b'), D('b', 1), D('b', 2), P(1)].map((p) => dire(suivant(ctx(0), p))), ['a0', 'b0', 'b1', 'b2', 'prets1', 'ouvre1'])
 })
-verifier('après une question : slides suivantes, puis « Prêts ? » même sans slide entre deux questions', () => {
+verifier('après une question : slides suivantes, puis « Prêts ? » ; sans slide entre deux questions, la suivante s’ouvre directement', () => {
   assert.deepEqual([null, D('c'), D('c', 1), P(2)].map((p) => dire(suivant(ctx(1, [1]), p))), ['c0', 'c1', 'prets2', 'ouvre2'])
-  assert.equal(dire(suivant(ctx(2, [1, 2]), null)), 'prets3')
+  assert.equal(dire(suivant(ctx(2, [1, 2]), null)), 'ouvre3')
+  assert.equal(dire(suivant(ctx(2, [1, 2, 3]), null)), 'resultats3')
+  assert.equal(dire(suivant({ ...ctx(0), diapos: [] }, null)), 'prets1') // depuis l'accueil : annoncée
   assert.deepEqual([null, D('d')].map((p) => dire(suivant(ctx(3, [1, 2, 3]), p))), ['d0', 'bilan'])
 })
 verifier('reculer : jamais une question rouverte', () => {
